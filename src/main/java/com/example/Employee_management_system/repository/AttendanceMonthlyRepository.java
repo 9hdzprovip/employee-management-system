@@ -12,4 +12,6 @@ public interface AttendanceMonthlyRepository extends JpaRepository<AttendanceMon
     @Modifying
     @Transactional
     void deleteByMonth(String month);
+    List<AttendanceMonthly> findTop5ByMonthOrderByOvertimeHoursDesc(String month);
+
 }

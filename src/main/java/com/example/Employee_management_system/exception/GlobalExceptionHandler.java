@@ -54,4 +54,16 @@ public class GlobalExceptionHandler {
                 )
         );
     }
+    // 4. RuntimeException (ví dụ: số điện thoại đã tồn tại)
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<?> handleRuntime(RuntimeException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                Map.of(
+                        "timestamp", LocalDateTime.now(),
+                        "status", 400,
+                        "error", ex.getMessage()
+                )
+        );
+    }
+
 }

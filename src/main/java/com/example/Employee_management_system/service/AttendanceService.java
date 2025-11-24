@@ -21,6 +21,10 @@ public class AttendanceService {
     public List<AttendanceMonthly> getAttendanceByMonth(String month) {
         return attendanceRepo.findByMonth(month);
     }
+    public List<AttendanceMonthly> getTopOvertime(String month) {
+        return attendanceRepo.findTop5ByMonthOrderByOvertimeHoursDesc(month);
+    }
+
 
 
     public void processAttendance(List<DailyRecord> records, String month) {

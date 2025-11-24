@@ -7,5 +7,6 @@ import java.util.List;
 
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     List<Employee> findAllByOrderByIdAsc();
-
+    boolean existsByPhone(String phone);
+    long count();
 }

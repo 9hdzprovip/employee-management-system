@@ -34,6 +34,10 @@ public class EmployeeService {
     }
     // CREATE
     public EmployeeResponseDTO createEmployee(EmployeeCreateDTO dto) {
+        // Không cho trùng số điện thoại
+        if (employeeRepository.existsByPhone(dto.getPhone())) {
+            throw new RuntimeException("Số điện thoại đã tồn tại: " + dto.getPhone());
+        }
         Employee employee = Employee.builder()
                 .name(dto.getName())
                 .gender(dto.getGender())
@@ -109,6 +113,10 @@ public class EmployeeService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
         return mapToResponse(employee);
     }
+    public long getTotalEmployees() {
+        return employeeRepository.count();
+    }
+
 
 
 }
