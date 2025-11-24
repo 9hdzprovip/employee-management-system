@@ -9,4 +9,5 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     List<Employee> findAllByOrderByIdAsc();
     boolean existsByPhone(String phone);
     long count();
+    List<Employee> findByNameContainingIgnoreCase(String name);
 }

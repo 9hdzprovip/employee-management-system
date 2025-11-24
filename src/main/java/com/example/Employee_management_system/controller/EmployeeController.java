@@ -6,6 +6,7 @@ import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
 import com.example.Employee_management_system.service.EmployeeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,6 +32,12 @@ public class EmployeeController {
     public EmployeeResponseDTO getEmployee(@PathVariable Long id) {
         return employeeService.getEmployeeById(id);
     }
+
+    @GetMapping("/search")
+    public ResponseEntity<?> searchEmployees(@RequestParam String name) {
+        return ResponseEntity.ok(employeeService.searchByName(name));
+    }
+
 
     @PutMapping("/{id}")
     public EmployeeResponseDTO updateEmployee(
