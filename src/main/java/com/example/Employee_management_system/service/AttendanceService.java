@@ -1,15 +1,91 @@
 package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.dto.DailyRecord;
+import com.example.Employee_management_system.entity.AttendanceMonthly;
+import com.example.Employee_management_system.entity.Employee;
+import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
+import com.example.Employee_management_system.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import java.time.YearMonth;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class AttendanceService {
+
+    private final AttendanceMonthlyRepository attendanceRepo;
+    private final EmployeeRepository employeeRepo;
+
     public void processAttendance(List<DailyRecord> records, String month) {
-        // Ngày 5 xử lý tiếp (nhóm theo nhân viên, tổng work_days, leave_days,...)
+
+        // 1) Validate tháng
+        YearMonth expectedMonth;
+        try {
+            expectedMonth = YearMonth.parse(month);
+        } catch (Exception e) {
+            throw new RuntimeException("Tháng phải có dạng yyyy-MM!");
+        }
+
+        // 2) Validate tất cả record đều thuộc đúng tháng
+        for (DailyRecord r : records) {
+            YearMonth recordMonth = YearMonth.from(r.getDate());
+            if (!recordMonth.equals(expectedMonth)) {
+                throw new RuntimeException(
+                        "Ngày " + r.getDate() + " không thuộc tháng " + month
+                );
+            }
+        }
+
+        // 3) Validate employee tồn tại
+        for (DailyRecord r : records) {
+            if (!employeeRepo.existsById(r.getEmployeeId())) {
+                throw new RuntimeException(
+                        "Employee ID không tồn tại: " + r.getEmployeeId()
+                );
+            }
+        }
+
+        // 4) Group theo employeeId
+        Map<Long, List<DailyRecord>> grouped =
+                records.stream().collect(Collectors.groupingBy(DailyRecord::getEmployeeId));
+
+        // 5) Xóa dữ liệu cũ của tháng này (nếu upload lại)
+        attendanceRepo.deleteByMonth(month);
+
+        // 6) Tổng hợp từng nhân viên
+        for (Map.Entry<Long, List<DailyRecord>> entry : grouped.entrySet()) {
+            Long empId = entry.getKey();
+            List<DailyRecord> list = entry.getValue();
+
+            int workDays = 0;
+            int leaveDays = 0;
+            int absentDays = 0;
+            double totalOvertime = 0;
+
+            for (DailyRecord r : list) {
+                switch (r.getStatus().toUpperCase()) {
+                    case "WORK" -> workDays++;
+                    case "LEAVE" -> leaveDays++;
+                    case "ABSENT" -> absentDays++;
+                    default -> throw new RuntimeException("Status không hợp lệ: " + r.getStatus());
+                }
+
+                totalOvertime += r.getOvertimeHours();
+            }
+
+            AttendanceMonthly am = AttendanceMonthly.builder()
+                    .employeeId(empId)
+                    .month(month)
+                    .workDays(workDays)
+                    .leaveDays(leaveDays)
+                    .absentDays(absentDays)
+                    .overtimeHours(totalOvertime)
+                    .build();
+            attendanceRepo.save(am);
+
+        }
     }
 }
