@@ -30,4 +30,11 @@ public class AttendanceController {
 
         return ResponseEntity.ok("Upload & xử lý chấm công thành công!");
     }
+
+    @GetMapping
+    public ResponseEntity<?> getAttendanceByMonth(@RequestParam String month) {
+        return ResponseEntity.ok(attendanceService.getAttendanceByMonth(month));
+    }
+
+
 }

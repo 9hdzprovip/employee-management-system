@@ -18,6 +18,10 @@ public class AttendanceService {
 
     private final AttendanceMonthlyRepository attendanceRepo;
     private final EmployeeRepository employeeRepo;
+    public List<AttendanceMonthly> getAttendanceByMonth(String month) {
+        return attendanceRepo.findByMonth(month);
+    }
+
 
     public void processAttendance(List<DailyRecord> records, String month) {
 
