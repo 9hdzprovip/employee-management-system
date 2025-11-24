@@ -5,6 +5,8 @@ import com.example.Employee_management_system.dto.EmployeeCreateDTO;
 import com.example.Employee_management_system.dto.EmployeeResponseDTO;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
 import com.example.Employee_management_system.entity.Employee;
+import com.example.Employee_management_system.exception.BadRequestException;
+import com.example.Employee_management_system.exception.NotFoundException;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -48,21 +50,43 @@ public class EmployeeService {
 
     // UPDATE
     public EmployeeResponseDTO updateEmployee(Long id, EmployeeUpdateDTO dto) {
-        Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy nhân viên!"));
-
-        employee.setName(dto.getName());
-        employee.setGender(dto.getGender());
-        employee.setBirthDate(dto.getBirthDate());
-        employee.setPhone(dto.getPhone());
-        employee.setPosition(dto.getPosition());
-        employee.setBaseSalary(dto.getBaseSalary());
-        employee.setHireDate(dto.getHireDate());
-
-        Employee saved = employeeRepository.save(employee);
+        Employee emp = employeeRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
+        boolean changed = false;
+        if (dto.getName() != null && !dto.getName().equals(emp.getName())) {
+            emp.setName(dto.getName());
+            changed = true;
+        }
+        if (dto.getGender() != null && !dto.getGender().equals(emp.getGender())) {
+            emp.setGender(dto.getGender());
+            changed = true;
+        }
+        if (dto.getBirthDate() != null && !dto.getBirthDate().equals(emp.getBirthDate())) {
+            emp.setBirthDate(dto.getBirthDate());
+            changed = true;
+        }
+        if (dto.getPhone() != null && !dto.getPhone().equals(emp.getPhone())) {
+            emp.setPhone(dto.getPhone());
+            changed = true;
+        }
+        if (dto.getPosition() != null && !dto.getPosition().equals(emp.getPosition())) {
+            emp.setPosition(dto.getPosition());
+            changed = true;
+        }
+        if (dto.getBaseSalary() != null && !dto.getBaseSalary().equals(emp.getBaseSalary())) {
+            emp.setBaseSalary(dto.getBaseSalary());
+            changed = true;
+        }
+        if (dto.getHireDate() != null && !dto.getHireDate().equals(emp.getHireDate())) {
+            emp.setHireDate(dto.getHireDate());
+            changed = true;
+        }
+        if (!changed) {
+            throw new BadRequestException("Không có thay đổi nào để cập nhật!");
+        }
+        Employee saved = employeeRepository.save(emp);
         return mapToResponse(saved);
     }
-
     // DELETE
     public void deleteEmployee(Long id) {
         if (!employeeRepository.existsById(id)) {
@@ -73,7 +97,8 @@ public class EmployeeService {
 
     // GET ALL
     public List<EmployeeResponseDTO> getAllEmployees() {
-        return employeeRepository.findAll().stream()
+        return employeeRepository.findAllByOrderByIdAsc()
+                .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -81,7 +106,7 @@ public class EmployeeService {
     // GET BY ID
     public EmployeeResponseDTO getEmployeeById(Long id) {
         Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy nhân viên!"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
         return mapToResponse(employee);
     }
 

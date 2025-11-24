@@ -1,6 +1,7 @@
 package com.example.Employee_management_system.dto;
 
 import lombok.*;
+import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
 @Getter
@@ -9,12 +10,13 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @Builder
 public class EmployeeUpdateDTO {
-
     private String name;
     private String gender;
     private LocalDate birthDate;
+    @Pattern(regexp = "^[0-9]{9,12}$", message = "Số điện thoại phải từ 9–12 chữ số")
     private String phone;
     private String position;
+    @Positive(message = "Lương phải lớn hơn 0")
     private Double baseSalary;
     private LocalDate hireDate;
 }

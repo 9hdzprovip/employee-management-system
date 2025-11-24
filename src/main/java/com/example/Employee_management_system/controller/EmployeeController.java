@@ -4,6 +4,7 @@ import com.example.Employee_management_system.dto.EmployeeCreateDTO;
 import com.example.Employee_management_system.dto.EmployeeResponseDTO;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
 import com.example.Employee_management_system.service.EmployeeService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,7 +18,7 @@ public class EmployeeController {
     private final EmployeeService employeeService;
 
     @PostMapping
-    public EmployeeResponseDTO createEmployee(@RequestBody EmployeeCreateDTO dto) {
+    public EmployeeResponseDTO createEmployee(@Valid @RequestBody EmployeeCreateDTO dto) {
         return employeeService.createEmployee(dto);
     }
 
@@ -32,8 +33,9 @@ public class EmployeeController {
     }
 
     @PutMapping("/{id}")
-    public EmployeeResponseDTO updateEmployee(@PathVariable Long id,
-                                              @RequestBody EmployeeUpdateDTO dto) {
+    public EmployeeResponseDTO updateEmployee(
+            @PathVariable Long id,
+            @Valid @RequestBody EmployeeUpdateDTO dto) {
         return employeeService.updateEmployee(id, dto);
     }
 
