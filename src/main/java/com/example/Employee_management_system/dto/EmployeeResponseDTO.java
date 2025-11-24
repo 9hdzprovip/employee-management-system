@@ -1,0 +1,21 @@
+package com.example.Employee_management_system.dto;
+
+import lombok.*;
+import java.time.LocalDate;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class EmployeeResponseDTO {
+
+    private Long id;
+    private String name;
+    private String gender;
+    private LocalDate birthDate;
+    private String phone;
+    private String position;
+    private Double baseSalary;
+    private LocalDate hireDate;
+}

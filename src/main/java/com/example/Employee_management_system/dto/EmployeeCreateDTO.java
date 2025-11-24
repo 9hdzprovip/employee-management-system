@@ -1,0 +1,37 @@
+package com.example.Employee_management_system.dto;
+
+import lombok.*;
+import jakarta.validation.constraints.*;
+import java.time.LocalDate;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class EmployeeCreateDTO {
+
+    @NotBlank(message = "Tên nhân viên không được để trống")
+    private String name;
+
+    @NotBlank(message = "Giới tính không được để trống")
+    private String gender;
+
+    @NotNull(message = "Ngày sinh không được để trống")
+    private LocalDate birthDate;
+
+    @NotBlank(message = "Số điện thoại không được để trống")
+    @Pattern(regexp = "^[0-9]{9,12}$",
+            message = "Số điện thoại phải từ 9–12 chữ số")
+    private String phone;
+
+    @NotBlank(message = "Chức vụ không được để trống")
+    private String position;
+
+    @NotNull(message = "Lương cơ bản không được để trống")
+    @Positive(message = "Lương phải lớn hơn 0")
+    private Double baseSalary;
+
+    @NotNull(message = "Ngày vào làm không được để trống")
+    private LocalDate hireDate;
+}
