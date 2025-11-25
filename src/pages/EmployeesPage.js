@@ -13,8 +13,8 @@ export function EmployeesPage() {
     root.innerHTML = `
     <div class="header">
       <div>
-        <h1>Quản lý nhân viên</h1>
-        <p class="subtitle">Quản trị danh sách nhân viên</p>
+        <h1>QUẢN LÝ NHÂN VIÊN</h1>
+        <p class="subtitle">Xem, sửa, xóa, thêm danh sách nhân viên</p>
       </div>
     </div>
 

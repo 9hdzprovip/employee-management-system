@@ -30,7 +30,7 @@ body {
     gap: 24px;
     position: sticky;
     top: 24px;
-    height: fit-content;
+    height: 860px;
 }
 
 .sidebar-brand {
@@ -153,14 +153,15 @@ body {
 
 h1 {
     margin: 0;
-    font-size: 26px;
+    font-size: 40px;
     color: #111827;
 }
 
 .subtitle {
     margin: 4px 0 0;
     color: #6b7280;
-    font-size: 14px;
+    font-size: 28px;
+    font-style: italic;
 }
 
 /* Card */

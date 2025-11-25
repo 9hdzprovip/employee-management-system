@@ -6,19 +6,9 @@ import { SalaryPage } from "./pages/SalaryPage.js";
 import { StatsPage } from "./pages/StatsPage.js";
 
 const BRAND_LOGO = `
-    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
-        <defs>
-            <linearGradient id="logoGradient" x1="8" y1="6" x2="40" y2="44" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#34d399" />
-                <stop offset="0.5" stop-color="#3b82f6" />
-                <stop offset="1" stop-color="#9333ea" />
-            </linearGradient>
-        </defs>
-        <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#logoGradient)" />
-        <path d="M26.5 20a4.5 4.5 0 1 0-9 0 4.5 4.5 0 0 0 9 0Zm-13 15c0-3.6 4-6.5 8.5-6.5S30.5 31.4 30.5 35" stroke="#f8fafc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M32.5 20.5a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0Z" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
-        <path d="M34 34.5c0-3-2.8-5.5-6.2-5.5" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
-    </svg>
+    <img src="/logo.png"
+         alt="Employee Logo"
+         style="width:120px; height:100px; border-radius:12px;" />
 `;
 
 const MENU_ITEMS = [
