@@ -14,7 +14,7 @@ export function EmployeesPage() {
     <div class="header">
       <div>
         <h1>Quản lý nhân viên</h1>
-        <p class="subtitle">Quản trị danh sách nhân viên, thêm mới và chỉnh sửa thông tin.</p>
+        <p class="subtitle">Quản trị danh sách nhân viên</p>
       </div>
     </div>
 
@@ -95,7 +95,7 @@ export function EmployeesPage() {
       </div>
       <div class="form-grid">
         <div class="form-group">
-          <label for="u_employeeCode">Mã nhân viên (nội bộ)</label>
+          <label for="u_employeeCode">Mã nhân viên </label>
           <input class="input" id="u_employeeCode" disabled />
         </div>
         <div class="form-group">
