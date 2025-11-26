@@ -43,14 +43,15 @@ public class SalaryService {
                     .orElseThrow(() -> new RuntimeException("Không tìm thấy nhân viên " + att.getEmployeeId()));
 
             double baseSalary = emp.getBaseSalary();
-
+            double leaveDay = att.getLeaveDays();
+            double workDay = att.getWorkDays();
             double overtimeSalary = att.getOvertimeHours() * 50000;
 
-            double absentPenalty = att.getAbsentDays() * (baseSalary / 26);
+            double absentPenalty = att.getAbsentDays() * 100000;
 
             double travelAllowance = 500000; // cố định mỗi tháng
 
-            double finalSalary = baseSalary + overtimeSalary - absentPenalty + travelAllowance;
+            double finalSalary = (leaveDay+workDay)*baseSalary/26 + overtimeSalary - absentPenalty + travelAllowance;
 
             SalaryMonthly salary = SalaryMonthly.builder()
                     .employeeId(att.getEmployeeId())
