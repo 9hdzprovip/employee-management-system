@@ -3,6 +3,7 @@ import { getTotalEmployees, getTopOvertime, getTotalSalary } from "../api/stats.
 import { getEmployees } from "../api/employees.js";
 
 export function StatsPage() {
+
     const root = document.createElement("div");
     root.className = "app-container";
 
@@ -47,220 +48,169 @@ export function StatsPage() {
         <input class="input" id="salaryMonth" type="month" />
         <button class="btn btn-primary" id="btnLoadSalary">Tải dữ liệu</button>
       </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px;">
-        <div class="stats-card" id="totalSalaryCard">
-          <h3>Tổng quỹ lương</h3>
-          <p class="value" id="totalSalaryValue">-</p>
-        </div>
-        <div class="chart-container-small">
-          <canvas id="salaryChart"></canvas>
-        </div>
+
+      <div class="stats-card" style="margin-top: 16px">
+        <h3>Tổng quỹ lương</h3>
+        <p class="value" id="totalSalaryValue">-</p>
       </div>
     </section>
   `;
 
-    let employees = [];
+    // ================================
+    // DOM
+    // ================================
     let overtimeChart = null;
-    let salaryChart = null;
 
-    // Load employees for name mapping
+    const overtimeMonth = root.querySelector("#overtimeMonth");
+    const salaryMonth = root.querySelector("#salaryMonth");
+
+    const btnLoadOvertime = root.querySelector("#btnLoadOvertime");
+    const btnLoadSalary = root.querySelector("#btnLoadSalary");
+
+    const totalSalaryValue = root.querySelector("#totalSalaryValue");
+
+    let employees = [];
+
+    // ================================
+    // LOCAL STORAGE KEYS
+    // ================================
+    const keyOvertimeMonth = "stats_overtime_month";
+    const keyOvertimeData = "stats_overtime_data";
+
+    const keySalaryMonth = "stats_salary_month";
+    const keySalaryValue = "stats_salary_value";
+
+    // ================================
+    // HELPERS
+    // ================================
+    function saveOvertime(month, data) {
+        localStorage.setItem(keyOvertimeMonth, month);
+        localStorage.setItem(keyOvertimeData, JSON.stringify(data));
+    }
+
+    function loadOvertime() {
+        return {
+            month: localStorage.getItem(keyOvertimeMonth),
+            data: JSON.parse(localStorage.getItem(keyOvertimeData) || "[]")
+        };
+    }
+
+    function saveSalary(month, total) {
+        localStorage.setItem(keySalaryMonth, month);
+        localStorage.setItem(keySalaryValue, total);
+    }
+
+    function loadSalary() {
+        return {
+            month: localStorage.getItem(keySalaryMonth),
+            total: localStorage.getItem(keySalaryValue)
+        };
+    }
+
     async function loadEmployees() {
         try {
             employees = await getEmployees();
         } catch (e) {
-            console.error("Không thể tải danh sách nhân viên:", e);
+            console.error("Lỗi tải nhân viên:", e);
         }
     }
 
-    function getEmployeeName(employeeId) {
-        const emp = employees.find((e) => e.employeeCode === employeeId || e.id === employeeId);
-        return emp ? emp.name : `NV-${employeeId}`;
+    function getEmployeeName(id) {
+        const emp = employees.find(e => e.employeeCode === id || e.id === id);
+        return emp ? emp.name : "NV-" + id;
     }
 
-    function formatMoney(value) {
-        if (value == null) return "0 ₫";
-        return Number(value).toLocaleString("vi-VN") + " ₫";
+    function formatMoney(v) {
+        if (!v) return "0 ₫";
+        return Number(v).toLocaleString("vi-VN") + " ₫";
     }
 
-    // Load total employees
+    // ================================
+    // LOAD TOTAL EMPLOYEES
+    // ================================
     async function loadTotalEmployees() {
         try {
             const total = await getTotalEmployees();
             root.querySelector("#totalEmployeesValue").textContent = total;
         } catch (e) {
             root.querySelector("#totalEmployeesValue").textContent = "Lỗi";
-            console.error("Lỗi tải tổng số nhân viên:", e);
         }
     }
 
-    // Load and render overtime chart
+    // ================================
+    // LOAD OVERTIME CHART
+    // ================================
     async function loadOvertimeData(month) {
-        if (!month) {
-            alert("Vui lòng chọn tháng.");
-            return;
-        }
+        if (!month) return alert("Vui lòng chọn tháng.");
 
         try {
             const data = await getTopOvertime(month);
-            
-            // Process data - handle both cases: with name or without
+
+            saveOvertime(month, data);
+
             const labels = [];
             const hours = [];
-            
-            data.forEach((item) => {
-                if (item.name) {
-                    labels.push(item.name);
-                    hours.push(item.overtimeHours || 0);
-                } else if (item.employeeId) {
-                    labels.push(getEmployeeName(item.employeeId));
-                    hours.push(item.overtimeHours || 0);
-                }
+
+            data.forEach(item => {
+                labels.push(
+                    item.name ||
+                    getEmployeeName(item.employeeId)
+                );
+                hours.push(item.overtimeHours || 0);
             });
 
-            // Destroy existing chart if it exists
-            if (overtimeChart) {
-                overtimeChart.destroy();
-            }
+            if (overtimeChart) overtimeChart.destroy();
 
-            // Create new chart
             const ctx = root.querySelector("#overtimeChart").getContext("2d");
             overtimeChart = new Chart(ctx, {
                 type: "bar",
                 data: {
-                    labels: labels,
+                    labels,
                     datasets: [{
                         label: "Giờ tăng ca",
                         data: hours,
-                        backgroundColor: "rgba(37, 99, 235, 0.7)",
-                        borderColor: "rgba(37, 99, 235, 1)",
-                        borderWidth: 2,
-                        borderRadius: 8,
+                        backgroundColor: "rgba(37,99,235,0.8)",
+                        borderRadius: 8
                     }]
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
-                        legend: {
-                            display: false
-                        },
                         title: {
                             display: true,
-                            text: `Top nhân viên tăng ca - Tháng ${month}`,
-                            font: {
-                                size: 16,
-                                weight: "bold"
-                            },
-                            color: "#1f2937"
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                callback: function(value) {
-                                    return value + " giờ";
-                                }
-                            },
-                            grid: {
-                                color: "rgba(0, 0, 0, 0.05)"
-                            }
-                        },
-                        x: {
-                            grid: {
-                                display: false
-                            }
+                            text: `Top tăng ca - Tháng ${month}`
                         }
                     }
                 }
             });
+
         } catch (e) {
             alert("Lỗi: " + e.message);
-            if (overtimeChart) {
-                overtimeChart.destroy();
-                overtimeChart = null;
-            }
         }
     }
 
-    // Load and render salary chart
+    // ================================
+    // LOAD TOTAL SALARY
+    // ================================
     async function loadSalaryData(month) {
-        if (!month) {
-            alert("Vui lòng chọn tháng.");
-            return;
-        }
+        if (!month) return alert("Vui lòng chọn tháng.");
 
         try {
             const total = await getTotalSalary(month);
-            root.querySelector("#totalSalaryValue").textContent = formatMoney(total);
 
-            // Destroy existing chart if it exists
-            if (salaryChart) {
-                salaryChart.destroy();
-            }
+            saveSalary(month, total);
 
-            // Create donut chart
-            const ctx = root.querySelector("#salaryChart").getContext("2d");
-            salaryChart = new Chart(ctx, {
-                type: "doughnut",
-                data: {
-                    labels: ["Tổng quỹ lương"],
-                    datasets: [{
-                        data: [total],
-                        backgroundColor: [
-                            "rgba(37, 99, 235, 0.8)",
-                            "rgba(229, 231, 235, 0.3)"
-                        ],
-                        borderColor: [
-                            "rgba(37, 99, 235, 1)",
-                            "rgba(229, 231, 235, 1)"
-                        ],
-                        borderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            display: true,
-                            position: "bottom"
-                        },
-                        title: {
-                            display: true,
-                            text: `Quỹ lương tháng ${month}`,
-                            font: {
-                                size: 14,
-                                weight: "bold"
-                            },
-                            color: "#1f2937"
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return formatMoney(context.parsed);
-                                }
-                            }
-                        }
-                    }
-                }
-            });
+            totalSalaryValue.textContent = formatMoney(total);
+
         } catch (e) {
             alert("Lỗi: " + e.message);
-            root.querySelector("#totalSalaryValue").textContent = "Lỗi";
-            if (salaryChart) {
-                salaryChart.destroy();
-                salaryChart = null;
-            }
+            totalSalaryValue.textContent = "Lỗi";
         }
     }
 
-    // Event listeners
-    const btnLoadOvertime = root.querySelector("#btnLoadOvertime");
-    const btnLoadSalary = root.querySelector("#btnLoadSalary");
-    const overtimeMonth = root.querySelector("#overtimeMonth");
-    const salaryMonth = root.querySelector("#salaryMonth");
-
+    // ================================
+    // EVENT LISTENERS
+    // ================================
     btnLoadOvertime.addEventListener("click", async () => {
         const month = overtimeMonth.value;
         btnLoadOvertime.disabled = true;
@@ -279,19 +229,34 @@ export function StatsPage() {
         btnLoadSalary.textContent = "Tải dữ liệu";
     });
 
-    // Set default month to current month
+    // ================================
+    // RESTORE SAVED STATE
+    // ================================
     const now = new Date();
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    overtimeMonth.value = currentMonth;
-    salaryMonth.value = currentMonth;
+    const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
-    // Initialize
+    // Restore overtime
+    const savedOT = loadOvertime();
+    overtimeMonth.value = savedOT.month || current;
+
+    if (savedOT.data.length > 0) {
+        loadEmployees().then(() => {
+            loadOvertimeData(savedOT.month);
+        });
+    }
+
+    // Restore salary
+    const savedSalary = loadSalary();
+    salaryMonth.value = savedSalary.month || current;
+    totalSalaryValue.textContent = savedSalary.total
+        ? formatMoney(savedSalary.total)
+        : "-";
+
+    // ================================
+    // INITIAL LOAD
+    // ================================
     loadEmployees();
     loadTotalEmployees();
-    // Auto-load current month data
-    loadOvertimeData(currentMonth);
-    loadSalaryData(currentMonth);
 
     return root;
 }
-
