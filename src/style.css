@@ -422,6 +422,7 @@ h1 {
     font-size: 14px;
 }
 
+
 /* Loading state */
 .loading {
     text-align: center;
@@ -492,4 +493,7 @@ h1 {
     .chart-container-small {
         height: 250px;
     }
+}
+#btnCalculate {
+    margin-top: 23px;   /* tăng giảm tùy ý */
 }

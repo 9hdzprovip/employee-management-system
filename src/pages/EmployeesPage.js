@@ -14,7 +14,6 @@ export function EmployeesPage() {
     <div class="header">
       <div>
         <h1>QUẢN LÝ NHÂN VIÊN</h1>
-        <p class="subtitle">Xem, sửa, xóa, thêm danh sách nhân viên</p>
       </div>
     </div>
 

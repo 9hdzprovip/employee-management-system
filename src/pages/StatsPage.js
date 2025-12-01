@@ -10,8 +10,7 @@ export function StatsPage() {
     root.innerHTML = `
     <div class="header">
       <div>
-        <h1>Thống kê</h1>
-        <p class="subtitle">Xem các thống kê về nhân viên, tăng ca và quỹ lương.</p>
+        <h1>THỐNG KÊ</h1>
       </div>
     </div>
 

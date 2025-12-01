@@ -9,8 +9,7 @@ export function SalaryPage() {
     root.innerHTML = `
     <div class="header">
       <div>
-        <h1>Quản lý lương</h1>
-        <p class="subtitle">Tính lương và xem bảng lương theo tháng.</p>
+        <h1>QUẢN LÝ LƯƠNG</h1>
       </div>
     </div>
 

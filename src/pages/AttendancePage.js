@@ -10,8 +10,7 @@ export function AttendancePage() {
     root.innerHTML = `
     <div class="header">
       <div>
-        <h1>Quản lý chấm công</h1>
-        <p class="subtitle">Upload file Excel chấm công và xem dữ liệu theo tháng.</p>
+        <h1>QUẢN LÝ CHẤM CÔNG</h1>
       </div>
     </div>
 
@@ -53,7 +52,7 @@ export function AttendancePage() {
               <th>Tên nhân viên</th>
               <th>Tháng</th>
               <th>Số ngày làm</th>
-              <th>Số ngày nghỉ</th>
+              <th>Số ngày nghỉ (có phép)</th>
               <th>Số ngày vắng</th>
               <th>Giờ tăng ca</th>
             </tr>
