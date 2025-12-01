@@ -66,11 +66,11 @@ export function EmployeesPage() {
           <label for="position">Chức vụ *</label>
           <select class="input" id="position">
             <option value="">-- Chọn chức vụ --</option>
-            <option value="Staff">Staff</option>
-            <option value="Team Leader">Team Leader</option>
-            <option value="Manager">Manager</option>
-            <option value="Deputy Director">Deputy Director</option>
-            <option value="Director">Director</option>
+            <option value="Nhân viên">Nhân viên</option>
+            <option value="Trưởng nhóm">Trưởng nhóm</option>
+            <option value="Quản lý">Quản lý</option>
+            <option value="Phó giám đốc">Phó giám đốc</option>
+            <option value="Giám đốc">Giám đốc</option>
           </select>
         </div>
         <div class="form-group">
@@ -118,11 +118,11 @@ export function EmployeesPage() {
           <label for="u_position">Chức vụ *</label>
           <select class="input" id="u_position">
             <option value="">-- Chọn chức vụ --</option>
-            <option value="Staff">Staff</option>
-            <option value="Team Leader">Team Leader</option>
-            <option value="Manager">Manager</option>
-            <option value="Deputy Director">Deputy Director</option>
-            <option value="Director">Director</option>
+            <option value="Nhân viên">Nhân viên</option>
+            <option value="Trưởng nhóm">Trưởng nhóm</option>
+            <option value="Quản lý">Quản lý</option>
+            <option value="Phó giám đốc">Phó giám đốc</option>
+            <option value="Giám đốc">Giám đốc</option>
           </select>
         </div>
         <div class="form-group">
