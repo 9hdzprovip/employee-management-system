@@ -15,6 +15,35 @@ export async function getEmployees() {
     }));
 }
 
+// Lấy chi tiết 1 nhân viên theo id
+export async function getEmployee(id) {
+    const res = await fetch(`/employees/${id}`);
+    if (!res.ok) {
+        const error = await res.text().catch(() => "Không thể tải thông tin nhân viên");
+        throw new Error(error);
+    }
+    const data = await res.json();
+    return {
+        ...data,
+        employeeCode: data.id
+    };
+}
+
+// Tìm kiếm nhân viên theo tên (sử dụng API /employees/search?name=)
+export async function searchEmployees(name) {
+    const query = encodeURIComponent(name ?? "");
+    const res = await fetch(`/employees/search?name=${query}`);
+    if (!res.ok) {
+        const error = await res.text().catch(() => "Không thể tìm kiếm nhân viên");
+        throw new Error(error);
+    }
+    const data = await res.json();
+    return data.map(emp => ({
+        ...emp,
+        employeeCode: emp.id
+    }));
+}
+
 // Tạo nhân viên mới
 export async function createEmployee(dto) {
     const res = await fetch("/employees", {

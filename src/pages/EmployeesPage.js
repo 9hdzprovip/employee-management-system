@@ -1,6 +1,8 @@
 // src/pages/EmployeesPage.js
 import {
     getEmployees,
+    getEmployee,
+    searchEmployees,
     createEmployee,
     updateEmployee,
     deleteEmployee,
@@ -20,6 +22,15 @@ export function EmployeesPage() {
     <section class="card">
       <div class="card-header">
         <h2>Danh sách nhân viên</h2>
+        <div class="search-row">
+          <input
+            class="input"
+            id="searchName"
+            placeholder="Tìm theo tên nhân viên..."
+          />
+          <button class="btn btn-primary" id="btnSearch">Tìm kiếm</button>
+          <button class="btn btn-secondary" id="btnResetSearch">Hiển thị tất cả</button>
+        </div>
       </div>
       <div class="table-wrapper">
         <table class="table" id="employeeTable">
@@ -143,6 +154,9 @@ export function EmployeesPage() {
     const tbody = root.querySelector("#employeeTable tbody");
     const btnAdd = root.querySelector("#btnAdd");
     const btnUpdate = root.querySelector("#btnUpdate");
+    const searchNameInput = root.querySelector("#searchName");
+    const btnSearch = root.querySelector("#btnSearch");
+    const btnResetSearch = root.querySelector("#btnResetSearch");
 
     let employees = [];
     let currentEditEmployeeCode = null;
@@ -242,13 +256,36 @@ export function EmployeesPage() {
         });
     }
 
-    // Auto-load on page open
+    // Auto-load tất cả nhân viên
     async function loadEmployees() {
         try {
             employees = await getEmployees();
             renderTable();
         } catch (e) {
             alert("Lỗi: " + e.message);
+        }
+    }
+
+    // Tìm kiếm nhân viên theo tên, dùng API /employees/search?name=
+    async function handleSearch() {
+        const name = searchNameInput.value.trim();
+
+        // Nếu ô tìm kiếm trống => load lại toàn bộ danh sách
+        if (!name) {
+            await loadEmployees();
+            return;
+        }
+
+        try {
+            btnSearch.disabled = true;
+            btnSearch.textContent = "Đang tìm...";
+            employees = await searchEmployees(name);
+            renderTable();
+        } catch (e) {
+            alert("Lỗi: " + e.message);
+        } finally {
+            btnSearch.disabled = false;
+            btnSearch.textContent = "Tìm kiếm";
         }
     }
 
@@ -393,6 +430,20 @@ export function EmployeesPage() {
             btnUpdate.disabled = false;
             btnUpdate.textContent = "Lưu thay đổi";
         }
+    });
+
+    // Sự kiện tìm kiếm
+    btnSearch.addEventListener("click", handleSearch);
+    searchNameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            handleSearch();
+        }
+    });
+
+    // Nút "Hiển thị tất cả" – xóa điều kiện tìm kiếm và load lại toàn bộ nhân viên
+    btnResetSearch.addEventListener("click", async () => {
+        searchNameInput.value = "";
+        await loadEmployees();
     });
 
     // Load employees on page initialization
