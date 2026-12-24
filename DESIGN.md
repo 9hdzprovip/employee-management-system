@@ -125,6 +125,7 @@ Bo góc 5px, hộp thoại 8px. Đường đứt nét chỉ dùng cho ô thả f
 - **Từng khoản lương (`PayLines`):** tên khoản, cách tính ghi nhỏ ở dưới, số tiền căn phải. Khoản trừ có dấu trừ, cùng màu chữ thường; chỉ tiền phạt của các tháng cũ dùng màu đỏ.
 - **Khung nhập liệu (`Panel`):** thêm, sửa, tải file. Lỗi hiện ngay trên nút lưu.
 - **Nhập từ máy chấm công (`PunchImportPanel`):** chọn file, xem trước, rồi mới nhập. Nút ghi rõ số ngày công sẽ lưu.
+- **Thêm khoản cho nhiều người (`BulkPayItemsPanel`):** nhập mức chung, danh sách bên dưới hiện số tiền của từng người để sửa hoặc bỏ chọn. Nút ghi rõ số người, tổng tiền ở đầu danh sách. Cuối khung là các khoản đang có trong tháng, xóa được cả nhóm khi nhập nhầm.
 - **Sửa một ngày (`DayPanel`):** nói vì sao cần kiểm tra và đang tính là gì, có nút giữ nguyên đặt tên theo kết quả ("Đúng là vắng", "Không tăng ca"). Form điền sẵn giá trị hợp lý; lưu xong tự sang ngày tiếp theo.
 - **Hộp thoại (`Dialog`):** để xác nhận thao tác mất dữ liệu, đổi mật khẩu, và vài thiết lập ngắn (lương cơ bản, giờ làm việc).
 - **Trạng thái:** đang tải hiện khung chờ, lỗi có nút "Thử lại", trang trống nói rõ bước tiếp theo.
