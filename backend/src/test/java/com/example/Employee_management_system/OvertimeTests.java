@@ -5,6 +5,7 @@ import com.example.Employee_management_system.entity.*;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.*;
 import com.example.Employee_management_system.service.*;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +65,7 @@ class OvertimeTests {
     @Autowired private OvertimeRequestRepository requestRepo;
     @Autowired private PayrollMonthRepository payrollMonthRepo;
     @Autowired private SalaryMonthlyRepository salaryRepo;
+    @Autowired private PayrollSettingRepository settingRepo;
 
     private Long lan;
     private Long an;
@@ -92,6 +94,12 @@ class OvertimeTests {
         account("lan", Role.EMPLOYEE, lan);
         account("an", Role.EMPLOYEE, an);
         account("hoa", Role.HR, hoa);
+    }
+
+    // Các lớp test khác dùng chung database
+    @AfterEach
+    void restoreRules() {
+        PayrollRules.useNew(settingRepo);
     }
 
     private Long hire(String name, String phone, Long departmentId) {
@@ -316,7 +324,7 @@ class OvertimeTests {
         assertEquals(java.util.Map.of(day(2), 2.0, day(3), 1.5, day(4), 0.0), counted);
 
         salaryService.calculateSalaryMonthly(MONTH);
-        assertEquals(new BigDecimal("175000.00"), salaryRepo.findByMonth(MONTH).get(0).getOvertimeSalary());
+        assertEquals(new BigDecimal("656250.00"), salaryRepo.findByMonth(MONTH).get(0).getOvertimeSalary());
     }
 
     @Test
@@ -351,15 +359,24 @@ class OvertimeTests {
     }
 
     @Test
-    void holidaysArePaidByTheHourAndWeeklyRestDaysGoToHr() {
+    void holidaysAndWeeklyRestDaysArePaidByTheHour() {
         holidayService.create(new HolidayDTO(day(3), "Lễ"));
         Long holiday = approved(an, 3, 4);
-        approved(an, 8, 4);
+        Long sundayRequest = approved(an, 8, 4);
         importPunches("2 08:00 17:00", "3 09:00 12:10", "8 08:00 12:00");
         assertDay(3, 3, null);
+        assertDay(8, 4, null);
+        overtime.cancelAsHr(sundayRequest, "x", "hoa");
+        assertDay(8, 0, DayIssue.REST_DAY);
+        approved(an, 8, 4);
+        assertDay(8, 4, null);
+
+        // Tháng theo cách tính lương cũ trả cả ngày công, nên không tự cộng giờ
+        PayrollRules.useOld(settingRepo);
+        importPunches("2 08:00 17:00", "3 09:00 12:10", "8 08:00 12:00");
         assertDay(8, 0, DayIssue.REST_DAY);
         attendance.confirmDay(an, day(8), "hoa");
-        OvertimeRequestDTO sunday = overtime.getOwn(an, 2026).stream().filter(r -> r.workDate().equals(day(8))).findFirst().orElseThrow();
+        OvertimeRequestDTO sunday = overtime.getOwn(an, 2026).stream().filter(r -> r.workDate().equals(day(8)) && r.status() == LeaveStatus.APPROVED).findFirst().orElseThrow();
         assertNull(sunday.countedHours(), "Đã trả bằng một ngày công, không phải 0 giờ");
         overtime.cancelAsHr(holiday, "x", "hoa");
         assertDay(3, 0, DayIssue.REST_DAY);

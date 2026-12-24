@@ -1,6 +1,8 @@
 import { request } from "./http.js";
 
-// [{ effectiveMonth, standardWorkDays, overtimeRate, absentPenalty, travelAllowance }], cũ nhất trước.
+// [{ effectiveMonth, standardWorkDays, travelAllowance, statutory, ... }], cũ nhất trước.
+// statutory: có weekdayOvertimePercent, restDayOvertimePercent, holidayOvertimePercent, insuranceCeiling, unemploymentCeiling,
+// personalDeduction, dependentDeduction. Mức cũ thì các số đó là null và có overtimeRate.
 // absentPenalty chỉ khác 0 ở các mức cũ và không sửa được
 export const getPayrollSettings = () => request("/payroll-settings", { fallback: "Không thể tải cấu hình lương" });
 

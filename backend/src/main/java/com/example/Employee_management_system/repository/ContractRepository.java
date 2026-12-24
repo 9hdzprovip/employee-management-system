@@ -11,6 +11,13 @@ import java.util.Optional;
 public interface ContractRepository extends JpaRepository<Contract, Long> {
     List<Contract> findAllByOrderByStartDateDescIdDesc();
     List<Contract> findByEmployeeIdOrderByStartDateAsc(Long employeeId);
+    /** Hợp đồng còn hiệu lực ít nhất một ngày trong khoảng này. */
+    @Query("""
+            SELECT c FROM Contract c WHERE c.startDate <= :to
+              AND (COALESCE(c.terminatedOn, c.endDate) IS NULL OR COALESCE(c.terminatedOn, c.endDate) >= :from)
+            ORDER BY c.startDate""")
+    List<Contract> findInForce(LocalDate from, LocalDate to);
+
     Optional<Contract> findByContractNumberIgnoreCase(String contractNumber);
     boolean existsByEmployeeId(Long employeeId);
 

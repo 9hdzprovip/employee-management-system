@@ -1,6 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { confirmAttendanceDay, deleteAttendanceDay, saveAttendanceDay } from "../api/attendance.js";
+import { getPayrollSettingFor } from "../api/payrollSettings.js";
 import { formatDay, formatNumber, formatTime, ISSUES } from "../lib/format.js";
 import { Field, Panel } from "./Form.jsx";
 
@@ -27,7 +29,7 @@ function suggest(day, schedule) {
     if (day?.issue === "MISSING_PUNCH") return { ...full, note: () => (day.checkIn ? "Quên chấm ra" : "Quên chấm vào") };
     if (day?.issue === "NO_PUNCH") return { ...full, status: "LEAVE", note: (status) => NO_PUNCH_NOTES[status] };
     if (day?.issue === "OVERTIME") return { ...saved, overtimeHours: hoursAfterEnd(day, schedule), note: () => "Tăng ca đã duyệt" };
-    if (day?.holiday && day.source === "MACHINE") return { ...saved, note: (status) => (status === "WORK" ? "Đi làm ngày lễ" : `Nghỉ lễ: ${day.holiday}`) };
+    if (day?.holiday && day.source === "MACHINE") return { ...saved, overtimeHours: saved.overtimeHours || (day.approvedOvertime ?? 0), note: (status) => (status === "WORK" ? "Đi làm ngày lễ" : `Nghỉ lễ: ${day.holiday}`) };
     if (day?.issue === "REST_DAY") return { ...saved, note: () => "Đi làm ngày nghỉ" };
     if (day?.issue === "LEAVE_CONFLICT") return { ...saved, note: (status) => (status === "WORK" ? "Đi làm dù có đơn nghỉ" : "Nghỉ phép theo đơn") };
     if (day?.issue === "LEAVE_NO_REQUEST") return { ...saved, note: (status) => NO_PUNCH_NOTES[status] };
@@ -55,6 +57,10 @@ export function DayPanel({ employeeId, name, date, day, schedule, onClose, onDon
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
     const label = `${name}, ${formatDay(date)}`;
+    const month = date.slice(0, 7);
+    // Tháng theo cách tính lương cũ trả cả ngày công cho ngày nghỉ, tháng mới trả theo giờ
+    const paidByTheHour = useQuery({ queryKey: ["payroll-settings", month], queryFn: () => getPayrollSettingFor(month), placeholderData: undefined }).data?.statutory;
+    const weeklyRestDay = day?.issue === "REST_DAY" && !day.holiday;
 
     async function run(action, message) {
         setError("");
@@ -106,8 +112,9 @@ export function DayPanel({ employeeId, name, date, day, schedule, onClose, onDon
                     <p>{EXPLAIN[day.issue](day, schedule)}</p>
                     {day.approvedLeave && day.issue !== "LEAVE_CONFLICT" && <p>Ngày này cũng có đơn nghỉ phép đã duyệt. Tính đi làm thì ngày phép được trả lại.</p>}
                     {day.approvedOvertime && UNCOUNTED_ISSUES.includes(day.issue) && (
-                        <p>Có đơn tăng ca {formatNumber(day.approvedOvertime)} giờ đã duyệt, chưa tính.{day.issue === "REST_DAY" && !day.holiday && " Ngày này đang được trả một ngày công, nhập thêm giờ là trả cả hai."}</p>
+                        <p>Có đơn tăng ca {formatNumber(day.approvedOvertime)} giờ đã duyệt, chưa tính.{weeklyRestDay && paidByTheHour === false && " Ngày này đang được trả một ngày công, nhập thêm giờ là trả cả hai."}</p>
                     )}
+                    {weeklyRestDay && paidByTheHour && <p>Nhập số giờ đã làm thì ngày này chỉ được trả theo giờ, với hệ số ngày nghỉ. Để 0 giờ thì tính là đi làm bù, trả một ngày công thường.</p>}
                     <button type="button" className="button" disabled={pending} onClick={() => run(confirmAttendanceDay, `Đã xác nhận ${label}`)}>{ISSUES[day.issue].confirm}</button>
                 </div>
             )}

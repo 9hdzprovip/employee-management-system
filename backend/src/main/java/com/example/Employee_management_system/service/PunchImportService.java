@@ -140,7 +140,7 @@ public class PunchImportService {
                 } else if (!own.isEmpty() || schedule.isWorkingDay(date)) {
                     AttendanceDay day = keepConfirmation(toDay(ref, own, schedule, holidays.get(date)), old);
                     Double hours = OvertimeAttendance.hoursFor(approvedOvertime, day);
-                    if (hours != null) OvertimeAttendance.apply(day, hours, schedule, holidays.containsKey(date));
+                    if (hours != null) overtime.apply(day, hours, schedule, holidays.containsKey(date));
                     // Nhân sự đã xác nhận có đi làm thì không hỏi lại. Đơn duyệt sau lần xác nhận đó đã xóa tên người xác nhận
                     if (LeaveAttendance.covers(approvedLeave, day) && !(day.getStatus() == AttendanceStatus.WORK && day.getEditedBy() != null)) {
                         LeaveAttendance.apply(day);

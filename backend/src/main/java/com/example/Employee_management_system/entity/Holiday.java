@@ -19,4 +19,6 @@ public class Holiday {
     @Column(name = "holiday_date")
     private LocalDate date;
     private String name;
+    /** Ngày nghỉ bù cho ngày lễ trùng ngày nghỉ trong tuần. Vẫn được nghỉ có lương, nhưng tăng ca tính như ngày nghỉ */
+    private boolean compensatory;
 }

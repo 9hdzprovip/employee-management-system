@@ -87,6 +87,8 @@ export const LEAVE_LABELS = { PENDING: "Chờ duyệt", APPROVED: "Đã duyệt"
 
 export const RELATIONSHIP_LABELS = { CHILD: "Con", SPOUSE: "Vợ hoặc chồng", PARENT: "Cha hoặc mẹ", OTHER: "Người thân khác" };
 
+export const PAY_ITEM_LABELS = { ALLOWANCE: "Phụ cấp", BONUS: "Thưởng", DEDUCTION: "Khấu trừ" };
+
 export const CONTRACT_LABELS = { PROBATION: "Thử việc", FIXED_TERM: "Xác định thời hạn", INDEFINITE: "Không xác định thời hạn" };
 
 // Số ngày từ hôm nay đến một ngày "yyyy-MM-dd", âm nếu đã qua

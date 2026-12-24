@@ -1,5 +1,6 @@
 package com.example.Employee_management_system.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -17,6 +18,9 @@ public class PayrollMonth {
     private String month;
     private String closedBy;
     private Instant closedAt;
+    /** Các thứ làm việc đã dùng khi chốt, giữ lại cả khi mở lại. Null nếu chưa chốt lần nào, xem WorkSchedule.workingDays */
+    @JsonIgnore
+    private String workingDays;
 
     public boolean isClosed() {
         return closedAt != null;

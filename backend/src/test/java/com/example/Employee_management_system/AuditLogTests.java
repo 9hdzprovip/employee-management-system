@@ -95,6 +95,7 @@ class AuditLogTests {
     @BeforeEach
     void setUp() {
         cleanUp();
+        PayrollRules.useOld(settingRepo);
         bossId = createAccount("boss", Role.ADMIN, null);
         hrId = createAccount("hr", Role.HR, null);
         an = hire("An", "0900000001");
@@ -113,7 +114,7 @@ class AuditLogTests {
         employeeRepo.deleteAll();
         departmentRepo.deleteAll();
         payrollMonthRepo.deleteAll();
-        settingRepo.deleteAll(settingRepo.findAll().stream().filter(s -> !s.getEffectiveMonth().equals("2000-01")).toList());
+        PayrollRules.useNew(settingRepo);
         clearLog();
     }
 
@@ -177,8 +178,8 @@ class AuditLogTests {
     }
 
     private static PayrollSettingDTO setting(String month, long overtimeRate, long travelAllowance) {
-        return new PayrollSettingDTO(month, BigDecimal.valueOf(26), BigDecimal.valueOf(overtimeRate),
-                BigDecimal.valueOf(travelAllowance));
+        return PayrollSettingDTO.builder().effectiveMonth(month).standardWorkDays(BigDecimal.valueOf(26))
+                .overtimeRate(BigDecimal.valueOf(overtimeRate)).travelAllowance(BigDecimal.valueOf(travelAllowance)).build();
     }
 
     @Test

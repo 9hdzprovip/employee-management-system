@@ -6,6 +6,7 @@ import { DownloadButton } from "../components/DownloadButton.jsx";
 import { ViewPanel } from "../components/Form.jsx";
 import { MyPersonalInfo } from "../components/MyPersonalInfo.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
+import { Money, PayLines, sumLines } from "../components/PayLines.jsx";
 import { Table } from "../components/Table.jsx";
 import { employeeCode, formatDate, formatMoney, formatNumber, monthName } from "../lib/format.js";
 
@@ -20,12 +21,12 @@ function byMonth(attendance, salary) {
     return [...months.values()].sort((a, b) => b.month.localeCompare(a.month));
 }
 
-const columns = (onOpen, hadPenalty) => [
+const columns = (onOpen, hadPenalty, hasDeductions) => [
     {
         label: "Tháng",
         // Tháng chỉ có lương, không có chấm công, thì không có gì để mở
         cell: (r) => r.workDays == null ? <strong>{shortMonth(r.month)}</strong> : (
-            <button type="button" className="row-link" aria-label={`Xem từng ngày của ${monthName(r.month)}`} onClick={() => onOpen(r.month)}>{shortMonth(r.month)}</button>
+            <button type="button" className="row-link" aria-label={`Xem lương và từng ngày của ${monthName(r.month)}`} onClick={() => onOpen(r.month)}>{shortMonth(r.month)}</button>
         ),
     },
     { label: "Đi làm", num: true, cell: (r) => r.workDays ?? "—" },
@@ -35,6 +36,7 @@ const columns = (onOpen, hadPenalty) => [
     { label: "Tiền tăng ca", num: true, minor: true, cell: (r) => money(r.overtimeSalary) },
     // Chỉ các tháng cũ còn tiền phạt
     ...(hadPenalty ? [{ label: "Phạt", num: true, cell: (r) => (r.absentPenalty ? <span className="bad">−{money(r.absentPenalty)}</span> : money(r.absentPenalty)) }] : []),
+    ...(hasDeductions ? [{ label: "Bảo hiểm, thuế", num: true, minor: true, cell: (r) => (r.lines ? <Money value={sumLines(r, "INSURANCE", "TAX")} /> : "—") }] : []),
     { label: "Thực nhận (₫)", num: true, cell: (r) => <strong>{r.finalSalary == null ? "Chưa tính" : money(r.finalSalary)}</strong> },
     { label: "Phiếu", num: true, cell: (r) => r.finalSalary != null && <DownloadButton label={`Tải phiếu lương ${monthName(r.month)}`} load={() => downloadMyPayslip(r.month)} /> },
 ];
@@ -44,6 +46,7 @@ export function MyPage() {
     const attendanceQuery = useQuery({ queryKey: ["me", "attendance"], queryFn: getMyAttendance });
     const salaryQuery = useQuery({ queryKey: ["me", "salary"], queryFn: getMySalary });
     const [openMonth, setOpenMonth] = useState(null);
+    const openSalary = salaryQuery.data?.find((s) => s.month === openMonth);
     const me = profileQuery.data;
 
     return (
@@ -60,7 +63,8 @@ export function MyPage() {
                 ]} />
             )}
             panel={openMonth && (
-                <ViewPanel key={openMonth} title={`Ngày công ${monthName(openMonth)}`} onClose={() => setOpenMonth(null)}>
+                <ViewPanel key={openMonth} title={openSalary ? `Lương và ngày công ${monthName(openMonth)}` : `Ngày công ${monthName(openMonth)}`} onClose={() => setOpenMonth(null)}>
+                    {openSalary && <PayLines salary={openSalary} />}
                     <DayCalendar month={openMonth} queryKey={["me", "attendance", openMonth]} load={() => getMyAttendanceDays(openMonth)} />
                 </ViewPanel>
             )}
@@ -70,8 +74,8 @@ export function MyPage() {
                     const rows = byMonth(attendance, salary);
                     return rows.length ? (
                         <>
-                            <Table caption="Ngày công và lương theo tháng" columns={columns(setOpenMonth, salary.some((s) => s.absentPenalty > 0))} rows={rows} rowKey={(r) => r.month} selected={openMonth} />
-                            <p className="table-note">Bấm vào tháng để xem từng ngày. Thông tin chưa đúng? Báo cho bộ phận nhân sự để sửa.</p>
+                            <Table caption="Ngày công và lương theo tháng" columns={columns(setOpenMonth, salary.some((s) => s.absentPenalty > 0), salary.some((s) => sumLines(s, "INSURANCE", "TAX")))} rows={rows} rowKey={(r) => r.month} selected={openMonth} />
+                            <p className="table-note">Bấm vào tháng để xem từng khoản lương và từng ngày công. Thông tin chưa đúng? Báo cho bộ phận nhân sự để sửa.</p>
                         </>
                     ) : <Empty title="Chưa có ngày công nào">Ngày công và lương hiện ở đây sau khi bộ phận nhân sự nhập và tính xong.</Empty>;
                 }}

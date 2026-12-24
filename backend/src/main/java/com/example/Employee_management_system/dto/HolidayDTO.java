@@ -21,4 +21,11 @@ public class HolidayDTO {
     @NotBlank(message = "Tên ngày lễ không được để trống")
     @Size(max = 100, message = "Tên ngày lễ dài tối đa 100 ký tự")
     private String name;
+
+    /** Ngày nghỉ bù. Không gửi thì là ngày lễ */
+    private boolean compensatory;
+
+    public HolidayDTO(LocalDate date, String name) {
+        this(date, name, false);
+    }
 }

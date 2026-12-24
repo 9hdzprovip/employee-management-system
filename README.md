@@ -13,8 +13,8 @@
 - **Nghỉ phép**: nhân viên gửi đơn, trưởng phòng hoặc nhân sự duyệt, số phép còn lại tự tính. Đơn đã duyệt tự vào chấm công.
 - **Tăng ca**: nhân viên gửi đơn theo ngày, trưởng phòng hoặc nhân sự duyệt. Chỉ trả tiền cho giờ được duyệt và thực sự có làm, cảnh báo khi vượt mức giờ làm thêm của luật.
 - **Chấm công**: nhập file xuất từ máy chấm công, hệ thống tự ghép giờ vào, giờ ra và chỉ để lại các ngày bất thường cần kiểm tra. Cũng nhập được file Excel đã tổng hợp sẵn.
-- **Bảng lương**: tính lương tháng từ chấm công và lương cơ bản, chốt lương, xuất bảng lương Excel và phiếu lương PDF.
-- **Cấu hình lương**: số ngày công chuẩn, tiền tăng ca và phụ cấp, đổi theo tháng.
+- **Bảng lương**: tính lương tháng từ chấm công, lương cơ bản, phụ cấp, thưởng và khấu trừ; trừ bảo hiểm bắt buộc và thuế thu nhập cá nhân; xem từng khoản, chốt lương, xuất bảng lương Excel và phiếu lương PDF.
+- **Cấu hình lương**: số ngày công chuẩn, hệ số tăng ca, phụ cấp đi lại, mức trần bảo hiểm và mức giảm trừ thuế, đổi theo tháng.
 - **Tài khoản**: tạo, khóa, phân quyền, đặt lại mật khẩu.
 - **Phòng tôi quản lý**: trưởng phòng xem ngày công của người trong phòng mình.
 - **Lương của tôi**: nhân viên tự xem ngày công, lương và hồ sơ của mình, tải phiếu lương.
@@ -175,8 +175,8 @@ Ngày là ô kiểu ngày của Excel, hoặc văn bản `2026-11-02` hay `02/11
 | Đi làm ngày nghỉ | Chấm vào ngày không phải ngày làm việc, hoặc ngày lễ | Đi làm |
 | Về muộn | Ở lại từ 30 phút sau giờ làm mà không có đơn tăng ca được duyệt | Đi làm, chưa có giờ tăng ca |
 
-- **Tăng ca:** ngày có đơn đã duyệt thì tự tính số giờ ở lại sau giờ làm, làm tròn xuống nửa giờ và không quá số giờ được duyệt. Ngày lễ thì tính cả thời gian có mặt. Không có đơn thì chỉ tính khi nhân sự nhập.
-- Đi làm ngày nghỉ trong tuần luôn phải kiểm tra, kể cả khi có đơn, vì ngày đó đang được trả một ngày công.
+- **Tăng ca:** ngày có đơn đã duyệt thì tự tính số giờ ở lại sau giờ làm, làm tròn xuống nửa giờ và không quá số giờ được duyệt. Ngày lễ và ngày nghỉ trong tuần thì tính cả thời gian có mặt. Không có đơn thì chỉ tính khi nhân sự nhập.
+- Đi làm ngày nghỉ trong tuần mà không có đơn tăng ca thì phải kiểm tra. Có giờ tăng ca thì ngày đó chỉ được trả theo giờ, với hệ số ngày nghỉ. Để 0 giờ thì tính là đi làm bù, trả một ngày công thường.
 - Đi muộn, về sớm quá 5 phút được ghi lại để xem, không trừ lương.
 - File chỉ thay các ngày có người chấm công trong file, của những người có trong file, nên có thể nhập từng tuần. Ngày đã sửa tay được giữ nguyên.
 - Người không có trong file không bị tính vắng. Ngày không ai chấm công coi như công ty nghỉ.
@@ -204,15 +204,28 @@ Dữ liệu nằm ở sheet đầu tiên. Dòng đầu là tiêu đề, các c�
 
 Lương cơ bản áp dụng trọn tháng, kể từ tháng được chọn khi đổi lương. Tính lại một tháng cũ vẫn dùng mức lương của tháng đó.
 
-Các con số dưới đây là mức ban đầu, quản trị viên đổi được theo tháng ở trang **Cấu hình lương**.
+Quản trị viên đổi được các con số này theo tháng ở trang **Cấu hình lương**.
 
 ```
-Lương = (ngày làm + ngày nghỉ có phép) × lương cơ bản / 26
-        + giờ tăng ca × 50.000
-        + 500.000 (phụ cấp đi lại)
+Thực nhận = (ngày làm + ngày nghỉ có phép) × lương cơ bản / 26
+            + giờ tăng ca × lương giờ × 150% (ngày thường), 200% (ngày nghỉ) hoặc 300% (ngày lễ)
+            + 500.000 (phụ cấp đi lại) + phụ cấp và thưởng riêng của từng người
+            − bảo hiểm bắt buộc − thuế thu nhập cá nhân − khấu trừ
 ```
 
-Ngày nghỉ không phép không được trả lương và không bị phạt thêm. Các tháng chốt lương từ trước khi bỏ tiền phạt vẫn giữ số cũ.
+- **Ngày công:** ngày nghỉ không phép không được trả lương và không bị phạt thêm.
+- **Lương giờ** = (lương cơ bản + phụ cấp lương) / 26 / 8. Phụ cấp lương là khoản được chọn "Tính vào lương đóng bảo hiểm và lương giờ tăng ca", như chức vụ, trách nhiệm.
+- **Ngày nghỉ bù** (chọn ở trang Ngày lễ) tính tăng ca như ngày nghỉ. Tháng chỉ có số tổng thì mọi giờ tăng ca tính như ngày thường.
+- **Bảo hiểm:** BHXH 8%, BHYT 1,5%, BHTN 1% của lương cơ bản và phụ cấp lương, không quá mức trần. Không trừ với hợp đồng thử việc riêng, hợp đồng dưới 1 tháng, và người có từ 14 ngày làm việc không hưởng lương trong tháng.
+- **Thuế:** biểu lũy tiến 5 bậc trên thu nhập sau khi trừ bảo hiểm, 15,5 triệu cho bản thân và 6,2 triệu cho mỗi người phụ thuộc. Tiền tăng ca được miễn thuế. Hợp đồng thử việc hoặc dưới 3 tháng thì khấu trừ 10% nếu thu nhập từ 5 triệu.
+- **Khấu trừ** (ví dụ tạm ứng) trừ sau thuế. Phụ cấp, thưởng và khấu trừ của từng người nhập ở trang Nhân viên hoặc Bảng lương.
+- Người chưa có hợp đồng trong hệ thống được tính như hợp đồng dài hạn, nên cần nhập hợp đồng thử việc trước khi tính lương.
+
+Cách tính này áp dụng từ tháng sau tháng chốt lương gần nhất, và không sớm hơn 7/2026. Các tháng trước đó giữ cách tính cũ: tăng ca 50.000 ₫/giờ, không trừ bảo hiểm và thuế.
+
+**Chưa tự tính:** phần bảo hiểm công ty đóng, thuế của số giờ tăng ca vượt mức luật cho phép, quyết toán thuế cuối năm, bản cam kết để không bị khấu trừ 10%, và người được miễn đóng bảo hiểm như người đã nghỉ hưu.
+
+**Cần cập nhật:** mức trần BHTN ban đầu là của vùng I năm 2026 (106,2 triệu). Lương tối thiểu tăng từ 1/2027, nên hãy thêm mức mới từ tháng đó (114 triệu với vùng I). Các con số lấy từ nguồn thứ cấp vào tháng 12/2026; hãy đối chiếu với văn bản gốc trước khi dùng để trả lương thật.
 
 ## API
 
@@ -255,6 +268,8 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET, PUT | `/employees/{id}/profile` | Giấy tờ, tài khoản ngân hàng. PUT thay toàn bộ, trường trống bị xóa |
 | GET, POST | `/employees/{id}/dependents` | Danh sách, thêm người phụ thuộc |
 | PUT, DELETE | `/employees/{id}/dependents/{dependentId}` | Sửa, xóa người phụ thuộc |
+| GET, POST | `/employees/{id}/pay-items` | Danh sách, thêm phụ cấp, thưởng hoặc khấu trừ (`kind`: `ALLOWANCE`, `BONUS`, `DEDUCTION`) |
+| PUT, DELETE | `/employees/{id}/pay-items/{itemId}` | Sửa, xóa một khoản |
 | GET, POST | `/contracts` | Danh sách, thêm hợp đồng |
 | PUT, DELETE | `/contracts/{id}` | Sửa, xóa hợp đồng |
 | GET | `/contracts/expiring?days=` | Hợp đồng sắp hoặc đã hết hạn mà chưa ký mới (mặc định 30 ngày) |
@@ -281,7 +296,7 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | POST | `/attendance/days/confirm?employeeId=&date=` | Xác nhận một ngày cần kiểm tra là đúng |
 | GET, PUT | `/attendance/schedule` | Giờ làm việc (`startTime`, `endTime`, `lateTolerance`, `workingDays`: `123456` là thứ hai đến thứ bảy) |
 | POST | `/salary/calculate?month=` | Tính lương tháng |
-| GET | `/salary?month=` | Bảng lương theo tháng |
+| GET | `/salary?month=` | Bảng lương theo tháng, kèm từng khoản (`lines`) |
 | GET | `/salary/status?month=` | Tháng đã chốt chưa, ai chốt, lúc nào |
 | POST | `/salary/close?month=&total=` | Chốt bảng lương, `total` là tổng quỹ lương đã xem |
 | POST | `/salary/reopen?month=` | Mở lại bảng lương đã chốt (chỉ `ADMIN`) |

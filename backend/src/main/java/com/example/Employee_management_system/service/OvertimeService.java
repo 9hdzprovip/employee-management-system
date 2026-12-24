@@ -51,6 +51,7 @@ public class OvertimeService {
     private final AttendanceDayRepository dayRepo;
     private final AttendanceService attendance;
     private final LeaveAttendance leave;
+    private final OvertimeAttendance overtime;
     private final HolidayService holidays;
     private final PayrollMonthService payrollMonths;
     private final TeamAccessService teamAccess;
@@ -164,7 +165,7 @@ public class OvertimeService {
         requireEmployed(employee, request.getWorkDate());
         close(request, LeaveStatus.APPROVED, username, note);
         updateDay(request, month, day -> {
-            OvertimeAttendance.apply(day, request.getHours(), attendance.getSchedule(), isHoliday(day.getWorkDate()));
+            overtime.apply(day, request.getHours(), attendance.getSchedule(), isHoliday(day.getWorkDate()));
             // Mỗi ngày chỉ giữ một lý do kiểm tra: lý do về tăng ca vừa hết thì xét tiếp đơn nghỉ phép
             if (day.getIssue() == null && day.getEditedBy() == null && day.getSource() != DaySource.MANUAL
                     && LeaveAttendance.covers(leave.approvedIn(month), day)) {
@@ -180,7 +181,7 @@ public class OvertimeService {
         }
         if (request.getStatus() == LeaveStatus.APPROVED) {
             YearMonth month = lockMonth(request);
-            updateDay(request, month, day -> OvertimeAttendance.remove(day, isHoliday(day.getWorkDate())));
+            updateDay(request, month, day -> overtime.remove(day, attendance.getSchedule(), isHoliday(day.getWorkDate())));
             audit.record(AuditAction.OVERTIME_CANCELLED, request.getEmployeeId(),
                     AuditService.nameOf(employeeRepo.findById(request.getEmployeeId()).orElseThrow()),
                     "Hủy đơn tăng ca đã duyệt " + describe(request));
@@ -235,7 +236,7 @@ public class OvertimeService {
 
     private static Double counted(OvertimeRequest request, AttendanceDay day, WorkSchedule schedule) {
         if (request.getStatus() != LeaveStatus.APPROVED || day == null || day.getIssue() != null) return null;
-        // Ngày nghỉ trong tuần do nhân sự quyết định, có thể đã được trả bằng một ngày công
+        // Ngày nghỉ trong tuần không có giờ tăng ca là đã được trả bằng một ngày công
         return day.getOvertimeHours() == 0 && !schedule.isWorkingDay(day.getWorkDate()) ? null : day.getOvertimeHours();
     }
 
