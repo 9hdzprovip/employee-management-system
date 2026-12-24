@@ -27,6 +27,8 @@ const ACTION_LABELS = {
     LEAVE_APPROVED: "Duyệt nghỉ phép",
     LEAVE_CANCELLED: "Hủy đơn nghỉ phép",
     LEAVE_ALLOWANCE_CHANGED: "Đổi số phép năm",
+    OVERTIME_APPROVED: "Duyệt tăng ca",
+    OVERTIME_CANCELLED: "Hủy đơn tăng ca",
     PAYROLL_CALCULATED: "Tính lương",
     PAYROLL_CLOSED: "Chốt lương",
     PAYROLL_REOPENED: "Mở lại bảng lương",
