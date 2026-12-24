@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2, UserCheck, UserX } from "lucide-react";
 import { useState } from "react";
+import { getDepartments } from "../api/departments.js";
 import { createEmployee, deleteEmployee, getEmployees, reinstateEmployee, resignEmployee, updateEmployee } from "../api/employees.js";
 import { BaseSalaryDialog } from "../components/BaseSalaryDialog.jsx";
 import { Dialog, Field, Panel } from "../components/Form.jsx";
@@ -11,13 +12,15 @@ import { employeeCode, formatDate, formatNumber, isWorking, nameSortKey, searcha
 
 const POSITIONS = ["Nhân viên", "Trưởng nhóm", "Quản lý", "Phó giám đốc", "Giám đốc"];
 
-function EmployeePanel({ employee, onClose, onSaved, onAction }) {
+function EmployeePanel({ employee, departments, onClose, onSaved, onAction }) {
     const working = !employee || isWorking(employee);
     // Giữ lại chức vụ cũ nếu nó không nằm trong danh sách
     const positions = [...new Set([...POSITIONS, ...(employee ? [employee.position] : [])])];
 
     async function save(data) {
-        const dto = { ...data, name: data.name.trim() };
+        const { departmentId, ...rest } = data;
+        const dto = { ...rest, name: data.name.trim() };
+        if (departmentId) dto.departmentId = Number(departmentId);
         if (!employee) await createEmployee({ ...dto, baseSalary: Number(data.baseSalary) });
         else if (Object.keys(dto).some((key) => dto[key] !== employee[key])) await updateEmployee(employee.id, dto);
         onSaved(employee ? "Đã lưu thay đổi" : `Đã thêm ${dto.name}`);
@@ -51,6 +54,12 @@ function EmployeePanel({ employee, onClose, onSaved, onAction }) {
                 <Field label="Ngày sinh"><input name="birthDate" type="date" max={today()} required defaultValue={employee?.birthDate} /></Field>
             </div>
             <Field label="Số điện thoại"><input name="phone" type="tel" pattern="[0-9]{9,12}" title="9–12 chữ số, không có khoảng trắng" required defaultValue={employee?.phone} /></Field>
+            <Field label="Phòng ban">
+                <select name="departmentId" defaultValue={employee?.departmentId ?? ""}>
+                    {employee?.departmentId == null && <option value="">Chưa có</option>}
+                    {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+            </Field>
             <Field label="Chức vụ">
                 <select name="position" required defaultValue={employee?.position ?? ""}>
                     <option value="" disabled>Chọn chức vụ</option>
@@ -135,6 +144,7 @@ function ActionDialog({ type, employee, onClose, onDone }) {
 
 export function EmployeesPage() {
     const query = useQuery({ queryKey: ["employees"], queryFn: getEmployees });
+    const departmentsQuery = useQuery({ queryKey: ["departments"], queryFn: getDepartments });
     const queryClient = useQueryClient();
     const toast = useToast();
     // null: đóng; "new": thêm mới; số: mã nhân viên đang sửa
@@ -143,8 +153,12 @@ export function EmployeesPage() {
     const [dialog, setDialog] = useState(null);
     const [text, setText] = useState("");
     const [position, setPosition] = useState("");
+    // "": mọi phòng ban; "none": chưa có phòng ban; còn lại: mã phòng ban
+    const [department, setDepartment] = useState("");
     const [resigned, setResigned] = useState(false);
     const all = query.data ?? [];
+    const departments = departmentsQuery.data ?? [];
+    const departmentNames = new Map(departments.map((d) => [d.id, d.name]));
     const employees = all.filter((e) => isWorking(e) !== resigned);
     const editing = all.find((e) => e.id === open);
 
@@ -157,15 +171,17 @@ export function EmployeesPage() {
 
     const needle = searchable(text.trim());
     const found = employees.filter(
-        (e) => (!position || e.position === position) && [e.name, employeeCode(e.id), e.phone].some((v) => searchable(v).includes(needle)),
+        (e) => (!position || e.position === position)
+            && (!department || String(e.departmentId ?? "none") === department)
+            && [e.name, employeeCode(e.id), e.phone].some((v) => searchable(v).includes(needle)),
     );
 
     const columns = [
         { label: "Mã", sort: (e) => e.id, minor: true, cell: (e) => employeeCode(e.id) },
         { label: "Họ tên", sort: (e) => nameSortKey(e.name), cell: (e) => <button type="button" className="row-link" onClick={() => setOpen(e.id)}>{e.name}</button> },
+        { label: "Phòng ban", minor: true, sort: (e) => departmentNames.get(e.departmentId) ?? "", cell: (e) => departmentNames.get(e.departmentId) ?? <span className="muted">Chưa có</span> },
         { label: "Chức vụ", sort: (e) => e.position, cell: (e) => e.position },
         { label: "Điện thoại", minor: true, cell: (e) => e.phone ?? "—" },
-        { label: "Ngày sinh", minor: true, sort: (e) => e.birthDate ?? "", cell: (e) => formatDate(e.birthDate) },
         { label: "Vào làm", minor: true, sort: (e) => e.hireDate, cell: (e) => formatDate(e.hireDate) },
         resigned
             ? { label: "Ngày làm cuối", sort: (e) => e.lastWorkDate, cell: (e) => formatDate(e.lastWorkDate) }
@@ -179,16 +195,21 @@ export function EmployeesPage() {
             title="Nhân viên"
             actions={addButton}
             panel={(open === "new" || editing) && (
-                <EmployeePanel key={open} employee={editing} onClose={() => setOpen(null)} onSaved={finish} onAction={(type, employee) => setDialog({ type, employee })} />
+                <EmployeePanel key={open} employee={editing} departments={departments} onClose={() => setOpen(null)} onSaved={finish} onAction={(type, employee) => setDialog({ type, employee })} />
             )}
         >
-            <Loaded queries={[query]}>
+            <Loaded queries={[query, departmentsQuery]}>
                 {() => all.length === 0 ? (
                     <Empty title="Chưa có nhân viên">Thêm hồ sơ đầu tiên. Mã nhân viên được cấp tự động và dùng trong file chấm công.</Empty>
                 ) : (
                     <>
                         <div className="filters">
                             <input type="search" aria-label="Tìm nhân viên" placeholder="Tìm tên, mã hoặc số điện thoại" value={text} onChange={(e) => setText(e.target.value)} />
+                            <select aria-label="Lọc theo phòng ban" value={department} onChange={(e) => setDepartment(e.target.value)}>
+                                <option value="">Mọi phòng ban</option>
+                                {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                                <option value="none">Chưa có phòng ban</option>
+                            </select>
                             <select aria-label="Lọc theo chức vụ" value={position} onChange={(e) => setPosition(e.target.value)}>
                                 <option value="">Mọi chức vụ</option>
                                 {[...new Set([...POSITIONS, ...employees.map((e) => e.position)])].map((p) => <option key={p}>{p}</option>)}
@@ -206,7 +227,7 @@ export function EmployeesPage() {
                                 {resigned ? "Người đã nghỉ việc hiện ở đây, kèm toàn bộ hồ sơ cũ." : "Chọn “Đã nghỉ việc” ở bộ lọc để xem hồ sơ cũ."}
                             </Empty>
                         ) : (
-                            <Empty title="Không tìm thấy ai" action={<button type="button" className="button" onClick={() => { setText(""); setPosition(""); }}>Bỏ bộ lọc</button>}>
+                            <Empty title="Không tìm thấy ai" action={<button type="button" className="button" onClick={() => { setText(""); setPosition(""); setDepartment(""); }}>Bỏ bộ lọc</button>}>
                                 Thử từ khóa khác. Có thể gõ không dấu.
                             </Empty>
                         )}
