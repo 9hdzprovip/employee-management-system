@@ -1,4 +1,3 @@
-// src/api/salary.js
 import { request } from "./http.js";
 
 export const calculateSalary = (month) =>

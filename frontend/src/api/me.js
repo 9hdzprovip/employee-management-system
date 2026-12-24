@@ -1,4 +1,3 @@
-// src/api/me.js
 import { request } from "./http.js";
 
 export const getMyProfile = () => request("/me/profile", { fallback: "Không thể tải hồ sơ" });

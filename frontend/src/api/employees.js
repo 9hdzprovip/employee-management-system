@@ -1,4 +1,3 @@
-// src/api/employees.js
 import { request } from "./http.js";
 
 export const getEmployees = () => request("/employees", { fallback: "Không thể tải danh sách nhân viên" });

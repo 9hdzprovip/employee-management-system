@@ -1,4 +1,3 @@
-// src/api/http.js
 
 export class ApiError extends Error {
     constructor(message, status) {
@@ -23,7 +22,7 @@ async function readError(res, fallback) {
 
 /**
  * Gọi API. Trả về JSON, chuỗi, hoặc null khi response rỗng.
- * Khi phiên đăng nhập hết hạn, phát sự kiện "session-expired" để main.js đưa về trang đăng nhập.
+ * Khi phiên đăng nhập hết hạn, phát sự kiện "session-expired" để App.jsx đưa về trang đăng nhập.
  */
 export async function request(url, { method = "GET", json, body, fallback = "Có lỗi xảy ra, vui lòng thử lại" } = {}) {
     const headers = {};

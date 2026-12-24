@@ -1,4 +1,3 @@
-// src/api/attendance.js
 import { request } from "./http.js";
 
 export function uploadAttendanceExcel(file, month) {

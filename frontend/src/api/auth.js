@@ -1,4 +1,3 @@
-// src/api/auth.js
 import { request } from "./http.js";
 
 // Trả về null nếu chưa đăng nhập

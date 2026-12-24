@@ -1,4 +1,3 @@
-// src/api/accounts.js
 import { request } from "./http.js";
 
 export const getAccounts = () => request("/accounts", { fallback: "Không thể tải danh sách tài khoản" });
