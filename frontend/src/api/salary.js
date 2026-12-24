@@ -6,6 +6,10 @@ export const calculateSalary = (month) =>
 export const getSalaryByMonth = (month) =>
     request(`/salary?month=${encodeURIComponent(month)}`, { fallback: "Không thể tải dữ liệu lương" });
 
+// { [mã nhân viên]: [{ kind, label, note, amount }] }, phần công ty đóng thêm
+export const getEmployerCosts = (month) =>
+    request(`/salary/employer-costs?month=${encodeURIComponent(month)}`, { fallback: "Không thể tải phần công ty đóng" });
+
 // { month, closed, closedBy, closedAt }
 export const getPayrollStatus = (month) =>
     request(`/salary/status?month=${encodeURIComponent(month)}`, { fallback: "Không thể tải trạng thái bảng lương" });

@@ -4,11 +4,11 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { getEmployees } from "../api/employees.js";
 import { getPayrollSettingFor } from "../api/payrollSettings.js";
-import { calculateSalary, closePayroll, downloadPayroll, downloadPayslip, getPayrollStatus, getSalaryByMonth, reopenPayroll } from "../api/salary.js";
+import { calculateSalary, closePayroll, downloadPayroll, downloadPayslip, getEmployerCosts, getPayrollStatus, getSalaryByMonth, reopenPayroll } from "../api/salary.js";
 import { DownloadButton } from "../components/DownloadButton.jsx";
 import { Dialog, ViewPanel } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
-import { Money, PayLines, sumLines } from "../components/PayLines.jsx";
+import { companyCost, EmployerCosts, Money, PayLines, sumLines } from "../components/PayLines.jsx";
 import { PayItemsDialog } from "../components/PayItemsDialog.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
@@ -34,6 +34,9 @@ function Formula({ setting, penalty }) {
                 Không trừ bảo hiểm với hợp đồng thử việc riêng, hợp đồng dưới 1 tháng và người nghỉ không lương từ 14 ngày làm việc trong tháng. Hợp đồng thử việc hoặc dưới 3 tháng
                 nộp thuế 10% thay cho biểu lũy tiến. Người chưa có hợp đồng trong hệ thống được tính như hợp đồng dài hạn.
             </p>
+            <p className="table-note">
+                Tổng chi phí công ty gồm thu nhập trước khi trừ bảo hiểm, thuế và khấu trừ, cộng phần công ty đóng: bảo hiểm 21,5% và kinh phí công đoàn 2%.
+            </p>
         </>
     );
 }
@@ -52,6 +55,7 @@ export function SalaryPage() {
     const query = useQuery({ queryKey: ["salary", month], queryFn: () => getSalaryByMonth(month) });
     const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees });
     const statusQuery = useQuery({ queryKey: ["salary-status", month], queryFn: () => getPayrollStatus(month), placeholderData: undefined });
+    const costsQuery = useQuery({ queryKey: ["salary-employer-costs", month], queryFn: () => getEmployerCosts(month), placeholderData: undefined });
     const settingQuery = useQuery({ queryKey: ["payroll-settings", month], queryFn: () => getPayrollSettingFor(month), placeholderData: undefined });
     const status = statusQuery.data;
     const setting = settingQuery.data;
@@ -84,6 +88,7 @@ export function SalaryPage() {
 
     const penalty = sum(rows, "absentPenalty");
     const opened = rows.find((r) => r.employeeId === open);
+    const costsOf = (r) => costsQuery.data?.[r.employeeId] ?? [];
     const total = (...kinds) => rows.reduce((all, r) => all + sumLines(r, ...kinds), 0);
     // Cột chỉ hiện khi trong tháng có người có khoản đó
     const optional = [["Bảo hiểm, thuế", "INSURANCE", "TAX"], ["Phạt", "PENALTY"], ["Khấu trừ", "DEDUCTION"]].filter(([, ...kinds]) => total(...kinds));
@@ -108,11 +113,13 @@ export function SalaryPage() {
                     ["Số người", formatNumber(rows.length)],
                     ["Tăng ca", formatMoney(sum(rows, "overtimeSalary"))],
                     ...[["Bảo hiểm", "INSURANCE"], ["Thuế TNCN", "TAX"], ["Phạt", "PENALTY", "bad"]].filter(([, kind]) => total(kind)).map(([label, kind, className]) => [label, formatMoney(-total(kind)), className]),
+                    ...(rows.some((r) => costsOf(r).length) ? [["Tổng chi phí công ty", formatMoney(rows.reduce((all, r) => all + companyCost(r, costsOf(r)), 0))]] : []),
                 ]} />
             )}
             panel={opened && (
                 <ViewPanel key={open} title={name(opened)} onClose={() => setOpen(null)}>
                     <PayLines salary={opened} />
+                    <EmployerCosts salary={opened} costs={costsOf(opened)} />
                     <button type="button" className="button" onClick={() => setEditingItems(true)}><Coins aria-hidden />Phụ cấp, thưởng, khấu trừ</button>
                     {status && !status.closed && <p className="muted">Sửa các khoản này xong thì bấm Tính lại lương.</p>}
                 </ViewPanel>
@@ -133,7 +140,7 @@ export function SalaryPage() {
                 )
             )}
         >
-            <Loaded queries={[query, employeesQuery, statusQuery]}>
+            <Loaded queries={[query, employeesQuery, statusQuery, costsQuery]}>
                 {() => rows.length ? (
                     <>
                         {status?.closed && (
