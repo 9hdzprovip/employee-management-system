@@ -1339,6 +1339,20 @@ dialog:has(.months) {
     margin: 0;
 }
 
+/* Ngày lễ: thanh chọn năm, dùng chung khung với thanh chọn tháng */
+.year-current {
+    display: grid;
+    place-items: center;
+    width: 6.5rem;
+    border-inline: 1px solid var(--line);
+    font-weight: 600;
+}
+
+.month-bar > button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
 /* Đăng nhập */
 .login {
     display: grid;
