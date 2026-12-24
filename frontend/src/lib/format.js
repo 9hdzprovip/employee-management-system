@@ -47,3 +47,6 @@ export function today() {
 }
 
 export const sum = (rows, key) => rows.reduce((total, row) => total + (row[key] ?? 0), 0);
+
+export const STATUS_LABELS = { ACTIVE: "Chính thức", PROBATION: "Thử việc", RESIGNED: "Đã nghỉ" };
+export const isWorking = (employee) => employee.status !== "RESIGNED";
