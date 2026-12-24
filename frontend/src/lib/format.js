@@ -77,7 +77,11 @@ export const ISSUES = {
     NO_PUNCH: { label: "Không chấm công", confirm: "Đúng là vắng" },
     REST_DAY: { label: "Đi làm ngày nghỉ", confirm: "Tính ngày công" },
     OVERTIME: { label: "Về muộn", confirm: "Không tăng ca" },
+    LEAVE_CONFLICT: { label: "Đi làm dù có đơn nghỉ", confirm: "Tính đi làm" },
+    LEAVE_NO_REQUEST: { label: "Nghỉ phép không có đơn", confirm: "Vẫn tính có phép" },
 };
+
+export const LEAVE_LABELS = { PENDING: "Chờ duyệt", APPROVED: "Đã duyệt", REJECTED: "Từ chối", CANCELLED: "Đã hủy" };
 
 export const RELATIONSHIP_LABELS = { CHILD: "Con", SPOUSE: "Vợ hoặc chồng", PARENT: "Cha hoặc mẹ", OTHER: "Người thân khác" };
 

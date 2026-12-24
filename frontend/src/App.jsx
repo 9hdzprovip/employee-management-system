@@ -15,11 +15,14 @@ import { ContractsPage } from "./pages/ContractsPage.jsx";
 import { DepartmentsPage } from "./pages/DepartmentsPage.jsx";
 import { EmployeesPage } from "./pages/EmployeesPage.jsx";
 import { HolidaysPage } from "./pages/HolidaysPage.jsx";
+import { LeavePage } from "./pages/LeavePage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
+import { MyLeavePage } from "./pages/MyLeavePage.jsx";
 import { MyPage } from "./pages/MyPage.jsx";
 import { OverviewPage } from "./pages/OverviewPage.jsx";
 import { PayrollSettingsPage } from "./pages/PayrollSettingsPage.jsx";
 import { SalaryPage } from "./pages/SalaryPage.jsx";
+import { TeamLeavePage } from "./pages/TeamLeavePage.jsx";
 import { TeamPage } from "./pages/TeamPage.jsx";
 
 const isManager = (user) => user.role === "ADMIN" || user.role === "HR";
@@ -31,14 +34,17 @@ const PAGES = [
     { path: "/phong-ban", label: "Phòng ban", Component: DepartmentsPage, allowed: isManager },
     { path: "/hop-dong", label: "Hợp đồng", Component: ContractsPage, allowed: isManager },
     { path: "/ngay-le", label: "Ngày lễ", Component: HolidaysPage, allowed: isManager },
+    { path: "/nghi-phep", label: "Nghỉ phép", Component: LeavePage, allowed: isManager },
     { path: "/cham-cong", label: "Chấm công", Component: AttendancePage, allowed: isManager },
     { path: "/luong", label: "Bảng lương", Component: SalaryPage, allowed: isManager },
     { path: "/cau-hinh-luong", label: "Cấu hình lương", Component: PayrollSettingsPage, allowed: isManager },
     { path: "/tai-khoan", label: "Tài khoản", Component: AccountsPage, allowed: (user) => user.role === "ADMIN" },
     { path: "/nhat-ky", label: "Nhật ký", Component: AuditLogPage, allowed: (user) => user.role === "ADMIN" },
     { path: "/toi", label: "Lương của tôi", Component: MyPage, allowed: (user) => user.employeeId != null },
+    { path: "/nghi-phep-cua-toi", label: "Nghỉ phép của tôi", Component: MyLeavePage, allowed: (user) => user.employeeId != null },
     // Trưởng phòng, khác với isManager ở trên là quyền ADMIN hoặc HR
     { path: "/phong-toi-quan-ly", label: "Phòng tôi quản lý", Component: TeamPage, allowed: (user) => user.managesTeam },
+    { path: "/duyet-nghi-phep", label: "Duyệt nghỉ phép", Component: TeamLeavePage, allowed: (user) => user.managesTeam },
 ];
 
 export function App() {

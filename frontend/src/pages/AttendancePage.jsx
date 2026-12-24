@@ -23,7 +23,7 @@ function UploadPanel({ month, hasData, manualDays, onClose, onUploaded }) {
             onClose={onClose}
             onSubmit={async ({ file }) => {
                 await uploadAttendanceExcel(file, month);
-                onUploaded();
+                await onUploaded();
             }}
         >
             <FileDrop hint=".xlsx hoặc .xls, dưới 5 MB" accept=".xlsx,.xls" />
@@ -40,6 +40,7 @@ function UploadPanel({ month, hasData, manualDays, onClose, onUploaded }) {
                     </tbody>
                 </table>
                 <p>Dòng đầu là tiêu đề. Mã chỉ ghi số, ví dụ NV001 ghi là 1. WORK là đi làm, LEAVE là nghỉ có phép, ABSENT là nghỉ không phép.</p>
+                <p>Ngày có đơn nghỉ phép đã duyệt mà file ghi ABSENT hoặc không có dòng nào thì tính theo đơn.</p>
             </div>
         </Panel>
     );
@@ -223,7 +224,11 @@ export function AttendancePage() {
                 hasData={rows.length > 0}
                 manualDays={review?.manualDays}
                 onClose={() => setOpen(null)}
-                onUploaded={() => finishImport(`Đã nhập chấm công ${monthName(month)}. Nhớ tính lại lương.`)}
+                onUploaded={async () => {
+                    // Các ngày lệch với đơn nghỉ phép
+                    const { issues: left } = await getAttendanceReview(month);
+                    finishImport(`Đã nhập chấm công ${monthName(month)}. ${left.length ? `Còn ${left.length} ngày cần kiểm tra.` : "Nhớ tính lại lương."}`, left.length > 0);
+                }}
             />
         );
     }
