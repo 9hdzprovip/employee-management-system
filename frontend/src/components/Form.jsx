@@ -73,6 +73,11 @@ export function Panel({ title, submitLabel, pendingLabel = "Đang lưu…", onSu
         return () => opener?.isConnected && opener.focus();
     }, []);
 
+    // Nút bị khóa lúc đang gửi thì mất con trỏ, phím Escape cũng không còn tác dụng
+    useEffect(() => {
+        if (!form.pending && document.activeElement === document.body) ref.current.querySelector("footer button").focus();
+    }, [form.pending]);
+
     return (
         <aside className="panel" ref={ref} aria-label={title} onKeyDown={(e) => e.key === "Escape" && onClose()}>
             <form onSubmit={form.onSubmit}>
