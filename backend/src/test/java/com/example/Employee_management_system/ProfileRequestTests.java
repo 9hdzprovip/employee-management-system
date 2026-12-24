@@ -173,7 +173,8 @@ class ProfileRequestTests {
 
     @Test
     void simultaneousRequestsLeaveOnlyOneWaiting() throws Exception {
-        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
             Callable<Boolean> send = () -> {
                 try {
                     requests.submit(an, bank(NEW_BANK));
@@ -185,6 +186,8 @@ class ProfileRequestTests {
             long sent = 0;
             for (var result : pool.invokeAll(List.of(send, send))) if (result.get()) sent++;
             assertEquals(1, sent);
+        } finally {
+            pool.shutdown();
         }
     }
 
