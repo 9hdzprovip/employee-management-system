@@ -24,12 +24,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.task.TaskDecorator;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -44,7 +44,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -84,8 +84,25 @@ class MailTests {
         }
     }
 
+    // Tự đếm việc chưa xong: getTaskCount() của ThreadPoolExecutor chỉ gần đúng, bỏ sót việc vừa rời hàng đợi mà chưa bắt đầu chạy
+    private static final AtomicInteger PENDING = new AtomicInteger();
+
     @TestConfiguration
     static class Config {
+        @Bean
+        TaskDecorator countPending() {
+            return task -> {
+                PENDING.incrementAndGet();
+                return () -> {
+                    try {
+                        task.run();
+                    } finally {
+                        PENDING.decrementAndGet();
+                    }
+                };
+            };
+        }
+
         @Bean
         FakeMailServer mailServer() {
             return new FakeMailServer();
@@ -93,7 +110,6 @@ class MailTests {
     }
 
     @Autowired private FakeMailServer server;
-    @Autowired private ThreadPoolTaskExecutor executor;
     @Autowired private MockMvc mockMvc;
     @Autowired private AccountService accountService;
     @Autowired private AccountRepository accountRepo;
@@ -136,9 +152,8 @@ class MailTests {
 
     /** Chờ các luồng gửi thư làm xong, để kiểm tra được cả việc không có thư nào. */
     private void waitForMail() {
-        ThreadPoolExecutor pool = executor.getThreadPoolExecutor();
         long deadline = System.nanoTime() + 10_000_000_000L;
-        while (pool.getCompletedTaskCount() < pool.getTaskCount()) {
+        while (PENDING.get() > 0) {
             assertTrue(System.nanoTime() < deadline, "Gửi thư quá lâu");
             Thread.onSpinWait();
         }
