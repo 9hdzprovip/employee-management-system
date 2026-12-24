@@ -1,21 +1,8 @@
 import { useEffect } from "react";
 import { getCurrentUser, login } from "../api/auth.js";
-import { Field } from "../components/Form.jsx";
+import { Field, PasswordField } from "../components/Form.jsx";
+import { OfficeScene } from "../components/OfficeScene.jsx";
 import { useSubmit } from "../lib/useSubmit.js";
-
-const WEEKDAYS = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
-
-/** Tờ lịch bloc của ngày hôm nay; Chủ nhật in đỏ như lịch giấy */
-function TodayLeaf() {
-    const now = new Date();
-    return (
-        <div className={now.getDay() === 0 ? "bloc is-sunday" : "bloc"}>
-            <span className="bloc-month">Tháng {now.getMonth() + 1} năm {now.getFullYear()}</span>
-            <span className="bloc-day">{now.getDate()}</span>
-            <span className="bloc-weekday">{WEEKDAYS[now.getDay()]}</span>
-        </div>
-    );
-}
 
 export function LoginPage({ notice, onLogin }) {
     const { onSubmit, error, pending } = useSubmit(async ({ username, password }) => {
@@ -28,13 +15,13 @@ export function LoginPage({ notice, onLogin }) {
 
     return (
         <main className="login">
-            <div className="login-wall"><TodayLeaf /></div>
+            <div className="login-wall"><OfficeScene /></div>
             <form onSubmit={onSubmit}>
+                <img src="/logo.svg" alt="" width="56" height="56" />
                 <h1>Quản lý nhân viên</h1>
-                <p>Đăng nhập để xem chấm công và bảng lương.</p>
                 {notice && !error && <p className="notice" role="status">{notice}</p>}
                 <Field label="Tên đăng nhập"><input name="username" autoComplete="username" autoCapitalize="none" required autoFocus /></Field>
-                <Field label="Mật khẩu"><input name="password" type="password" autoComplete="current-password" required /></Field>
+                <PasswordField label="Mật khẩu" name="password" autoComplete="current-password" />
                 {error && <p className="form-error" role="alert">{error}</p>}
                 <button className="button button-primary" disabled={pending}>{pending ? "Đang đăng nhập…" : "Đăng nhập"}</button>
                 <small>Quên mật khẩu? Quản trị viên có thể đặt lại cho bạn.</small>

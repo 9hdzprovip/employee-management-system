@@ -3,7 +3,7 @@ import { KeyRound, LogOut, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router";
 import { changePassword, getCurrentUser, logout } from "./api/auth.js";
-import { Dialog, Field } from "./components/Form.jsx";
+import { Dialog, PasswordField } from "./components/Form.jsx";
 import { Empty } from "./components/Page.jsx";
 import { useToast } from "./components/Toast.jsx";
 import { ROLE_LABELS } from "./lib/format.js";
@@ -137,9 +137,9 @@ function Shell({ user, onSignOut }) {
                         onSignOut("Đã đổi mật khẩu. Vui lòng đăng nhập lại.");
                     }}
                 >
-                    <Field label="Mật khẩu hiện tại"><input name="current" type="password" autoComplete="current-password" required /></Field>
-                    <Field label="Mật khẩu mới" hint="Ít nhất 8 ký tự"><input name="next" type="password" autoComplete="new-password" minLength={8} required /></Field>
-                    <Field label="Nhập lại mật khẩu mới"><input name="repeat" type="password" autoComplete="new-password" minLength={8} required /></Field>
+                    <PasswordField label="Mật khẩu hiện tại" name="current" autoComplete="current-password" />
+                    <PasswordField label="Mật khẩu mới" hint="Ít nhất 8 ký tự" name="next" autoComplete="new-password" minLength={8} />
+                    <PasswordField label="Nhập lại mật khẩu mới" name="repeat" autoComplete="new-password" minLength={8} />
                 </Dialog>
             )}
         </div>

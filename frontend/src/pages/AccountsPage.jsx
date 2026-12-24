@@ -3,7 +3,7 @@ import { KeyRound, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { createAccount, deleteAccount, getAccounts, resetPassword, updateAccount } from "../api/accounts.js";
 import { getEmployees } from "../api/employees.js";
-import { Dialog, Field, Panel } from "../components/Form.jsx";
+import { Dialog, Field, Panel, PasswordField } from "../components/Form.jsx";
 import { Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
@@ -17,7 +17,7 @@ const ROLES = [
 ];
 
 const NewPassword = ({ label }) => (
-    <Field label={label} hint="Ít nhất 8 ký tự"><input name="password" type="password" autoComplete="new-password" minLength={8} required /></Field>
+    <PasswordField label={label} hint="Ít nhất 8 ký tự" name="password" autoComplete="new-password" minLength={8} />
 );
 
 function AccountPanel({ account, isSelf, accounts, employees, onClose, onSaved, onAction }) {

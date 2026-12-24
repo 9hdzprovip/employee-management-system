@@ -79,7 +79,7 @@ The payroll formula and its constants (26 working days, 50,000 per overtime hour
 - Routes use the hash (`#/luong`), because paths such as `/salary` belong to the API. A new page is one entry in `PAGES` in `src/App.jsx`; its `allowed` only hides the page, the backend enforces access.
 - `src/api/` wraps `fetch` with one file per backend controller. `http.js` throws an `Error` with the backend's `error` text and a `status`, and fires the window event `session-expired` on a 401.
 - Pages load data with TanStack Query and render it through `<Loaded>`, which handles loading, error and stale states. Query keys: `employees`, `departments`, `["base-salaries", id]`, `accounts`, `["attendance", month]`, `["salary", month]`, `["salary-status", month]`, `["salary-total", month]`, `["me", ...]`. Invalidate them after a change. Never store payroll data in `localStorage`; signing out clears the query cache.
-- The selected month is shared by all pages through `useMonth()` and is changed with the calendar leaf that `<Page monthly>` shows.
+- The selected month is shared by all pages through `useMonth()` and is changed with the `MonthPicker` that `<Page monthly>` shows.
 - Forms are uncontrolled: `Panel` (side panel for entering data) and `Dialog` (confirmations and passwords) pass the `FormData` as an object to `onSubmit`, and show whatever error it throws.
 - `Table` hides columns marked `minor` when its container is narrow. Digits in tables come from Figtree, because those in Be Vietnam Pro are not tabular.
 - API calls use relative URLs, and the backend has no CORS configuration. They work through a proxy, so a new top-level backend path must be added in both `frontend/vite.config.js` and `frontend/nginx.conf`.

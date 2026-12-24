@@ -1,8 +1,8 @@
 import { CircleAlert } from "lucide-react";
 import { useEffect } from "react";
-import { MonthLeaf } from "./MonthLeaf.jsx";
+import { MonthPicker } from "./MonthPicker.jsx";
 
-/** Khung trang. monthly: trang có dữ liệu theo tháng, hiện tờ lịch để chọn tháng. */
+/** Khung trang. monthly: trang có dữ liệu theo tháng, hiện thanh chọn tháng cạnh tiêu đề. */
 export function Page({ title, monthly = false, summary, actions, panel, children }) {
     useEffect(() => {
         document.title = `${title} – Quản lý nhân viên`;
@@ -12,9 +12,11 @@ export function Page({ title, monthly = false, summary, actions, panel, children
         <div className={panel ? "page has-panel" : "page"}>
             <div className="page-main">
                 <header className="page-head">
-                    {monthly && <MonthLeaf />}
                     <div className="page-title">
-                        <h1>{title}</h1>
+                        <div className="page-heading">
+                            <h1>{title}</h1>
+                            {monthly && <MonthPicker />}
+                        </div>
                         {summary}
                     </div>
                     {actions && <div className="page-actions">{actions}</div>}

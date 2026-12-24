@@ -1,5 +1,5 @@
-import { X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { Eye, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useSubmit } from "../lib/useSubmit.js";
 
 export const Field = ({ label, hint, children }) => (
@@ -9,6 +9,32 @@ export const Field = ({ label, hint, children }) => (
         {hint && <small>{hint}</small>}
     </label>
 );
+
+/** Ô mật khẩu có nút con mắt để xem lại chữ vừa gõ. Nút nằm ngoài <label> để tên ô không bị đọc lẫn tên nút. */
+export function PasswordField({ label, hint, ...input }) {
+    const id = useId();
+    const [shown, setShown] = useState(false);
+    const action = shown ? "Ẩn mật khẩu" : "Hiện mật khẩu";
+    return (
+        <div className="field">
+            <label htmlFor={id}>{label}</label>
+            <div className="password">
+                <input {...input} id={id} type={shown ? "text" : "password"} aria-describedby={hint && `${id}-hint`} autoCapitalize="none" spellCheck={false} required />
+                <button
+                    type="button"
+                    className={shown ? "eye is-open" : "eye"}
+                    aria-label={action}
+                    title={action}
+                    onMouseDown={(e) => e.preventDefault() /* giữ con trỏ trong ô đang gõ */}
+                    onClick={() => setShown(!shown)}
+                >
+                    <Eye aria-hidden><path className="eye-slash" d="M3 3L21 21" /></Eye>
+                </button>
+            </div>
+            {hint && <small id={`${id}-hint`}>{hint}</small>}
+        </div>
+    );
+}
 
 /** Form ở cột bên phải, để vẫn nhìn thấy bảng khi nhập. onSubmit ném lỗi thì form giữ nguyên và báo lỗi. */
 export function Panel({ title, submitLabel, onSubmit, onClose, extra, children }) {
