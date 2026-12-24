@@ -27,9 +27,9 @@ export function Page({ title, monthly = false, picker, summary, actions, panel, 
     );
 }
 
-/** Các con số chính của trang: [[nhãn, giá trị, "bad"?], ...] */
-export const Figures = ({ items }) => (
-    <dl className="figures">
+/** Các con số chính của trang: [[nhãn, giá trị, "bad"?], ...]. lead: số đầu tiên là số quan trọng nhất, viết lớn */
+export const Figures = ({ items, lead = false }) => (
+    <dl className={lead ? "figures figures-lead" : "figures"}>
         {items.map(([label, value, tone]) => (
             <div key={label}>
                 <dt>{label}</dt>

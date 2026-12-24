@@ -49,20 +49,32 @@ export function MyPage() {
     const [openMonth, setOpenMonth] = useState(null);
     const openSalary = salaryQuery.data?.find((s) => s.month === openMonth);
     const [requesting, setRequesting] = useState(false);
-    const me = profileQuery.data;
+    // Tháng có lương gần nhất là điều người ta mở trang này để xem
+    const latest = salaryQuery.data?.toSorted((a, b) => b.month.localeCompare(a.month))[0];
+    const latestDays = attendanceQuery.data?.find((a) => a.month === latest?.month);
+    const latestDeducted = latest && sumLines(latest, "INSURANCE", "TAX");
+
+    function show(month) {
+        setRequesting(false);
+        setOpenMonth(month);
+    }
 
     return (
         <Page
-            title={me?.name ?? "Lương của tôi"}
-            summary={me && (
-                <Figures items={[
-                    ["Mã nhân viên", employeeCode(me.id)],
-                    ["Chức vụ", me.position],
-                    ["Vào làm", formatDate(me.hireDate)],
-                    ["Ngày sinh", formatDate(me.birthDate)],
-                    ["Điện thoại", me.phone ?? "—"],
-                    ["Lương cơ bản", formatMoney(me.baseSalary)],
+            title="Lương của tôi"
+            summary={latest && (
+                <Figures lead items={[
+                    [`Thực nhận ${monthName(latest.month)}`, formatMoney(latest.finalSalary)],
+                    ...(latestDays ? [["Đi làm", `${formatNumber(latestDays.workDays)} ngày`]] : []),
+                    ...(latest.overtimeSalary > 0 ? [["Tiền tăng ca", formatMoney(latest.overtimeSalary)]] : []),
+                    ...(latestDeducted ? [["Bảo hiểm, thuế", <Money key="deducted" value={latestDeducted} />]] : []),
                 ]} />
+            )}
+            actions={latest && (
+                <>
+                    <DownloadButton load={() => downloadMyPayslip(latest.month)}>Tải phiếu lương</DownloadButton>
+                    {latestDays && <button type="button" className="button button-primary" onClick={() => show(latest.month)}>Xem từng khoản</button>}
+                </>
             )}
             panel={requesting ? <ProfileRequestPanel onClose={() => setRequesting(false)} /> : openMonth && (
                 <ViewPanel key={openMonth} title={openSalary ? `Lương và ngày công ${monthName(openMonth)}` : `Ngày công ${monthName(openMonth)}`} onClose={() => setOpenMonth(null)}>
@@ -72,14 +84,30 @@ export function MyPage() {
             )}
         >
             <Loaded queries={[profileQuery, attendanceQuery, salaryQuery]}>
-                {(_, attendance, salary) => {
+                {(me, attendance, salary) => {
                     const rows = byMonth(attendance, salary);
-                    return rows.length ? (
+                    return (
                         <>
-                            <Table caption="Ngày công và lương theo tháng" columns={columns((month) => { setRequesting(false); setOpenMonth(month); }, salary.some((s) => s.absentPenalty > 0), salary.some((s) => sumLines(s, "INSURANCE", "TAX")))} rows={rows} rowKey={(r) => r.month} selected={openMonth} />
-                            <p className="table-note">Bấm vào tháng để xem từng khoản lương và từng ngày công. Ngày công hoặc lương chưa đúng thì báo bộ phận nhân sự.</p>
+                            {rows.length ? (
+                                <>
+                                    <Table caption="Ngày công và lương theo tháng" columns={columns(show, salary.some((s) => s.absentPenalty > 0), salary.some((s) => sumLines(s, "INSURANCE", "TAX")))} rows={rows} rowKey={(r) => r.month} selected={openMonth} />
+                                    <p className="table-note">Bấm vào tháng để xem từng khoản lương và từng ngày công. Ngày công hoặc lương chưa đúng thì báo bộ phận nhân sự.</p>
+                                </>
+                            ) : <Empty title="Chưa có ngày công nào">Ngày công và lương hiện ở đây sau khi bộ phận nhân sự nhập và tính xong.</Empty>}
+                            <section className="my-profile">
+                                <h2>Hồ sơ của tôi</h2>
+                                <Figures items={[
+                                    ["Họ tên", me.name],
+                                    ["Mã nhân viên", employeeCode(me.id)],
+                                    ["Chức vụ", me.position],
+                                    ["Vào làm", formatDate(me.hireDate)],
+                                    ["Ngày sinh", formatDate(me.birthDate)],
+                                    ["Điện thoại", me.phone ?? "—"],
+                                    ["Lương cơ bản", formatMoney(me.baseSalary)],
+                                ]} />
+                            </section>
                         </>
-                    ) : <Empty title="Chưa có ngày công nào">Ngày công và lương hiện ở đây sau khi bộ phận nhân sự nhập và tính xong.</Empty>;
+                    );
                 }}
             </Loaded>
             <MyPersonalInfo onRequest={() => { setOpenMonth(null); setRequesting(true); }} />
