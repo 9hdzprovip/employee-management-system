@@ -28,6 +28,12 @@ public class ContractController {
         return contractService.getExpiring(days);
     }
 
+    /** Đã chấm dứt (hoặc sẽ chấm dứt trong số ngày tới) mà người đó vẫn làm việc và chưa ký mới */
+    @GetMapping("/terminated-without-successor")
+    public List<Contract> getTerminatedWithoutSuccessor(@RequestParam(defaultValue = "30") int days) {
+        return contractService.getTerminatedWithoutSuccessor(days);
+    }
+
     @PostMapping
     public Contract create(@Valid @RequestBody ContractDTO dto) {
         return contractService.create(dto);

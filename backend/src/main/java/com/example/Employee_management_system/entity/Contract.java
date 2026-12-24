@@ -22,5 +22,7 @@ public class Contract {
     private LocalDate startDate;
     /** Ngày cuối cùng còn hiệu lực, null với hợp đồng không xác định thời hạn */
     private LocalDate endDate;
+    /** Ngày chấm dứt thực tế, vẫn còn hiệu lực trong ngày này. Null nếu chưa chấm dứt. */
+    private LocalDate terminatedOn;
     private String note;
 }

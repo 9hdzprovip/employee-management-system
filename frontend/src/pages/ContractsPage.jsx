@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { createContract, deleteContract, getContracts, getExpiringContracts, updateContract } from "../api/contracts.js";
+import { createContract, deleteContract, getContracts, getExpiringContracts, getTerminatedContracts, updateContract } from "../api/contracts.js";
 import { getEmployees } from "../api/employees.js";
 import { Dialog, Field, Panel } from "../components/Form.jsx";
 import { Empty, Loaded, Page } from "../components/Page.jsx";
@@ -18,8 +18,8 @@ const END_DATE_HINTS = {
 function ContractPanel({ contract, employees, onClose, onSaved, onDelete }) {
     const [type, setType] = useState(contract?.type ?? "");
 
-    async function save({ employeeId, endDate, ...rest }) {
-        const dto = { ...rest, employeeId: Number(employeeId), endDate: endDate || null };
+    async function save({ employeeId, endDate, terminatedOn, ...rest }) {
+        const dto = { ...rest, employeeId: Number(employeeId), endDate: endDate || null, terminatedOn: terminatedOn || null };
         if (contract) await updateContract(contract.id, dto);
         else await createContract(dto);
         onSaved(contract ? "Đã lưu thay đổi" : `Đã thêm hợp đồng ${dto.contractNumber.trim()}`);
@@ -50,13 +50,25 @@ function ContractPanel({ contract, employees, onClose, onSaved, onDelete }) {
             {type !== "INDEFINITE" && (
                 <Field label="Ngày kết thúc" hint={END_DATE_HINTS[type]}><input name="endDate" type="date" required defaultValue={contract?.endDate ?? undefined} /></Field>
             )}
+            {contract && (
+                <Field label="Ngày chấm dứt" hint="Ngày cuối cùng còn hiệu lực nếu chấm dứt trước hạn. Để trống nếu chưa chấm dứt.">
+                    <input name="terminatedOn" type="date" defaultValue={contract.terminatedOn ?? undefined} />
+                </Field>
+            )}
             <Field label="Ghi chú"><input name="note" maxLength={500} defaultValue={contract?.note ?? undefined} /></Field>
         </Panel>
     );
 }
 
-/** needsRenewal: backend xếp vào danh sách sắp hoặc đã hết hạn mà chưa ký mới */
+/** Hợp đồng đã chấm dứt thì chỉ có hiệu lực đến ngày chấm dứt */
+const lastDay = (c) => c.terminatedOn ?? c.endDate;
+
+/** needsRenewal: backend xếp vào danh sách cần ký mới, vì sắp hoặc đã hết hạn, hoặc đã chấm dứt mà người đó còn làm */
 function ContractState({ contract, employee, needsRenewal }) {
+    if (contract.terminatedOn) {
+        if (contract.terminatedOn >= today()) return needsRenewal ? <strong>Sắp chấm dứt, chưa ký mới</strong> : "Sắp chấm dứt";
+        return needsRenewal ? <span className="bad">Đã chấm dứt, chưa ký mới</span> : <span className="muted">Đã chấm dứt</span>;
+    }
     if (needsRenewal) {
         const days = daysUntil(contract.endDate);
         if (days < 0) return <span className="bad">Quá hạn {-days} ngày</span>;
@@ -70,6 +82,7 @@ function ContractState({ contract, employee, needsRenewal }) {
 export function ContractsPage() {
     const query = useQuery({ queryKey: ["contracts"], queryFn: getContracts });
     const expiringQuery = useQuery({ queryKey: ["contracts", "expiring"], queryFn: getExpiringContracts });
+    const terminatedQuery = useQuery({ queryKey: ["contracts", "terminated"], queryFn: getTerminatedContracts });
     const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees });
     const queryClient = useQueryClient();
     const toast = useToast();
@@ -80,10 +93,11 @@ export function ContractsPage() {
     const [text, setText] = useState("");
     const [type, setType] = useState("");
     // Trang Tổng quan mở thẳng danh sách cần ký mới bằng ?loc=can-ky
-    const [onlyExpiring, setOnlyExpiring] = useState(params.get("loc") === "can-ky");
+    // "": mọi hợp đồng; "renewal": cần ký mới; "terminated": đã ghi ngày chấm dứt
+    const [term, setTerm] = useState(params.get("loc") === "can-ky" ? "renewal" : "");
     const contracts = query.data ?? [];
     const people = new Map((employeesQuery.data ?? []).map((e) => [e.id, e]));
-    const expiring = new Set((expiringQuery.data ?? []).map((c) => c.id));
+    const renewal = new Set([...(expiringQuery.data ?? []), ...(terminatedQuery.data ?? [])].map((c) => c.id));
     const editing = contracts.find((c) => c.id === open);
     const nameOf = (c) => people.get(c.employeeId)?.name ?? "Không rõ";
 
@@ -96,7 +110,8 @@ export function ContractsPage() {
     const needle = searchable(text.trim());
     const found = contracts.filter(
         (c) => (!type || c.type === type)
-            && (!onlyExpiring || expiring.has(c.id))
+            && (term !== "renewal" || renewal.has(c.id))
+            && (term !== "terminated" || c.terminatedOn)
             && [nameOf(c), employeeCode(c.employeeId), c.contractNumber].some((v) => searchable(v).includes(needle)),
     );
 
@@ -106,8 +121,8 @@ export function ContractsPage() {
         { label: "Loại", minor: true, sort: (c) => CONTRACT_LABELS[c.type], cell: (c) => CONTRACT_LABELS[c.type] },
         { label: "Bắt đầu", minor: true, sort: (c) => c.startDate, cell: (c) => formatDate(c.startDate) },
         // Không có ngày kết thúc thì xếp sau cùng
-        { label: "Kết thúc", sort: (c) => c.endDate ?? "9999", cell: (c) => formatDate(c.endDate) },
-        { label: "Tình trạng", cell: (c) => <ContractState contract={c} employee={people.get(c.employeeId)} needsRenewal={expiring.has(c.id)} /> },
+        { label: "Kết thúc", sort: (c) => lastDay(c) ?? "9999", cell: (c) => formatDate(lastDay(c)) },
+        { label: "Tình trạng", cell: (c) => <ContractState contract={c} employee={people.get(c.employeeId)} needsRenewal={renewal.has(c.id)} /> },
     ];
 
     return (
@@ -118,7 +133,7 @@ export function ContractsPage() {
                 <ContractPanel key={open} contract={editing} employees={employeesQuery.data ?? []} onClose={() => setOpen(null)} onSaved={finish} onDelete={setDeleting} />
             )}
         >
-            <Loaded queries={[query, expiringQuery, employeesQuery]}>
+            <Loaded queries={[query, expiringQuery, terminatedQuery, employeesQuery]}>
                 {() => contracts.length === 0 ? (
                     <Empty title="Chưa có hợp đồng">Thêm hợp đồng của từng nhân viên để được nhắc trước khi hết hạn 30 ngày.</Empty>
                 ) : (
@@ -129,26 +144,27 @@ export function ContractsPage() {
                                 <option value="">Mọi loại</option>
                                 {Object.entries(CONTRACT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                             </select>
-                            <select aria-label="Lọc theo thời hạn" value={onlyExpiring ? "expiring" : ""} onChange={(e) => setOnlyExpiring(e.target.value === "expiring")}>
-                                <option value="">Mọi thời hạn</option>
-                                <option value="expiring">Sắp hoặc đã hết hạn</option>
+                            <select aria-label="Lọc theo tình trạng" value={term} onChange={(e) => setTerm(e.target.value)}>
+                                <option value="">Mọi tình trạng</option>
+                                <option value="renewal">Cần ký mới</option>
+                                <option value="terminated">Đã chấm dứt</option>
                             </select>
                             <span role="status">{found.length === contracts.length ? `${contracts.length} hợp đồng` : `${found.length} trong ${contracts.length} hợp đồng`}</span>
                         </div>
                         {found.length ? (
                             // Danh sách cần ký mới xếp theo ngày kết thúc, gấp nhất lên đầu
-                            <Table key={onlyExpiring} caption="Danh sách hợp đồng" columns={columns} rows={found} selected={open} initialSort={onlyExpiring ? 4 : 0} />
-                        ) : onlyExpiring && !text && !type ? (
-                            <Empty title="Không có hợp đồng nào cần ký mới" action={<button type="button" className="button" onClick={() => setOnlyExpiring(false)}>Xem mọi hợp đồng</button>}>
-                                Hợp đồng hết hạn trong 30 ngày tới hoặc đã quá hạn mà chưa ký mới sẽ hiện ở đây.
+                            <Table key={term} caption="Danh sách hợp đồng" columns={columns} rows={found} selected={open} initialSort={term === "renewal" ? 4 : 0} />
+                        ) : term === "renewal" && !text && !type ? (
+                            <Empty title="Không có hợp đồng nào cần ký mới" action={<button type="button" className="button" onClick={() => setTerm("")}>Xem mọi hợp đồng</button>}>
+                                Hợp đồng sắp hoặc đã hết hạn, và hợp đồng đã chấm dứt mà người đó vẫn làm việc, sẽ hiện ở đây.
                             </Empty>
                         ) : (
-                            <Empty title="Không tìm thấy hợp đồng" action={<button type="button" className="button" onClick={() => { setText(""); setType(""); setOnlyExpiring(false); }}>Bỏ bộ lọc</button>}>
+                            <Empty title="Không tìm thấy hợp đồng" action={<button type="button" className="button" onClick={() => { setText(""); setType(""); setTerm(""); }}>Bỏ bộ lọc</button>}>
                                 Thử từ khóa khác. Có thể gõ không dấu.
                             </Empty>
                         )}
-                        {expiring.size > 0 && (
-                            <p className="table-note">Ký tiếp thì thêm hợp đồng mới, không sửa ngày của hợp đồng cũ. Hợp đồng xác định thời hạn quá hạn 30 ngày mà chưa ký mới, người lao động vẫn làm việc, thì trở thành không xác định thời hạn (Điều 20 Bộ luật Lao động).</p>
+                        {renewal.size > 0 && (
+                            <p className="table-note">Ký tiếp thì thêm hợp đồng mới, không sửa ngày kết thúc của hợp đồng cũ. Hợp đồng xác định thời hạn quá hạn 30 ngày mà chưa ký mới, người lao động vẫn làm việc, thì trở thành không xác định thời hạn (Điều 20 Bộ luật Lao động).</p>
                         )}
                     </>
                 )}

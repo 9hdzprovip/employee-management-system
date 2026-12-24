@@ -36,10 +36,18 @@ public class ContractService {
     }
 
     public List<Contract> getExpiring(int days) {
+        return contractRepo.findExpiring(until(days));
+    }
+
+    public List<Contract> getTerminatedWithoutSuccessor(int days) {
+        return contractRepo.findTerminatedWithoutSuccessor(until(days));
+    }
+
+    private LocalDate until(int days) {
         if (days < 0 || days > MAX_EXPIRING_DAYS) {
             throw new BadRequestException("Số ngày phải từ 0 đến " + MAX_EXPIRING_DAYS);
         }
-        return contractRepo.findExpiring(LocalDate.now().plusDays(days));
+        return LocalDate.now().plusDays(days);
     }
 
     @Transactional
@@ -72,10 +80,7 @@ public class ContractService {
                 .filter(other -> !other.getId().equals(contract.getId()) && overlaps(other, dto))
                 .findFirst()
                 .ifPresent(other -> {
-                    throw new BadRequestException("Trùng thời gian với hợp đồng " + other.getContractNumber()
-                            + " (từ " + DATE.format(other.getStartDate())
-                            + (other.getEndDate() == null ? ", không xác định thời hạn)"
-                            : " đến " + DATE.format(other.getEndDate()) + ")"));
+                    throw new BadRequestException(overlapMessage(other, dto));
                 });
 
         contract.setEmployeeId(dto.getEmployeeId());
@@ -83,11 +88,26 @@ public class ContractService {
         contract.setType(dto.getType());
         contract.setStartDate(dto.getStartDate());
         contract.setEndDate(dto.getEndDate());
+        contract.setTerminatedOn(dto.getTerminatedOn());
         contract.setNote(dto.getNote() == null || dto.getNote().isBlank() ? null : dto.getNote().trim());
         return contractRepo.save(contract);
     }
 
     private void checkTerm(ContractDTO dto) {
+        checkEndDate(dto);
+        LocalDate terminated = dto.getTerminatedOn();
+        if (terminated == null) {
+            return;
+        }
+        if (terminated.isBefore(dto.getStartDate())) {
+            throw new BadRequestException("Ngày chấm dứt không được trước ngày bắt đầu");
+        }
+        if (dto.getEndDate() != null && terminated.isAfter(dto.getEndDate())) {
+            throw new BadRequestException("Ngày chấm dứt không được sau ngày kết thúc");
+        }
+    }
+
+    private void checkEndDate(ContractDTO dto) {
         LocalDate start = dto.getStartDate();
         LocalDate end = dto.getEndDate();
         if (dto.getType() == ContractType.INDEFINITE) {
@@ -114,10 +134,30 @@ public class ContractService {
         }
     }
 
-    /** Tính cả ngày đầu và ngày cuối; ngày kết thúc trống nghĩa là kéo dài mãi. */
+    /** Tính cả ngày đầu và ngày cuối; ngày cuối trống nghĩa là kéo dài mãi. */
     private boolean overlaps(Contract other, ContractDTO dto) {
-        return (dto.getEndDate() == null || !other.getStartDate().isAfter(dto.getEndDate()))
-                && (other.getEndDate() == null || !dto.getStartDate().isAfter(other.getEndDate()));
+        LocalDate otherEnd = lastDay(other.getEndDate(), other.getTerminatedOn());
+        LocalDate end = lastDay(dto.getEndDate(), dto.getTerminatedOn());
+        return (end == null || !other.getStartDate().isAfter(end))
+                && (otherEnd == null || !dto.getStartDate().isAfter(otherEnd));
+    }
+
+    /** Ngày cuối cùng còn hiệu lực: hợp đồng đã chấm dứt thì chỉ tính đến ngày chấm dứt. */
+    private LocalDate lastDay(LocalDate endDate, LocalDate terminatedOn) {
+        return terminatedOn != null ? terminatedOn : endDate;
+    }
+
+    private String overlapMessage(Contract other, ContractDTO dto) {
+        LocalDate otherEnd = lastDay(other.getEndDate(), other.getTerminatedOn());
+        String message = "Trùng thời gian với hợp đồng " + other.getContractNumber()
+                + " (từ " + DATE.format(other.getStartDate())
+                + (otherEnd == null ? ", không xác định thời hạn)" : " đến " + DATE.format(otherEnd) + ")");
+        // Hợp đồng kia bắt đầu trước và chưa chấm dứt: thường là do nghỉ việc hoặc ký lại mà chưa ghi ngày chấm dứt
+        if (other.getTerminatedOn() == null && other.getStartDate().isBefore(dto.getStartDate())) {
+            message += ". Nếu hợp đồng " + other.getContractNumber()
+                    + " đã chấm dứt, hãy mở hợp đồng đó và ghi ngày chấm dứt trước ngày " + DATE.format(dto.getStartDate());
+        }
+        return message;
     }
 
     private Contract find(Long id) {

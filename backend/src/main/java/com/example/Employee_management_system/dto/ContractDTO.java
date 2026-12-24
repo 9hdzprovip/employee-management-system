@@ -30,6 +30,9 @@ public class ContractDTO {
     // Bắt buộc hay phải trống tùy theo loại, ContractService kiểm tra
     private LocalDate endDate;
 
+    // Bỏ trống nghĩa là chưa chấm dứt
+    private LocalDate terminatedOn;
+
     @Size(max = 500, message = "Ghi chú dài tối đa 500 ký tự")
     private String note;
 }

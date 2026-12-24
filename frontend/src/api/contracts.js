@@ -5,6 +5,10 @@ export const getContracts = () => request("/contracts", { fallback: "Không th�
 /** Sắp hết hạn trong 30 ngày tới, và đã quá hạn mà chưa ký mới */
 export const getExpiringContracts = () => request("/contracts/expiring", { fallback: "Không thể tải hợp đồng sắp hết hạn" });
 
+/** Đã chấm dứt mà người đó vẫn làm việc và chưa ký mới */
+export const getTerminatedContracts = () =>
+    request("/contracts/terminated-without-successor", { fallback: "Không thể tải hợp đồng đã chấm dứt" });
+
 export const createContract = (dto) =>
     request("/contracts", { method: "POST", json: dto, fallback: "Không thể thêm hợp đồng" });
 

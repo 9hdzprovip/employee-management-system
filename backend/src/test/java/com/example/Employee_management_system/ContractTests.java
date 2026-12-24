@@ -65,11 +65,20 @@ class ContractTests {
     }
 
     private static ContractDTO dto(Long employeeId, String number, ContractType type, LocalDate start, LocalDate end) {
-        return new ContractDTO(employeeId, number, type, start, end, null);
+        return new ContractDTO(employeeId, number, type, start, end, null, null);
     }
 
     private Contract sign(Long employeeId, String number, ContractType type, LocalDate start, LocalDate end) {
         return contractService.create(dto(employeeId, number, type, start, end));
+    }
+
+    private void terminate(Contract c, LocalDate date) {
+        contractService.update(c.getId(), new ContractDTO(c.getEmployeeId(), c.getContractNumber(), c.getType(),
+                c.getStartDate(), c.getEndDate(), date, null));
+    }
+
+    private List<String> terminated(int days) {
+        return contractService.getTerminatedWithoutSuccessor(days).stream().map(Contract::getContractNumber).toList();
     }
 
     private void rejected(String message, ContractDTO dto) {
@@ -164,6 +173,67 @@ class ContractTests {
     }
 
     @Test
+    void rehiredPeopleSignAgainOnceTheOldContractIsTerminated() {
+        Contract old = sign(an, "HD-1", INDEFINITE, TODAY.minusYears(2), null);
+        employeeService.resign(an, TODAY.minusDays(10));
+        assertNull(contractRepo.findById(old.getId()).orElseThrow().getTerminatedOn());
+        employeeService.reinstate(an, EmployeeStatus.ACTIVE);
+
+        // Lỗi phải chỉ ra hợp đồng nào và cần làm gì
+        ContractDTO next = dto(an, "HD-2", FIXED_TERM, TODAY.minusDays(9), TODAY.plusYears(1));
+        rejected("hãy mở hợp đồng đó và ghi ngày chấm dứt trước ngày", next);
+        rejected("HD-1", next);
+
+        terminate(old, TODAY.minusDays(9));
+        rejected("Trùng thời gian với hợp đồng HD-1", next);
+        terminate(old, TODAY.minusDays(10));
+        contractService.create(next);
+
+        // Bỏ ngày chấm dứt thì hợp đồng cũ lại kéo dài và chồng lên hợp đồng mới
+        assertThrows(BadRequestException.class, () -> terminate(old, null));
+    }
+
+    @Test
+    void theTerminationDateStaysWithinTheContract() {
+        LocalDate start = day(2026, 1, 1);
+        LocalDate end = day(2026, 12, 31);
+        Contract fixed = sign(an, "HD-1", FIXED_TERM, start, end);
+        Contract open = sign(binh, "HD-2", INDEFINITE, start, null);
+        for (Contract c : List.of(fixed, open)) {
+            assertThrows(BadRequestException.class, () -> terminate(c, start.minusDays(1)));
+            terminate(c, start);
+        }
+        assertThrows(BadRequestException.class, () -> terminate(fixed, end.plusDays(1)));
+        terminate(fixed, end);
+        terminate(open, day(2040, 1, 1));
+
+        for (LocalDate date : List.of(start.minusDays(1), end.plusDays(1))) {
+            assertThrows(DataIntegrityViolationException.class, () -> contractRepo.save(Contract.builder().employeeId(an)
+                    .contractNumber("HD-3").type(FIXED_TERM).startDate(start).endDate(end).terminatedOn(date).build()));
+        }
+    }
+
+    @Test
+    void terminatedContractsLeaveTheExpiringListButPeopleStillWorkingAreFlagged() {
+        Contract ans = sign(an, "HD-AN", FIXED_TERM, TODAY.minusYears(1), TODAY.plusDays(20));
+        Contract binhs = sign(binh, "HD-BINH", INDEFINITE, TODAY.minusYears(1), null);
+        assertEquals(List.of("HD-AN"), expiring(30));
+        assertEquals(List.of(), terminated(30));
+
+        terminate(ans, TODAY.minusDays(5));
+        terminate(binhs, TODAY.plusDays(30));
+        assertEquals(List.of(), expiring(30));
+        assertEquals(List.of("HD-AN", "HD-BINH"), terminated(30));
+        assertEquals(List.of("HD-AN"), terminated(29));
+
+        // Ký mới hoặc nghỉ việc thì hết nhắc
+        sign(an, "HD-AN-2", INDEFINITE, TODAY.minusDays(4), null);
+        assertEquals(List.of("HD-BINH"), terminated(30));
+        employeeService.resign(binh, TODAY);
+        assertEquals(List.of(), terminated(30));
+    }
+
+    @Test
     void employeesWithContractsCannotBeDeleted() {
         Long contract = sign(an, "HD-1", INDEFINITE, day(2026, 1, 1), null).getId();
         assertThrows(BadRequestException.class, () -> employeeService.deleteEmployee(an));
@@ -180,7 +250,7 @@ class ContractTests {
         String body = """
                 {"employeeId": %d, "contractNumber": "%s", "type": "FIXED_TERM", "startDate": "2026-01-01", "endDate": "2026-12-31"}""";
 
-        for (String url : new String[]{"/contracts", "/contracts/expiring"}) {
+        for (String url : new String[]{"/contracts", "/contracts/expiring", "/contracts/terminated-without-successor"}) {
             mockMvc.perform(get(url)).andExpect(status().isUnauthorized());
             mockMvc.perform(as("EMPLOYEE", get(url))).andExpect(status().isForbidden());
             mockMvc.perform(as("HR", get(url))).andExpect(status().isOk());

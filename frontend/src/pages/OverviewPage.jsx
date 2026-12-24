@@ -2,7 +2,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { CircleCheck, CircleDashed, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
 import { getAttendanceByMonth } from "../api/attendance.js";
-import { getExpiringContracts } from "../api/contracts.js";
+import { getExpiringContracts, getTerminatedContracts } from "../api/contracts.js";
 import { getEmployees } from "../api/employees.js";
 import { getPayrollStatus, getSalaryByMonth } from "../api/salary.js";
 import { getTotalSalary } from "../api/stats.js";
@@ -58,15 +58,17 @@ function MonthlySteps({ month, employees, attendance, salary, status }) {
     );
 }
 
-/** Chỉ hiện khi có hợp đồng sắp hoặc đã hết hạn mà chưa ký mới. Không phụ thuộc tháng đang xem. */
-function ContractReminder({ contracts, names }) {
+/** Chỉ hiện khi có người đang làm cần ký hợp đồng mới. Không phụ thuộc tháng đang xem. */
+function ContractReminder({ expiring, terminated, names }) {
+    const contracts = [...expiring, ...terminated];
     if (!contracts.length) return null;
-    const overdue = contracts.filter((c) => daysUntil(c.endDate) < 0).length;
-    const soon = contracts.length - overdue;
-    const title = [overdue && `${overdue} hợp đồng đã quá hạn`, soon && `${soon} hợp đồng sắp hết hạn`].filter(Boolean).join(", ");
+    const overdue = expiring.filter((c) => daysUntil(c.endDate) < 0).length;
+    const soon = expiring.length - overdue;
+    const uncovered = terminated.some((c) => daysUntil(c.terminatedOn) < 0);
+    const title = [overdue && `${overdue} hợp đồng đã quá hạn`, soon && `${soon} hợp đồng sắp hết hạn`, terminated.length && `${terminated.length} hợp đồng chấm dứt mà chưa ký mới`].filter(Boolean).join(", ");
     return (
         <ol className="steps">
-            <Step state={overdue ? "overdue" : "warning"} title={title} to="/hop-dong?loc=can-ky" action="Xem hợp đồng">
+            <Step state={overdue || uncovered ? "overdue" : "warning"} title={title} to="/hop-dong?loc=can-ky" action="Xem hợp đồng">
                 {listNames(contracts.map((c) => ({ name: names.get(c.employeeId) ?? "Không rõ" })))}.
             </Step>
         </ol>
@@ -142,11 +144,12 @@ export function OverviewPage() {
 
     const statusQuery = useQuery({ queryKey: ["salary-status", month], queryFn: () => getPayrollStatus(month) });
     const contractsQuery = useQuery({ queryKey: ["contracts", "expiring"], queryFn: getExpiringContracts });
+    const terminatedQuery = useQuery({ queryKey: ["contracts", "terminated"], queryFn: getTerminatedContracts });
 
     return (
         <Page title="Tổng quan" monthly>
-            <Loaded queries={[employeesQuery, attendanceQuery, salaryQuery, statusQuery, contractsQuery]}>
-                {(employees, attendance, salary, status, contracts) => {
+            <Loaded queries={[employeesQuery, attendanceQuery, salaryQuery, statusQuery, contractsQuery, terminatedQuery]}>
+                {(employees, attendance, salary, status, expiring, terminated) => {
                     const working = employees.filter(isWorking);
                     const names = new Map(employees.map((e) => [e.id, e.name]));
                     const top = (key, unit) => attendance
@@ -161,7 +164,7 @@ export function OverviewPage() {
                     return (
                         <div className="overview">
                             <MonthlySteps month={month} employees={employees} attendance={attendance} salary={salary} status={status} />
-                            <ContractReminder contracts={contracts} names={names} />
+                            <ContractReminder expiring={expiring} terminated={terminated} names={names} />
                             <YearStrip month={month} />
                             <div className="overview-lists">
                                 <Ranking title="Nghỉ không phép" tone="bad" rows={top("absentDays", "ngày")} empty={attendance.length ? "Không ai nghỉ không phép." : noAttendance} />
