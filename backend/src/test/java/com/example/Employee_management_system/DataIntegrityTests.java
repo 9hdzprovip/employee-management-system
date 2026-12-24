@@ -1,0 +1,123 @@
+package com.example.Employee_management_system;
+
+import com.example.Employee_management_system.dto.DailyRecord;
+import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
+import com.example.Employee_management_system.entity.AttendanceMonthly;
+import com.example.Employee_management_system.entity.Employee;
+import com.example.Employee_management_system.entity.SalaryMonthly;
+import com.example.Employee_management_system.exception.BadRequestException;
+import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
+import com.example.Employee_management_system.repository.EmployeeRepository;
+import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
+import com.example.Employee_management_system.service.AttendanceService;
+import com.example.Employee_management_system.service.EmployeeService;
+import com.example.Employee_management_system.service.SalaryService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// Không đặt @Transactional ở đây: test cần thấy việc rollback thật của service
+@SpringBootTest
+@AutoConfigureMockMvc
+class DataIntegrityTests {
+
+    private static final String MONTH = "2026-11";
+    private static final LocalDate DAY = LocalDate.of(2026, 11, 2);
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private EmployeeService employeeService;
+    @Autowired private AttendanceService attendanceService;
+    @Autowired private SalaryService salaryService;
+    @Autowired private EmployeeRepository employeeRepo;
+    @Autowired private AttendanceMonthlyRepository attendanceRepo;
+    @Autowired private SalaryMonthlyRepository salaryRepo;
+
+    private Long an;
+    private Long binh;
+
+    @BeforeEach
+    void setUp() {
+        salaryRepo.deleteAll();
+        attendanceRepo.deleteAll();
+        employeeRepo.deleteAll();
+        an = saveEmployee("An", "0900000001");
+        binh = saveEmployee("Bình", "0900000002");
+    }
+
+    private Long saveEmployee(String name, String phone) {
+        return employeeRepo.save(Employee.builder()
+                .name(name).gender("Nam").phone(phone).position("Nhân viên")
+                .birthDate(LocalDate.of(2000, 1, 1)).hireDate(LocalDate.of(2024, 1, 1))
+                .baseSalary(26_000_000.0).build()).getId();
+    }
+
+    @Test
+    void failedUploadKeepsPreviousAttendance() {
+        attendanceService.processAttendance(List.of(
+                new DailyRecord(an, DAY, "WORK", 1.0),
+                new DailyRecord(binh, DAY, "WORK", 3.0)), MONTH);
+
+        assertThrows(RuntimeException.class, () -> attendanceService.processAttendance(List.of(
+                new DailyRecord(an, DAY, "LEAVE", 0.0),
+                new DailyRecord(binh, DAY, "SICK", 0.0)), MONTH));
+
+        List<AttendanceMonthly> rows = attendanceRepo.findByMonth(MONTH);
+        assertEquals(2, rows.size());
+        assertEquals(2, rows.stream().mapToInt(AttendanceMonthly::getWorkDays).sum());
+    }
+
+    @Test
+    void uploadingAgainReplacesTheMonth() {
+        attendanceService.processAttendance(List.of(
+                new DailyRecord(an, DAY, "WORK", 1.0),
+                new DailyRecord(binh, DAY, "WORK", 3.0)), MONTH);
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "ABSENT", 0.0)), MONTH);
+
+        List<AttendanceMonthly> rows = attendanceRepo.findByMonth(MONTH);
+        assertEquals(1, rows.size());
+        assertEquals(1, rows.get(0).getAbsentDays());
+    }
+
+    @Test
+    void fractionalOvertimeIsPaidInFull() {
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 2.5)), MONTH);
+        salaryService.calculateSalaryMonthly(MONTH);
+
+        assertEquals(2.5, attendanceRepo.findByMonth(MONTH).get(0).getOvertimeHours());
+        SalaryMonthly salary = salaryRepo.findByMonth(MONTH).get(0);
+        assertEquals(125_000.0, salary.getOvertimeSalary());
+        assertEquals(1_000_000 + 125_000 + 500_000, salary.getFinalSalary());
+    }
+
+    @Test
+    void updateRejectsPhoneOfAnotherEmployee() {
+        EmployeeUpdateDTO dto = EmployeeUpdateDTO.builder().phone("0900000001").build();
+
+        assertThrows(BadRequestException.class, () -> employeeService.updateEmployee(binh, dto));
+        assertEquals("0900000002", employeeRepo.findById(binh).orElseThrow().getPhone());
+    }
+
+    @Test
+    void createRejectsBirthDateThatIsNotInThePast() throws Exception {
+        String body = """
+                {"name":"Chi","gender":"Nữ","birthDate":"%s","phone":"0900000003",
+                 "position":"Nhân viên","baseSalary":1000,"hireDate":"2024-01-01"}""";
+
+        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+                .content(body.formatted(LocalDate.now()))).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+                .content(body.formatted("2001-05-06"))).andExpect(status().isOk());
+    }
+}
