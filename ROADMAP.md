@@ -34,7 +34,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 
 ### 1.2 Lịch sử lương cơ bản
 
-- [ ] **Vấn đề:** tính lại lương tháng cũ sẽ dùng lương cơ bản hiện tại, nên ra số sai.
+- [x] **Vấn đề:** tính lại lương tháng cũ sẽ dùng lương cơ bản hiện tại, nên ra số sai.
 - **Hướng làm:** thêm bảng lưu mức lương theo ngày bắt đầu áp dụng. `SalaryService` lấy mức lương có hiệu lực trong tháng đang tính.
 - **Lưu ý:** mức lương trước đây chỉ còn dấu vết trong `salary_monthly.base_salary`. Cần quyết định cách tính khi đổi lương giữa tháng.
 - **Xong khi:** tăng lương từ tháng 12 rồi tính lại tháng 11, kết quả tháng 11 không đổi.
@@ -113,4 +113,6 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 
 - 2026-12-24: Ngày làm việc cuối cùng không được ở tương lai, vì cho nghỉ việc sẽ khóa tài khoản ngay lập tức.
 - 2026-12-24: Cho nghỉ việc chỉ tự khóa tài khoản `EMPLOYEE`. Tài khoản `ADMIN` và `HR` do quản trị viên tự khóa, để không vô tình khóa mất người quản trị cuối cùng.
+- 2026-12-24: Lương cơ bản đổi theo tháng, không theo ngày. Hệ thống chưa lưu công từng ngày nên không chia được lương khi đổi giữa tháng; xem lại sau khi làm 2.1.
+- 2026-12-24: Migration V5 dựng lại lịch sử lương từ các bảng lương đã tính. Mức hiện tại nếu khác lần trả gần nhất thì áp dụng từ tháng kế tiếp.
 - 2026-12-24: Giữ `ON DELETE CASCADE` trong V1 vì khóa ngoại không có tên. `EmployeeService.deleteEmployee` chặn xóa khi còn chấm công hoặc lương.

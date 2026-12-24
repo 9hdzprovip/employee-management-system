@@ -150,6 +150,8 @@ Dữ liệu nằm ở sheet đầu tiên. Dòng đầu là tiêu đề, các c�
 
 ### Công thức tính lương
 
+Lương cơ bản áp dụng trọn tháng, kể từ tháng được chọn khi đổi lương. Tính lại một tháng cũ vẫn dùng mức lương của tháng đó.
+
 ```
 Lương = (ngày làm + ngày nghỉ có phép) × lương cơ bản / 26
         + giờ tăng ca × 50.000
@@ -176,6 +178,8 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/employees/search?name=` | Tìm theo tên |
 | POST | `/employees` | Thêm nhân viên |
 | PUT | `/employees/{id}` | Cập nhật nhân viên, chỉ cần gửi các trường muốn đổi |
+| GET, PUT | `/employees/{id}/base-salaries` | Xem, thêm hoặc sửa mức lương cơ bản (`effectiveMonth`, `amount`) |
+| DELETE | `/employees/{id}/base-salaries/{month}` | Xóa một mức lương cơ bản |
 | POST | `/employees/{id}/resign` | Cho nghỉ việc (`lastWorkDate`), khóa tài khoản nhân viên |
 | POST | `/employees/{id}/reinstate` | Nhận lại làm việc |
 | DELETE | `/employees/{id}` | Xóa hồ sơ nhập nhầm, chỉ khi chưa có chấm công và lương |

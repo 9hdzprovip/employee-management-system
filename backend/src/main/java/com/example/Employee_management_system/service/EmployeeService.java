@@ -1,6 +1,7 @@
 package com.example.Employee_management_system.service;
 
 
+import com.example.Employee_management_system.dto.BaseSalaryDTO;
 import com.example.Employee_management_system.dto.EmployeeCreateDTO;
 import com.example.Employee_management_system.dto.EmployeeResponseDTO;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
@@ -18,8 +19,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -29,9 +31,23 @@ public class EmployeeService {
     private final AccountRepository accountRepository;
     private final AttendanceMonthlyRepository attendanceRepository;
     private final SalaryMonthlyRepository salaryRepository;
+    private final BaseSalaryService baseSalaryService;
 
     // Mapping method
     private EmployeeResponseDTO mapToResponse(Employee e) {
+        return mapToResponse(e, baseSalaryService.amountFor(e.getId(), currentMonth()));
+    }
+
+    private List<EmployeeResponseDTO> mapToResponse(List<Employee> employees) {
+        Map<Long, Double> baseSalaries = baseSalaryService.amountsFor(currentMonth());
+        return employees.stream().map(e -> mapToResponse(e, baseSalaries.get(e.getId()))).toList();
+    }
+
+    private String currentMonth() {
+        return YearMonth.now().toString();
+    }
+
+    private EmployeeResponseDTO mapToResponse(Employee e, Double baseSalary) {
         return EmployeeResponseDTO.builder()
                 .id(e.getId())
                 .name(e.getName())
@@ -39,13 +55,14 @@ public class EmployeeService {
                 .birthDate(e.getBirthDate())
                 .phone(e.getPhone())
                 .position(e.getPosition())
-                .baseSalary(e.getBaseSalary())
+                .baseSalary(baseSalary)
                 .hireDate(e.getHireDate())
                 .status(e.getStatus())
                 .lastWorkDate(e.getLastWorkDate())
                 .build();
     }
     // CREATE
+    @Transactional
     public EmployeeResponseDTO createEmployee(EmployeeCreateDTO dto) {
         // Không cho trùng số điện thoại
         if (employeeRepository.existsByPhone(dto.getPhone())) {
@@ -61,12 +78,13 @@ public class EmployeeService {
                 .birthDate(dto.getBirthDate())
                 .phone(dto.getPhone())
                 .position(dto.getPosition())
-                .baseSalary(dto.getBaseSalary())
                 .hireDate(dto.getHireDate())
                 .status(status)
                 .build();
 
         Employee saved = employeeRepository.save(employee);
+        baseSalaryService.save(saved.getId(),
+                new BaseSalaryDTO(YearMonth.from(dto.getHireDate()).toString(), dto.getBaseSalary()));
         return mapToResponse(saved);
     }
 
@@ -95,10 +113,6 @@ public class EmployeeService {
         }
         if (dto.getPosition() != null && !dto.getPosition().equals(emp.getPosition())) {
             emp.setPosition(dto.getPosition());
-            changed = true;
-        }
-        if (dto.getBaseSalary() != null && !dto.getBaseSalary().equals(emp.getBaseSalary())) {
-            emp.setBaseSalary(dto.getBaseSalary());
             changed = true;
         }
         if (dto.getStatus() != null && dto.getStatus() != emp.getStatus()) {
@@ -176,10 +190,7 @@ public class EmployeeService {
 
     // GET ALL
     public List<EmployeeResponseDTO> getAllEmployees() {
-        return employeeRepository.findAllByOrderByIdAsc()
-                .stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
+        return mapToResponse(employeeRepository.findAllByOrderByIdAsc());
     }
 
     // GET BY ID
@@ -187,7 +198,7 @@ public class EmployeeService {
         return mapToResponse(find(id));
     }
 
-    public List<Employee> searchByName(String name) {
-        return employeeRepository.findByNameContainingIgnoreCase(name);
+    public List<EmployeeResponseDTO> searchByName(String name) {
+        return mapToResponse(employeeRepository.findByNameContainingIgnoreCase(name));
     }
 }

@@ -1,12 +1,16 @@
 package com.example.Employee_management_system.controller;
 
+import com.example.Employee_management_system.dto.BaseSalaryDTO;
 import com.example.Employee_management_system.dto.EmployeeCreateDTO;
 import com.example.Employee_management_system.dto.EmployeeResponseDTO;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
 import com.example.Employee_management_system.dto.ResignDTO;
+import com.example.Employee_management_system.entity.BaseSalary;
+import com.example.Employee_management_system.service.BaseSalaryService;
 import com.example.Employee_management_system.service.EmployeeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,6 +22,7 @@ import java.util.List;
 public class EmployeeController {
 
     private final EmployeeService employeeService;
+    private final BaseSalaryService baseSalaryService;
 
     @PostMapping
     public EmployeeResponseDTO createEmployee(@Valid @RequestBody EmployeeCreateDTO dto) {
@@ -55,6 +60,22 @@ public class EmployeeController {
     @PostMapping("/{id}/reinstate")
     public EmployeeResponseDTO reinstate(@PathVariable Long id) {
         return employeeService.reinstate(id);
+    }
+
+    @GetMapping("/{id}/base-salaries")
+    public List<BaseSalary> getBaseSalaries(@PathVariable Long id) {
+        return baseSalaryService.getHistory(id);
+    }
+
+    @PutMapping("/{id}/base-salaries")
+    public BaseSalary saveBaseSalary(@PathVariable Long id, @Valid @RequestBody BaseSalaryDTO dto) {
+        return baseSalaryService.save(id, dto);
+    }
+
+    @DeleteMapping("/{id}/base-salaries/{effectiveMonth}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteBaseSalary(@PathVariable Long id, @PathVariable String effectiveMonth) {
+        baseSalaryService.delete(id, effectiveMonth);
     }
 
     @DeleteMapping("/{id}")

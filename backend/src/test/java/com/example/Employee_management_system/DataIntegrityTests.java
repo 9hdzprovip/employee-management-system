@@ -1,5 +1,6 @@
 package com.example.Employee_management_system;
 
+import com.example.Employee_management_system.dto.BaseSalaryDTO;
 import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
@@ -10,6 +11,7 @@ import com.example.Employee_management_system.repository.AttendanceMonthlyReposi
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import com.example.Employee_management_system.service.AttendanceService;
+import com.example.Employee_management_system.service.BaseSalaryService;
 import com.example.Employee_management_system.service.EmployeeService;
 import com.example.Employee_management_system.service.SalaryService;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +47,7 @@ class DataIntegrityTests {
     @Autowired private EmployeeService employeeService;
     @Autowired private AttendanceService attendanceService;
     @Autowired private SalaryService salaryService;
+    @Autowired private BaseSalaryService baseSalaryService;
     @Autowired private EmployeeRepository employeeRepo;
     @Autowired private AttendanceMonthlyRepository attendanceRepo;
     @Autowired private SalaryMonthlyRepository salaryRepo;
@@ -62,10 +65,12 @@ class DataIntegrityTests {
     }
 
     private Long saveEmployee(String name, String phone) {
-        return employeeRepo.save(Employee.builder()
+        Long id = employeeRepo.save(Employee.builder()
                 .name(name).gender("Nam").phone(phone).position("Nhân viên")
                 .birthDate(LocalDate.of(2000, 1, 1)).hireDate(LocalDate.of(2024, 1, 1))
-                .baseSalary(26_000_000.0).build()).getId();
+                .build()).getId();
+        baseSalaryService.save(id, new BaseSalaryDTO("2024-01", 26_000_000.0));
+        return id;
     }
 
     @Test
@@ -128,6 +133,33 @@ class DataIntegrityTests {
         SalaryMonthly salary = salaryRepo.findByMonth(MONTH).get(0);
         assertEquals(125_000.0, salary.getOvertimeSalary());
         assertEquals(1_000_000 + 125_000 + 500_000, salary.getFinalSalary());
+    }
+
+    @Test
+    void aRaiseDoesNotChangeEarlierMonths() {
+        for (String month : List.of("2026-11", "2026-12")) {
+            attendanceService.processAttendance(
+                    List.of(new DailyRecord(an, LocalDate.parse(month + "-02"), "WORK", 0.0)), month);
+        }
+        baseSalaryService.save(an, new BaseSalaryDTO("2026-12", 52_000_000.0));
+        salaryService.calculateSalaryMonthly("2026-11");
+        salaryService.calculateSalaryMonthly("2026-12");
+
+        assertEquals(1_500_000, salaryRepo.findByMonth("2026-11").get(0).getFinalSalary());
+        assertEquals(2_500_000, salaryRepo.findByMonth("2026-12").get(0).getFinalSalary());
+        assertEquals(26_000_000.0, baseSalaryService.amountFor(an, "2020-01"));
+    }
+
+    @Test
+    void savingTheSameMonthReplacesTheLevelAndTheLastOneStays() {
+        baseSalaryService.save(an, new BaseSalaryDTO("2024-01", 30_000_000.0));
+        assertEquals(1, baseSalaryService.getHistory(an).size());
+        assertEquals(30_000_000.0, baseSalaryService.amountFor(an, MONTH));
+        assertThrows(BadRequestException.class, () -> baseSalaryService.delete(an, "2024-01"));
+
+        baseSalaryService.save(an, new BaseSalaryDTO("2025-01", 40_000_000.0));
+        baseSalaryService.delete(an, "2025-01");
+        assertEquals(30_000_000.0, baseSalaryService.amountFor(an, MONTH));
     }
 
     @Test

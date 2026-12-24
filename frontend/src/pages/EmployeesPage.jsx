@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, UserCheck, UserX } from "lucide-react";
+import { Pencil, Plus, Trash2, UserCheck, UserX } from "lucide-react";
 import { useState } from "react";
 import { createEmployee, deleteEmployee, getEmployees, reinstateEmployee, resignEmployee, updateEmployee } from "../api/employees.js";
+import { BaseSalaryDialog } from "../components/BaseSalaryDialog.jsx";
 import { Dialog, Field, Panel } from "../components/Form.jsx";
 import { Empty, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
@@ -16,8 +17,8 @@ function EmployeePanel({ employee, onClose, onSaved, onAction }) {
     const positions = [...new Set([...POSITIONS, ...(employee ? [employee.position] : [])])];
 
     async function save(data) {
-        const dto = { ...data, name: data.name.trim(), baseSalary: Number(data.baseSalary) };
-        if (!employee) await createEmployee(dto);
+        const dto = { ...data, name: data.name.trim() };
+        if (!employee) await createEmployee({ ...dto, baseSalary: Number(data.baseSalary) });
         else if (Object.keys(dto).some((key) => dto[key] !== employee[key])) await updateEmployee(employee.id, dto);
         onSaved(employee ? "Đã lưu thay đổi" : `Đã thêm ${dto.name}`);
     }
@@ -66,7 +67,16 @@ function EmployeePanel({ employee, onClose, onSaved, onAction }) {
             )}
             <div className="field-row">
                 <Field label="Ngày vào làm"><input name="hireDate" type="date" required defaultValue={employee?.hireDate} /></Field>
-                <Field label="Lương cơ bản (₫)"><input name="baseSalary" type="number" min="1" step="any" required defaultValue={employee?.baseSalary} /></Field>
+                {employee ? (
+                    <div className="field">
+                        <span>Lương cơ bản</span>
+                        <button type="button" className="button" aria-label={`Lương cơ bản ${formatNumber(employee.baseSalary, 0)} đồng, xem và đổi`} onClick={() => onAction("salary", employee)}>
+                            {formatNumber(employee.baseSalary, 0)} ₫<Pencil aria-hidden />
+                        </button>
+                    </div>
+                ) : (
+                    <Field label="Lương cơ bản (₫)"><input name="baseSalary" type="number" min="1" step="any" required /></Field>
+                )}
             </div>
         </Panel>
     );
@@ -74,6 +84,7 @@ function EmployeePanel({ employee, onClose, onSaved, onAction }) {
 
 function ActionDialog({ type, employee, onClose, onDone }) {
     const { id, name } = employee;
+    if (type === "salary") return <BaseSalaryDialog employee={employee} onClose={onClose} />;
     if (type === "resign") {
         return (
             <Dialog
@@ -128,7 +139,7 @@ export function EmployeesPage() {
     const toast = useToast();
     // null: đóng; "new": thêm mới; số: mã nhân viên đang sửa
     const [open, setOpen] = useState(null);
-    // { type: "resign" | "reinstate" | "delete", employee }
+    // { type: "salary" | "resign" | "reinstate" | "delete", employee }
     const [dialog, setDialog] = useState(null);
     const [text, setText] = useState("");
     const [position, setPosition] = useState("");

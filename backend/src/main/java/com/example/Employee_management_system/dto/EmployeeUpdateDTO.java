@@ -5,6 +5,7 @@ import lombok.*;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
+/** Lương cơ bản đổi qua /employees/{id}/base-salaries, vì cần biết áp dụng từ tháng nào. */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -18,8 +19,6 @@ public class EmployeeUpdateDTO {
     @Pattern(regexp = "^[0-9]{9,12}$", message = "Số điện thoại phải từ 9–12 chữ số")
     private String phone;
     private String position;
-    @Positive(message = "Lương phải lớn hơn 0")
-    private Double baseSalary;
     private LocalDate hireDate;
     private EmployeeStatus status;
 }
