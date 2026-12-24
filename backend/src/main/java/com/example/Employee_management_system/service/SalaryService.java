@@ -4,6 +4,7 @@ import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.PayrollMonth;
 import com.example.Employee_management_system.entity.SalaryMonthly;
 import com.example.Employee_management_system.exception.BadRequestException;
+import com.example.Employee_management_system.repository.AttendanceDayRepository;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -21,6 +23,7 @@ import java.util.stream.Collectors;
 public class SalaryService {
 
     private final AttendanceMonthlyRepository attendanceRepo;
+    private final AttendanceDayRepository dayRepo;
     private final SalaryMonthlyRepository salaryRepo;
     private final BaseSalaryService baseSalaryService;
     private final PayrollMonthService payrollMonths;
@@ -45,6 +48,11 @@ public class SalaryService {
     @Transactional
     public PayrollMonth close(String month, double expectedTotal, String username) {
         PayrollMonth row = payrollMonths.lockOpenMonth(month);
+        YearMonth range = YearMonth.parse(month);
+        long unchecked = dayRepo.countByWorkDateBetweenAndIssueNotNull(range.atDay(1), range.atEndOfMonth());
+        if (unchecked > 0) {
+            throw new BadRequestException("Còn " + unchecked + " ngày công cần kiểm tra ở trang Chấm công trước khi chốt lương");
+        }
         List<SalaryMonthly> saved = salaryRepo.findByMonth(month);
         if (saved.isEmpty()) {
             throw new BadRequestException("Chưa tính lương tháng " + month);
