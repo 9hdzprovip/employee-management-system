@@ -130,7 +130,7 @@ class SecurityTests {
     void employeesSeeOnlyTheirOwnData() throws Exception {
         MockHttpSession session = login("an");
         for (String url : new String[]{"/employees", "/employees/" + binh, "/employees/" + an + "/base-salaries", "/salary?month=2026-11",
-                "/attendance?month=2026-11", "/stats/salary/total?month=2026-11", "/accounts"}) {
+                "/attendance?month=2026-11", "/stats/salary/total?month=2026-11", "/departments", "/accounts"}) {
             mockMvc.perform(get(url).session(session)).andExpect(status().isForbidden());
         }
         mockMvc.perform(get("/me/profile").session(session)).andExpect(jsonPath("$.name").value("An"));

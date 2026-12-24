@@ -17,6 +17,7 @@ public class EmployeeResponseDTO {
     private LocalDate birthDate;
     private String phone;
     private String position;
+    private Long departmentId;
     /** Mức áp dụng cho tháng hiện tại */
     private Double baseSalary;
     private LocalDate hireDate;

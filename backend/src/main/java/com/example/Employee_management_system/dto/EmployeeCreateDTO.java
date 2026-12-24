@@ -29,6 +29,8 @@ public class EmployeeCreateDTO {
     @NotBlank(message = "Chức vụ không được để trống")
     private String position;
 
+    private Long departmentId;
+
     @NotNull(message = "Lương cơ bản không được để trống")
     @Positive(message = "Lương phải lớn hơn 0")
     private Double baseSalary;
