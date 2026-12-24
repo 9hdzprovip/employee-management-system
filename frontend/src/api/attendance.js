@@ -1,4 +1,5 @@
 // src/api/attendance.js
+import { readError } from "./http.js";
 
 // Upload Excel file for attendance
 export async function uploadAttendanceExcel(file, month) {
@@ -12,8 +13,7 @@ export async function uploadAttendanceExcel(file, month) {
     });
 
     if (!res.ok) {
-        const error = await res.text().catch(() => "Không thể upload file chấm công");
-        throw new Error(error);
+        throw new Error(await readError(res, "Không thể upload file chấm công"));
     }
     return res.text();
 }
@@ -23,8 +23,7 @@ export async function getAttendanceByMonth(month) {
     const res = await fetch(`/attendance?month=${encodeURIComponent(month)}`);
     
     if (!res.ok) {
-        const error = await res.text().catch(() => "Không thể tải dữ liệu chấm công");
-        throw new Error(error);
+        throw new Error(await readError(res, "Không thể tải dữ liệu chấm công"));
     }
     return res.json();
 }

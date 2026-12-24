@@ -1,4 +1,5 @@
 // src/api/salary.js
+import { readError } from "./http.js";
 
 // Calculate salary for a month
 export async function calculateSalary(month) {
@@ -7,8 +8,7 @@ export async function calculateSalary(month) {
     });
 
     if (!res.ok) {
-        const error = await res.text().catch(() => "Không thể tính lương");
-        throw new Error(error);
+        throw new Error(await readError(res, "Không thể tính lương"));
     }
     return res.text();
 }
@@ -18,8 +18,7 @@ export async function getSalaryByMonth(month) {
     const res = await fetch(`/salary?month=${encodeURIComponent(month)}`);
     
     if (!res.ok) {
-        const error = await res.text().catch(() => "Không thể tải dữ liệu lương");
-        throw new Error(error);
+        throw new Error(await readError(res, "Không thể tải dữ liệu lương"));
     }
     return res.json();
 }

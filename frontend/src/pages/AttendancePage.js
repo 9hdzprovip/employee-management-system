@@ -1,6 +1,7 @@
 // src/pages/AttendancePage.js
 import { uploadAttendanceExcel, getAttendanceByMonth } from "../api/attendance.js";
 import { getEmployees } from "../api/employees.js";
+import { escapeHtml } from "../utils/html.js";
 
 export function AttendancePage() {
 
@@ -139,7 +140,7 @@ export function AttendancePage() {
             tr.innerHTML = `
                 <td>${i + 1}</td>
                 <td>${r.employeeId}</td>
-                <td>${getEmployeeName(r.employeeId)}</td>
+                <td>${escapeHtml(getEmployeeName(r.employeeId))}</td>
                 <td>${r.month}</td>
                 <td>${r.workDays ?? 0}</td>
                 <td>${r.leaveDays ?? 0}</td>
@@ -179,7 +180,7 @@ export function AttendancePage() {
             }
 
         } catch (e) {
-            uploadMessage.innerHTML = `<div class="error-message">${e.message}</div>`;
+            uploadMessage.innerHTML = `<div class="error-message">${escapeHtml(e.message)}</div>`;
         } finally {
             btnUpload.disabled = false;
             btnUpload.textContent = "Upload file";

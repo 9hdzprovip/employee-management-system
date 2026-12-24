@@ -1,6 +1,7 @@
 // src/pages/SalaryPage.js
 import { calculateSalary, getSalaryByMonth } from "../api/salary.js";
 import { getEmployees } from "../api/employees.js";
+import { escapeHtml } from "../utils/html.js";
 
 export function SalaryPage() {
     const root = document.createElement("div");
@@ -129,7 +130,7 @@ export function SalaryPage() {
             tr.innerHTML = `
                 <td>${index + 1}</td>
                 <td>${record.employeeId}</td>
-                <td>${getEmployeeName(record.employeeId)}</td>
+                <td>${escapeHtml(getEmployeeName(record.employeeId))}</td>
                 <td>${record.month}</td>
                 <td>${formatMoney(record.baseSalary)}</td>
                 <td>${formatMoney(record.overtimeSalary)}</td>
@@ -165,7 +166,7 @@ export function SalaryPage() {
             }
 
         } catch (e) {
-            calculateMessage.innerHTML = `<div class="error-message">${e.message}</div>`;
+            calculateMessage.innerHTML = `<div class="error-message">${escapeHtml(e.message)}</div>`;
         } finally {
             btnCalculate.disabled = false;
             btnCalculate.textContent = "Tính lương";

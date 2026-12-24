@@ -6,6 +6,7 @@ import {
     updateEmployee,
     deleteEmployee,
 } from "../api/employees.js";
+import { escapeHtml } from "../utils/html.js";
 
 export function EmployeesPage() {
     const root = document.createElement("div");
@@ -91,7 +92,6 @@ export function EmployeesPage() {
           <label for="baseSalary">Lương cơ bản *</label>
           <input class="input" id="baseSalary" type="number" min="1" step="1000" placeholder="VD: 10000000" />
         </div>
-      </div>
         <div class="form-group">
           <label for="birthDate">Ngày sinh *</label>
           <input class="input" id="birthDate" type="date" />
@@ -100,6 +100,7 @@ export function EmployeesPage() {
           <label for="hireDate">Ngày vào làm *</label>
           <input class="input" id="hireDate" type="date" />
         </div>
+      </div>
       <div class="form-actions">
         <button class="btn btn-success" id="btnAdd">Tạo mới</button>
       </div>
@@ -151,7 +152,6 @@ export function EmployeesPage() {
           <label for="u_baseSalary">Lương cơ bản *</label>
           <input class="input" id="u_baseSalary" type="number" min="1" step="1000" />
         </div>
-      </div>
         <div class="form-group">
           <label for="u_birthDate">Ngày sinh *</label>
           <input class="input" id="u_birthDate" type="date" />
@@ -160,6 +160,7 @@ export function EmployeesPage() {
           <label for="u_hireDate">Ngày vào làm *</label>
           <input class="input" id="u_hireDate" type="date" />
         </div>
+      </div>
       <div class="form-actions">
         <button class="btn btn-warning" id="btnUpdate">Lưu thay đổi</button>
       </div>
@@ -218,10 +219,10 @@ export function EmployeesPage() {
             tr.innerHTML = `
         <td>${index + 1}</td>
         <td>${emp.employeeCode || ""}</td>
-        <td>${emp.name || ""}</td>
-        <td>${emp.gender || ""}</td>
-        <td>${emp.position || ""}</td>
-        <td>${emp.phone || ""}</td>
+        <td>${escapeHtml(emp.name)}</td>
+        <td>${escapeHtml(emp.gender)}</td>
+        <td>${escapeHtml(emp.position)}</td>
+        <td>${escapeHtml(emp.phone)}</td>
         <td>${formatMoney(emp.baseSalary)}</td>
         <td>
           <button class="btn btn-small btn-warning" data-edit="${emp.employeeCode}">Sửa</button>
@@ -244,9 +245,9 @@ export function EmployeesPage() {
                     position: emp.position || "",
                     phone: emp.phone || "",
                     baseSalary: emp.baseSalary || "",
-                };
                     birthDate: emp.birthDate || "",
                     hireDate: emp.hireDate || "",
+                };
 
                 root.querySelector("#u_employeeCode").value = emp.employeeCode;
                 root.querySelector("#u_name").value = originalEditData.name;
@@ -254,9 +255,9 @@ export function EmployeesPage() {
                 root.querySelector("#u_position").value = originalEditData.position;
                 root.querySelector("#u_phone").value = originalEditData.phone;
                 root.querySelector("#u_baseSalary").value = originalEditData.baseSalary;
-            });
                 root.querySelector("#u_birthDate").value = originalEditData.birthDate;
                 root.querySelector("#u_hireDate").value = originalEditData.hireDate;
+            });
         });
 
         // Attach delete event listeners
@@ -316,9 +317,9 @@ export function EmployeesPage() {
         const position = root.querySelector("#position").value;
         const phone = root.querySelector("#phone").value.trim();
         const baseSalary = Number(root.querySelector("#baseSalary").value);
-
         const birthDate = root.querySelector("#birthDate").value;
         const hireDate = root.querySelector("#hireDate").value;
+
         // Validation
         if (!name) {
             alert("Vui lòng nhập tên nhân viên.");
@@ -341,7 +342,6 @@ export function EmployeesPage() {
             alert("Lương cơ bản phải lớn hơn 0.");
             return;
         }
-
         if (!birthDate) {
             alert("Vui lòng nhập ngày sinh.");
             return;
@@ -350,6 +350,7 @@ export function EmployeesPage() {
             alert("Vui lòng nhập ngày vào làm.");
             return;
         }
+
         const dto = { 
             name, 
             gender, 
@@ -372,9 +373,9 @@ export function EmployeesPage() {
             root.querySelector("#position").value = "";
             root.querySelector("#phone").value = "";
             root.querySelector("#baseSalary").value = "";
-            alert("Tạo nhân viên thành công!");
             root.querySelector("#birthDate").value = "";
             root.querySelector("#hireDate").value = "";
+            alert("Tạo nhân viên thành công!");
         } catch (e) {
             alert("Lỗi: " + e.message);
         } finally {
@@ -396,9 +397,9 @@ export function EmployeesPage() {
         const position = root.querySelector("#u_position").value;
         const phone = root.querySelector("#u_phone").value.trim();
         const baseSalary = Number(root.querySelector("#u_baseSalary").value);
-
         const birthDate = root.querySelector("#u_birthDate").value;
         const hireDate = root.querySelector("#u_hireDate").value;
+
         // Validation
         if (!name) {
             alert("Vui lòng nhập tên nhân viên.");
@@ -421,7 +422,6 @@ export function EmployeesPage() {
             alert("Lương cơ bản phải lớn hơn 0.");
             return;
         }
-
         if (!birthDate) {
             alert("Vui lòng nhập ngày sinh.");
             return;
@@ -430,6 +430,7 @@ export function EmployeesPage() {
             alert("Vui lòng nhập ngày vào làm.");
             return;
         }
+
         // Check if anything changed
         const newData = { name, gender, position, phone, baseSalary, birthDate, hireDate };
         const hasChanges =

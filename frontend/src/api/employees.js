@@ -1,11 +1,11 @@
 // src/api/employees.js
+import { readError } from "./http.js";
 
 // Lấy toàn bộ nhân viên
 export async function getEmployees() {
     const res = await fetch("/employees");
     if (!res.ok) {
-        const error = await res.text().catch(() => "Không thể tải danh sách nhân viên");
-        throw new Error(error);
+        throw new Error(await readError(res, "Không thể tải danh sách nhân viên"));
     }
     const data = await res.json();
     // Map backend id to employeeCode internally
@@ -20,8 +20,7 @@ export async function searchEmployees(name) {
     const query = encodeURIComponent(name ?? "");
     const res = await fetch(`/employees/search?name=${query}`);
     if (!res.ok) {
-        const error = await res.text().catch(() => "Không thể tìm kiếm nhân viên");
-        throw new Error(error);
+        throw new Error(await readError(res, "Không thể tìm kiếm nhân viên"));
     }
     const data = await res.json();
     return data.map(emp => ({
@@ -39,8 +38,7 @@ export async function createEmployee(dto) {
     });
 
     if (!res.ok) {
-        const error = await res.text().catch(() => "Không thể tạo nhân viên");
-        throw new Error(error);
+        throw new Error(await readError(res, "Không thể tạo nhân viên"));
     }
     const data = await res.json();
     // Map backend id to employeeCode internally
@@ -59,8 +57,7 @@ export async function updateEmployee(employeeCode, dto) {
     });
 
     if (!res.ok) {
-        const error = await res.text().catch(() => "Không thể cập nhật nhân viên");
-        throw new Error(error);
+        throw new Error(await readError(res, "Không thể cập nhật nhân viên"));
     }
     const data = await res.json();
     // Map backend id to employeeCode internally
@@ -77,7 +74,6 @@ export async function deleteEmployee(employeeCode) {
     });
 
     if (!res.ok) {
-        const error = await res.text().catch(() => "Không thể xóa nhân viên");
-        throw new Error(error);
+        throw new Error(await readError(res, "Không thể xóa nhân viên"));
     }
 }
