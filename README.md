@@ -127,7 +127,7 @@ Test dùng database H2 trong bộ nhớ nên không cần PostgreSQL.
 ## Quy trình sử dụng
 
 1. Thêm nhân viên ở trang **Nhân viên**.
-2. Vào trang **Chấm công**, chọn tháng trên tờ lịch và bấm **Nhập từ Excel**.
+2. Vào trang **Chấm công**, chọn tháng cạnh tiêu đề và bấm **Nhập từ Excel**.
 3. Vào trang **Bảng lương** và bấm **Tính lương**.
 4. Kiểm tra xong thì bấm **Chốt lương**. Từ đó không tính lại hay tải lại chấm công được nữa, trừ khi quản trị viên mở lại.
 5. Xem kết quả ở trang **Tổng quan**.
