@@ -1,0 +1,60 @@
+import { useQuery } from "@tanstack/react-query";
+import { getMyAttendance, getMyProfile, getMySalary } from "../api/me.js";
+import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
+import { Table } from "../components/Table.jsx";
+import { employeeCode, formatDate, formatMoney, formatNumber } from "../lib/format.js";
+
+const money = (value) => (value == null ? "—" : formatNumber(value, 0));
+
+/** Gộp chấm công và lương thành một dòng cho mỗi tháng */
+function byMonth(attendance, salary) {
+    const months = new Map();
+    for (const row of [...attendance, ...salary]) months.set(row.month, { ...months.get(row.month), ...row });
+    return [...months.values()].sort((a, b) => b.month.localeCompare(a.month));
+}
+
+const columns = [
+    { label: "Tháng", cell: (r) => <strong>{Number(r.month.slice(5))}/{r.month.slice(0, 4)}</strong> },
+    { label: "Đi làm", num: true, cell: (r) => r.workDays ?? "—" },
+    { label: "Có phép", num: true, minor: true, cell: (r) => r.leaveDays ?? "—" },
+    { label: "Không phép", num: true, minor: true, cell: (r) => <span className={r.absentDays ? "bad" : undefined}>{r.absentDays ?? "—"}</span> },
+    { label: "Tăng ca (giờ)", num: true, minor: true, cell: (r) => (r.overtimeHours == null ? "—" : formatNumber(r.overtimeHours)) },
+    { label: "Tiền tăng ca", num: true, minor: true, cell: (r) => money(r.overtimeSalary) },
+    { label: "Phạt", num: true, cell: (r) => (r.absentPenalty ? <span className="bad">−{money(r.absentPenalty)}</span> : money(r.absentPenalty)) },
+    { label: "Thực nhận (₫)", num: true, cell: (r) => <strong>{r.finalSalary == null ? "Chưa tính" : money(r.finalSalary)}</strong> },
+];
+
+export function MyPage() {
+    const profileQuery = useQuery({ queryKey: ["me", "profile"], queryFn: getMyProfile });
+    const attendanceQuery = useQuery({ queryKey: ["me", "attendance"], queryFn: getMyAttendance });
+    const salaryQuery = useQuery({ queryKey: ["me", "salary"], queryFn: getMySalary });
+    const me = profileQuery.data;
+
+    return (
+        <Page
+            title={me?.name ?? "Lương của tôi"}
+            summary={me && (
+                <Figures items={[
+                    ["Mã nhân viên", employeeCode(me.id)],
+                    ["Chức vụ", me.position],
+                    ["Vào làm", formatDate(me.hireDate)],
+                    ["Ngày sinh", formatDate(me.birthDate)],
+                    ["Điện thoại", me.phone ?? "—"],
+                    ["Lương cơ bản", formatMoney(me.baseSalary)],
+                ]} />
+            )}
+        >
+            <Loaded queries={[profileQuery, attendanceQuery, salaryQuery]}>
+                {(_, attendance, salary) => {
+                    const rows = byMonth(attendance, salary);
+                    return rows.length ? (
+                        <>
+                            <Table caption="Ngày công và lương theo tháng" columns={columns} rows={rows} rowKey={(r) => r.month} />
+                            <p className="table-note">Thông tin chưa đúng? Báo cho bộ phận nhân sự để sửa.</p>
+                        </>
+                    ) : <Empty title="Chưa có ngày công nào">Ngày công và lương hiện ở đây sau khi bộ phận nhân sự nhập và tính xong.</Empty>;
+                }}
+            </Loaded>
+        </Page>
+    );
+}

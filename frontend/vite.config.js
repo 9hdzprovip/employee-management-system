@@ -1,12 +1,11 @@
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+const backend = "http://localhost:8080";
+// Giữ danh sách này khớp với nginx.conf
+const apiPaths = ["/auth", "/me", "/accounts", "/employees", "/attendance", "/salary", "/stats"];
+
 export default defineConfig({
-    server: {
-        proxy: {
-            "/employees": "http://localhost:8080",
-            "/attendance": "http://localhost:8080",
-            "/salary": "http://localhost:8080",
-            "/stats": "http://localhost:8080",
-        },
-    },
+    plugins: [react()],
+    server: { proxy: Object.fromEntries(apiPaths.map((path) => [path, backend])) },
 });

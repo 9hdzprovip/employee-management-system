@@ -17,7 +17,7 @@ CREATE TABLE attendance_monthly (
     work_days INT DEFAULT 0,             -- Số ngày đi làm
     leave_days INT DEFAULT 0,            -- Số ngày nghỉ có phép
     absent_days INT DEFAULT 0,           -- Số ngày nghỉ không phép
-    overtime_hours NUMERIC(6,2) DEFAULT 0,      -- Tổng giờ tăng ca
+    overtime_hours INT DEFAULT 0,        -- Tổng giờ tăng ca
 
     FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
 );

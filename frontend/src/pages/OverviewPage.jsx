@@ -1,0 +1,150 @@
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { CircleCheck, CircleDashed, TriangleAlert } from "lucide-react";
+import { Link } from "react-router";
+import { getAttendanceByMonth } from "../api/attendance.js";
+import { getEmployees } from "../api/employees.js";
+import { getSalaryByMonth } from "../api/salary.js";
+import { getTotalSalary } from "../api/stats.js";
+import { Loaded, Page } from "../components/Page.jsx";
+import { formatMoney, formatMoneyShort, formatNumber, monthName, sum, toMonth } from "../lib/format.js";
+import { useMonth } from "../lib/session.jsx";
+
+const STATE_ICONS = { done: CircleCheck, todo: CircleDashed, warning: TriangleAlert };
+
+function Step({ state, title, children, to, action }) {
+    const Icon = STATE_ICONS[state];
+    return (
+        <li className={`step step-${state}`}>
+            <Icon aria-hidden />
+            <div><strong>{title}</strong><p>{children}</p></div>
+            {to && <Link to={to}>{action}</Link>}
+        </li>
+    );
+}
+
+const listNames = (people) => people.slice(0, 3).map((e) => e.name).join(", ") + (people.length > 3 ? ` và ${people.length - 3} người khác` : "");
+
+/** Hai việc phải xong mỗi tháng: nhập chấm công, rồi tính lương */
+function MonthlySteps({ month, employees, attendance, salary }) {
+    const recorded = new Set(attendance.map((r) => r.employeeId));
+    const paid = new Set(salary.map((r) => r.employeeId));
+    const missing = employees.filter((e) => e.hireDate.slice(0, 7) <= month && !recorded.has(e.id));
+    const outdated = salary.length > 0 && (recorded.size !== paid.size || [...recorded].some((id) => !paid.has(id)));
+
+    return (
+        <ol className="steps">
+            {!attendance.length ? (
+                <Step state="todo" title="Chưa nhập chấm công" to="/cham-cong" action="Nhập chấm công">Tải file Excel của {monthName(month)} lên để bắt đầu.</Step>
+            ) : missing.length ? (
+                <Step state="warning" title={`Thiếu chấm công của ${missing.length} người`} to="/cham-cong" action="Xem chấm công">{listNames(missing)}.</Step>
+            ) : (
+                <Step state="done" title="Đã nhập chấm công" to="/cham-cong" action="Xem chấm công">Đủ {attendance.length} người.</Step>
+            )}
+            {!salary.length ? (
+                <Step state="todo" title="Chưa tính lương" to={attendance.length > 0 && "/luong"} action="Tính lương">{attendance.length ? "Chấm công đã có, có thể tính lương." : "Cần có chấm công trước."}</Step>
+            ) : outdated ? (
+                <Step state="warning" title="Bảng lương đã cũ" to="/luong" action="Tính lại lương">Danh sách chấm công đã thay đổi sau lần tính lương gần nhất.</Step>
+            ) : (
+                <Step state="done" title="Đã tính lương" to="/luong" action="Xem bảng lương">{formatMoney(sum(salary, "finalSalary"))} cho {salary.length} người.</Step>
+            )}
+        </ol>
+    );
+}
+
+/** Quỹ lương cả năm; bấm vào một tháng để chuyển sang tháng đó */
+function YearStrip({ month }) {
+    const [, setMonth] = useMonth();
+    const year = month.slice(0, 4);
+    const months = Array.from({ length: 12 }, (_, i) => toMonth(year, i + 1));
+    const totals = useQueries({ queries: months.map((m) => ({ queryKey: ["salary-total", m], queryFn: () => getTotalSalary(m), placeholderData: undefined })) });
+    const max = Math.max(1, ...totals.map((t) => t.data ?? 0));
+
+    return (
+        <section className="year">
+            <h2>Quỹ lương năm {year}</h2>
+            <div className="year-strip">
+                {months.map((m, i) => {
+                    const total = totals[i].data ?? 0;
+                    return (
+                        <button
+                            key={m}
+                            type="button"
+                            title={total ? formatMoney(total) : "Chưa tính lương"}
+                            aria-label={`Tháng ${i + 1}: ${total ? formatMoney(total) : "chưa tính lương"}`}
+                            aria-pressed={m === month}
+                            onClick={() => setMonth(m)}
+                        >
+                            <span className="year-plot" style={{ "--share": total / max }}>
+                                {total > 0 && <span className="year-value">{formatMoneyShort(total)}</span>}
+                                <span className="year-bar" />
+                            </span>
+                            <span className="year-month">{i + 1}</span>
+                        </button>
+                    );
+                })}
+            </div>
+        </section>
+    );
+}
+
+const MAX_RANKED = 5;
+
+/** Danh sách xếp hạng có thanh độ dài. rows: [{ key, label, value, text }], đã sắp giảm dần */
+function Ranking({ title, rows, empty, tone, hiddenLabel = "người" }) {
+    const hidden = rows.length - MAX_RANKED;
+    const max = Math.max(1, ...rows.map((r) => r.value));
+    return (
+        <section>
+            <h2>{title}</h2>
+            {rows.length ? (
+                <ol className={tone ? `ranking ranking-${tone}` : "ranking"}>
+                    {rows.slice(0, MAX_RANKED).map((r) => (
+                        <li key={r.key}>
+                            <span>{r.label}</span>
+                            <span className="ranking-track"><span style={{ width: `${(r.value / max) * 100}%` }} /></span>
+                            <span className="num">{r.text}</span>
+                        </li>
+                    ))}
+                </ol>
+            ) : <p className="muted">{empty}</p>}
+            {hidden > 0 && <p className="muted">và {hidden} {hiddenLabel} khác</p>}
+        </section>
+    );
+}
+
+export function OverviewPage() {
+    const [month] = useMonth();
+    const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees });
+    const attendanceQuery = useQuery({ queryKey: ["attendance", month], queryFn: () => getAttendanceByMonth(month) });
+    const salaryQuery = useQuery({ queryKey: ["salary", month], queryFn: () => getSalaryByMonth(month) });
+
+    return (
+        <Page title="Tổng quan" monthly>
+            <Loaded queries={[employeesQuery, attendanceQuery, salaryQuery]}>
+                {(employees, attendance, salary) => {
+                    const names = new Map(employees.map((e) => [e.id, e.name]));
+                    const top = (key, unit) => attendance
+                        .filter((r) => r[key] > 0)
+                        .sort((a, b) => b[key] - a[key])
+                        .map((r) => ({ key: r.id, label: names.get(r.employeeId) ?? "Không rõ", value: r[key], text: `${formatNumber(r[key])} ${unit}` }));
+                    const positions = [...Map.groupBy(employees, (e) => e.position)]
+                        .map(([label, list]) => ({ key: label, label, value: list.length, text: `${list.length} người` }))
+                        .sort((a, b) => b.value - a.value);
+                    const noAttendance = `Chưa có chấm công ${monthName(month)}.`;
+
+                    return (
+                        <div className="overview">
+                            <MonthlySteps month={month} employees={employees} attendance={attendance} salary={salary} />
+                            <YearStrip month={month} />
+                            <div className="overview-lists">
+                                <Ranking title="Nghỉ không phép" tone="bad" rows={top("absentDays", "ngày")} empty={attendance.length ? "Không ai nghỉ không phép." : noAttendance} />
+                                <Ranking title="Tăng ca nhiều nhất" rows={top("overtimeHours", "giờ")} empty={attendance.length ? "Không ai tăng ca." : noAttendance} />
+                                <Ranking title={`${employees.length} nhân viên theo chức vụ`} rows={positions} hiddenLabel="chức vụ" empty="Chưa có nhân viên." />
+                            </div>
+                        </div>
+                    );
+                }}
+            </Loaded>
+        </Page>
+    );
+}

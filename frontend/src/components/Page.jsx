@@ -1,0 +1,70 @@
+import { CircleAlert } from "lucide-react";
+import { useEffect } from "react";
+import { MonthLeaf } from "./MonthLeaf.jsx";
+
+/** Khung trang. monthly: trang có dữ liệu theo tháng, hiện tờ lịch để chọn tháng. */
+export function Page({ title, monthly = false, summary, actions, panel, children }) {
+    useEffect(() => {
+        document.title = `${title} – Quản lý nhân viên`;
+    }, [title]);
+
+    return (
+        <div className={panel ? "page has-panel" : "page"}>
+            <div className="page-main">
+                <header className="page-head">
+                    {monthly && <MonthLeaf />}
+                    <div className="page-title">
+                        <h1>{title}</h1>
+                        {summary}
+                    </div>
+                    {actions && <div className="page-actions">{actions}</div>}
+                </header>
+                {children}
+            </div>
+            {panel}
+        </div>
+    );
+}
+
+/** Các con số chính của trang: [[nhãn, giá trị, "bad"?], ...] */
+export const Figures = ({ items }) => (
+    <dl className="figures">
+        {items.map(([label, value, tone]) => (
+            <div key={label}>
+                <dt>{label}</dt>
+                <dd className={tone}>{value}</dd>
+            </div>
+        ))}
+    </dl>
+);
+
+export const Empty = ({ title, children, action }) => (
+    <div className="empty">
+        <h2>{title}</h2>
+        <p>{children}</p>
+        {action}
+    </div>
+);
+
+/** Hiện khung chờ, lỗi, hoặc nội dung của một hay nhiều truy vấn React Query */
+export function Loaded({ queries, children }) {
+    const failed = queries.find((q) => q.error && !q.data);
+    if (failed) {
+        return (
+            <div className="empty">
+                <CircleAlert aria-hidden />
+                <h2>Không tải được dữ liệu</h2>
+                <p>{failed.error.message}</p>
+                <button type="button" className="button" onClick={() => queries.forEach((q) => q.refetch())}>Thử lại</button>
+            </div>
+        );
+    }
+    if (queries.some((q) => !q.data)) {
+        return (
+            <div className="skeleton" role="status" aria-label="Đang tải">
+                {Array.from({ length: 7 }, (_, i) => <span key={i} />)}
+            </div>
+        );
+    }
+    return <div className={queries.some((q) => q.isPlaceholderData) ? "is-stale" : undefined}>{children(...queries.map((q) => q.data))}</div>;
+}

@@ -1,0 +1,112 @@
+# Lộ trình phát triển
+
+Kế hoạch đưa project từ mức hiện tại lên gần với một app quản lý nhân sự thực tế.
+Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
+
+**Cách dùng:** làm lần lượt từ trên xuống, mỗi mục là một nhánh hoặc một commit riêng. Xong mục nào thì đánh dấu `[x]` và ghi lại quyết định quan trọng ở cuối file. Phần "Hướng làm" là đề xuất, có thể đổi khi bắt tay vào làm.
+
+## Hiện trạng
+
+Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
+
+- Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
+- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V3.
+- Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
+
+## Giai đoạn 0: Dọn dẹp
+
+- [x] Kiểm tra và commit phần frontend React.
+- [x] Cập nhật `CLAUDE.md`. Bản hiện tại còn ghi frontend không dùng framework, app chưa có đăng nhập và schema nằm ở `QuanLyNhanVien.sql`; cả ba đều đã cũ.
+- [x] Bổ sung vào bảng API của `README.md` các nhóm `/auth`, `/accounts`, `/me`.
+
+## Giai đoạn 1: Sửa lỗi nền tảng
+
+### 1.1 Cho nghỉ việc thay vì xóa
+
+- [ ] **Vấn đề:** xóa nhân viên làm mất luôn lịch sử chấm công và lương, do `ON DELETE CASCADE` trong V1.
+- **Hướng làm:** thêm trạng thái (thử việc, chính thức, đã nghỉ) và ngày nghỉ việc vào `employees`. Nút "Xóa" trên giao diện đổi thành "Cho nghỉ việc". Chỉ cho xóa hẳn khi nhân viên chưa có chấm công và lương.
+- **Lưu ý:**
+  - Khóa tài khoản `EMPLOYEE` khi người đó nghỉ việc.
+  - Bảng chấm công và lương lấy tên từ `/employees`, nên vẫn phải trả về cả người đã nghỉ.
+  - Trang Tổng quan không được báo thiếu chấm công của người đã nghỉ.
+  - Test `deletingAnEmployeeRemovesOnlyTheirEmployeeAccount` cần sửa theo.
+- **Xong khi:** cho nghỉ việc một người mà bảng lương các tháng cũ vẫn còn đủ tên và số tiền.
+
+### 1.2 Lịch sử lương cơ bản
+
+- [ ] **Vấn đề:** tính lại lương tháng cũ sẽ dùng lương cơ bản hiện tại, nên ra số sai.
+- **Hướng làm:** thêm bảng lưu mức lương theo ngày bắt đầu áp dụng. `SalaryService` lấy mức lương có hiệu lực trong tháng đang tính.
+- **Lưu ý:** mức lương trước đây chỉ còn dấu vết trong `salary_monthly.base_salary`. Cần quyết định cách tính khi đổi lương giữa tháng.
+- **Xong khi:** tăng lương từ tháng 12 rồi tính lại tháng 11, kết quả tháng 11 không đổi.
+
+### 1.3 Chốt bảng lương
+
+- [ ] **Vấn đề:** bảng lương đã trả vẫn có thể bị tính lại hoặc ghi đè.
+- **Hướng làm:** lưu trạng thái của từng tháng (nháp, đã chốt), kèm người chốt và thời điểm. Tháng đã chốt thì chặn cả tính lương lẫn tải lại chấm công. Chỉ `ADMIN` được mở lại.
+- **Xong khi:** backend từ chối cả hai thao tác trên tháng đã chốt, có test.
+
+### 1.4 Chặn chấm công trùng ngày
+
+- [ ] **Vấn đề:** file Excel có hai dòng cùng nhân viên, cùng ngày thì bị cộng hai lần.
+- **Hướng làm:** kiểm tra trong `AttendanceService.processAttendance`, báo rõ nhân viên và ngày bị trùng. Tiện thể chặn giờ tăng ca âm.
+- **Xong khi:** file trùng bị từ chối và dữ liệu cũ của tháng giữ nguyên, có test.
+
+### 1.5 Phòng ban
+
+- [ ] Thêm bảng phòng ban, gắn nhân viên với phòng ban và trưởng phòng.
+- [ ] Trang quản lý phòng ban, lọc nhân viên theo phòng ban.
+
+Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đoạn 2.
+
+## Giai đoạn 2: Nghỉ phép có duyệt đơn
+
+- [ ] **2.1 Chấm công theo ngày:** lưu từng ngày thay vì chỉ lưu tổng tháng, tổng tháng tính từ dữ liệu ngày. Tháng cũ chỉ có số tổng, phải giữ lại được.
+- [ ] **2.2 Ngày lễ:** danh sách ngày nghỉ lễ theo năm.
+- [ ] **2.3 Vai trò quản lý:** chỉ xem và duyệt đơn của người trong phòng mình. Kiểm tra ở backend, không chỉ ẩn trên giao diện.
+- [ ] **2.4 Đơn nghỉ phép:** nhân viên gửi → quản lý duyệt hoặc từ chối kèm lý do → đơn được duyệt tự vào chấm công.
+- [ ] **2.5 Số phép còn lại:** cấp theo năm, trừ khi đơn được duyệt.
+- [ ] **2.6 Đơn tăng ca:** cùng quy trình với đơn nghỉ phép.
+
+**Cần quyết định:** khi file Excel mâu thuẫn với đơn đã duyệt thì bên nào được ưu tiên.
+
+## Giai đoạn 3: Tính lương sát thực tế
+
+> Các con số dưới đây ghi theo hiểu biết lúc lập kế hoạch. **Phải tra lại văn bản hiện hành trước khi viết code.**
+
+- [ ] **3.1 Đưa hằng số ra cấu hình:** 26 ngày công, đơn giá tăng ca và phụ cấp đang viết cứng trong `SalaryService`. Lưu theo thời gian hiệu lực để tính lại tháng cũ vẫn đúng.
+- [ ] **3.2 Tăng ca theo hệ số:** ít nhất 150% ngày thường, 200% ngày nghỉ hằng tuần, 300% ngày lễ (hiện là 50.000 ₫/giờ cho mọi trường hợp). Cần 2.1 và 2.2.
+- [ ] **3.3 Bỏ khoản phạt nghỉ không phép:** ngày đó vốn đã không được trả lương, và Bộ luật Lao động cấm phạt tiền thay cho kỷ luật lao động.
+- [ ] **3.4 Bảo hiểm bắt buộc:** người lao động thường đóng 10,5% (BHXH 8%, BHYT 1,5%, BHTN 1%), có mức trần.
+- [ ] **3.5 Thuế TNCN:** biểu lũy tiến, giảm trừ bản thân và người phụ thuộc.
+- [ ] **3.6 Phụ cấp, thưởng, khấu trừ:** lưu thành từng dòng của bảng lương. Hiện phụ cấp đi lại nằm trong `final_salary` mà không có cột riêng.
+- [ ] **3.7 Đổi kiểu tiền:** dùng `BigDecimal` thay cho `Double`.
+- [ ] **3.8 Xuất dữ liệu:** phiếu lương PDF cho nhân viên, bảng lương Excel cho HR.
+
+**Xong khi:** có test với vài hồ sơ mẫu đã tính tay (lương thấp, lương vượt trần bảo hiểm, có người phụ thuộc, có tăng ca ngày lễ).
+
+## Giai đoạn 4: Hoàn thiện
+
+- [ ] Hợp đồng lao động: loại, thời hạn, nhắc sắp hết hạn.
+- [ ] Hồ sơ đầy đủ hơn: email, CCCD, tài khoản ngân hàng, mã số thuế, người phụ thuộc. Người phụ thuộc cần có trước khi làm 3.5.
+- [ ] Nhật ký thao tác: ai sửa lương, chốt lương, đổi quyền, vào lúc nào.
+- [ ] Quên mật khẩu và thông báo qua email.
+- [ ] Nhân viên gửi yêu cầu sửa thông tin cá nhân.
+
+## Chưa làm
+
+Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc khuôn mặt. Chỉ xem lại khi bốn giai đoạn trên đã xong.
+
+## Lưu ý kỹ thuật
+
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V4). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
+- **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
+- Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
+
+## Câu hỏi còn mở
+
+- Project dùng để học, xin việc hay cho công ty dùng thật? Nếu dùng thật, nên làm giai đoạn 3 trước đơn nghỉ phép; khi đó vẫn cần 2.1 và 2.2 trước.
+
+## Nhật ký quyết định
+
+Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.

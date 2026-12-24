@@ -23,6 +23,10 @@ public class AttendanceService {
         return attendanceRepo.findByMonth(month);
     }
 
+    public List<AttendanceMonthly> getAttendanceByEmployee(Long employeeId) {
+        return attendanceRepo.findByEmployeeIdOrderByMonthDesc(employeeId);
+    }
+
     // Lỗi giữa chừng thì hoàn tác toàn bộ, không làm mất dữ liệu cũ của tháng
     @Transactional
     public void processAttendance(List<DailyRecord> records, String month) {
@@ -76,7 +80,7 @@ public class AttendanceService {
                     case "WORK" -> workDays++;
                     case "LEAVE" -> leaveDays++;
                     case "ABSENT" -> absentDays++;
-                    default -> throw new RuntimeException("Status không hợp lệ: " + r.getStatus());
+                    default -> throw new RuntimeException("Trạng thái không hợp lệ: " + r.getStatus() + " (chỉ nhận WORK, LEAVE, ABSENT)");
                 }
 
                 totalOvertime += r.getOvertimeHours();

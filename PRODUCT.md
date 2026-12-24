@@ -1,0 +1,45 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Suy ra từ mã nguồn và yêu cầu của chủ dự án, chưa phỏng vấn người dùng:
+
+- **Nhân sự / kế toán:** ngồi máy tính ở văn phòng. Mỗi tháng nhập chấm công từ Excel, tính lương và kiểm tra lại từng người.
+- **Quản trị viên:** làm như nhân sự, thêm việc cấp tài khoản và đặt lại mật khẩu.
+- **Nhân viên:** thỉnh thoảng mở, thường bằng điện thoại, để xem ngày công và lương của mình.
+
+## Product Purpose
+
+Quản lý hồ sơ nhân viên, chấm công theo tháng và bảng lương ở một chỗ. Thành công là mỗi tháng nhân sự biết ngay việc nào chưa xong, và nhân viên tự xem được lương mà không phải hỏi.
+
+## Operating Context
+
+Mọi việc xoay quanh tháng: nhập file Excel chấm công, tính lương, xem lại. Nhập lại chấm công không tự tính lại lương.
+
+## Capabilities and Constraints
+
+- Ba quyền: Quản trị viên, Nhân sự, Nhân viên. Nhân viên chỉ xem được dữ liệu của mình.
+- Công thức lương: lương cơ bản ÷ 26 × (ngày làm + nghỉ có phép) + 50.000 ₫/giờ tăng ca − 100.000 ₫/ngày nghỉ không phép + 500.000 ₫ phụ cấp đi lại.
+- Chỉ lưu tổng theo tháng, không lưu chấm công từng ngày.
+- Đồ án môn học Project I.
+
+## Brand Commitments
+
+Giao diện, thông báo và chú thích trong mã nguồn đều bằng tiếng Việt.
+
+## Product Principles
+
+1. Tháng là đơn vị làm việc: luôn thấy đang xem tháng nào.
+2. Nói rõ việc cần làm tiếp theo, không chỉ hiện số liệu.
+3. Con số đọc được ngay, không phải rê chuột.
+4. Thao tác xóa hoặc ghi đè phải nói rõ sẽ mất gì.
+
+## Accessibility & Inclusion
+
+Tương phản chữ tối thiểu 4,5:1, dùng được bằng bàn phím, tôn trọng cài đặt giảm chuyển động. Màu sắc không bao giờ là dấu hiệu duy nhất.
