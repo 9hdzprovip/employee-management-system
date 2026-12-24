@@ -49,6 +49,14 @@ export function TeamPage() {
         if (gone) setOpen(null);
     }, [gone]);
 
+    // Vừa thôi làm trưởng phòng: bỏ cả dữ liệu đã tải trước đó, thay vì để Loaded hiện tiếp
+    if ([membersQuery, attendanceQuery].some((q) => q.error?.status === 403)) {
+        return (
+            <Page title="Phòng tôi quản lý">
+                <Empty title="Bạn không quản lý phòng ban nào">Trưởng phòng do bộ phận nhân sự chọn ở trang Phòng ban.</Empty>
+            </Page>
+        );
+    }
     return (
         <Page
             title="Phòng tôi quản lý"
