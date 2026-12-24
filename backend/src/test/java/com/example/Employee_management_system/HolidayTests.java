@@ -12,6 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -173,18 +174,20 @@ class HolidayTests {
         assertThrows(BadRequestException.class, () -> holidayService.copyFixedDays(2026));
     }
 
-    @Test
-    void cultureDayIsCopiedOnlyFrom2026() {
-        add("2026-11-24", "Ngày Văn hóa Việt Nam");
-        holidayService.copyFixedDays(2027);
-        assertEquals(List.of("2027-11-24"), datesOf(2027));
+    @ParameterizedTest
+    @CsvSource({"11-24, 2026", "07-27, 2027"})
+    void newHolidaysAreCopiedOnlyFromTheirFirstYear(String day, int firstYear) {
+        add(firstYear + "-" + day, "Ngày lễ mới");
+        holidayService.copyFixedDays(firstYear + 1);
+        assertEquals(List.of(firstYear + 1 + "-" + day), datesOf(firstYear + 1));
 
-        // Nhập nhầm cho năm 2024 thì không được lan sang 2025
-        add("2024-11-24", "Nhập nhầm");
-        assertThrows(BadRequestException.class, () -> holidayService.copyFixedDays(2025));
-        add("2024-09-02", "Quốc khánh");
-        holidayService.copyFixedDays(2025);
-        assertEquals(List.of("2025-09-02"), datesOf(2025));
+        // Nhập nhầm cho năm chưa được nghỉ thì không được lan sang năm sau
+        int tooEarly = firstYear - 1;
+        add(tooEarly - 1 + "-" + day, "Nhập nhầm");
+        assertThrows(BadRequestException.class, () -> holidayService.copyFixedDays(tooEarly));
+        add(tooEarly - 1 + "-09-02", "Quốc khánh");
+        holidayService.copyFixedDays(tooEarly);
+        assertEquals(List.of(tooEarly + "-09-02"), datesOf(tooEarly));
     }
 
     @Test

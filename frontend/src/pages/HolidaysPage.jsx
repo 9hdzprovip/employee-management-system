@@ -121,8 +121,11 @@ export function HolidaysPage() {
                 )}
             </Loaded>
             <p className="table-note">
-                Nút chép chỉ lấy 1/1, 30/4, 1/5, 2/9 và 24/11 (nghỉ lễ từ năm 2026), là các ngày cố định theo dương lịch. Tết Nguyên đán và Giỗ Tổ Hùng Vương tính theo âm lịch,
+                Nút chép chỉ lấy các ngày cố định theo dương lịch: 1/1, 30/4, 1/5, 27/7, 2/9 và 24/11. Tết Nguyên đán và Giỗ Tổ Hùng Vương tính theo âm lịch,
                 ngày nghỉ thứ hai của Quốc khánh do Nhà nước công bố hằng năm, nên bạn cần tự nhập các ngày này.
+            </p>
+            <p className="table-note">
+                24/11 là ngày nghỉ lễ từ năm 2026, 27/7 từ năm 2027. Năm trước đó chưa có để chép, nên bạn cần nhập tay 24/11/2026 và 27/7/2027.
             </p>
             {deleting && (
                 <Dialog

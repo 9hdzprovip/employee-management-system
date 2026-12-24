@@ -31,16 +31,22 @@ public class HolidayService {
     private static final int MIN_YEAR = 2000;
     private static final int MAX_YEAR = 2100;
 
-    // Ngày Văn hóa Việt Nam: nghỉ hưởng nguyên lương từ năm 2026, theo khoản 1 Điều 2 Nghị quyết 28/2026/QH16
-    private static final MonthDay CULTURE_DAY = MonthDay.of(11, 24);
-    private static final int CULTURE_DAY_FROM_YEAR = 2026;
+    /** fromYear: năm đầu tiên được nghỉ, để ngày nhập nhầm ở năm trước đó không bị chép tiếp */
+    private record FixedDay(MonthDay day, int fromYear) {}
 
     /**
      * Các ngày lễ không đổi theo dương lịch. Tết Nguyên đán và Giỗ Tổ theo âm lịch, còn ngày nghỉ thứ hai
      * của Quốc khánh do Nhà nước công bố hằng năm, nên người dùng phải tự nhập.
      */
-    private static final List<MonthDay> FIXED_DAYS = List.of(
-            MonthDay.of(1, 1), MonthDay.of(4, 30), MonthDay.of(5, 1), MonthDay.of(9, 2), CULTURE_DAY);
+    private static final List<FixedDay> FIXED_DAYS = List.of(
+            new FixedDay(MonthDay.of(1, 1), MIN_YEAR),
+            new FixedDay(MonthDay.of(4, 30), MIN_YEAR),
+            new FixedDay(MonthDay.of(5, 1), MIN_YEAR),
+            // Ngày Thương binh - Liệt sĩ: khoản 8 Điều 1 Luật 52/2026/QH16, hiệu lực 01/3/2027
+            new FixedDay(MonthDay.of(7, 27), 2027),
+            new FixedDay(MonthDay.of(9, 2), MIN_YEAR),
+            // Ngày Văn hóa Việt Nam: khoản 1 Điều 2 Nghị quyết 28/2026/QH16, hiệu lực 01/7/2026
+            new FixedDay(MonthDay.of(11, 24), 2026));
 
     private final HolidayRepository holidayRepo;
     private final PayrollMonthService payrollMonths;
@@ -84,18 +90,18 @@ public class HolidayService {
         checkYear(year);
         List<Holiday> added = new ArrayList<>();
         boolean hasSource = false;
-        for (MonthDay day : FIXED_DAYS) {
-            // Năm trước có thể bị nhập nhầm ngày này
-            if (day.equals(CULTURE_DAY) && year < CULTURE_DAY_FROM_YEAR) {
+        for (FixedDay fixed : FIXED_DAYS) {
+            if (year < fixed.fromYear()) {
                 continue;
             }
-            Optional<Holiday> source = holidayRepo.findByDate(day.atYear(year - 1));
+            LocalDate date = fixed.day().atYear(year);
+            Optional<Holiday> source = holidayRepo.findByDate(date.minusYears(1));
             if (source.isEmpty()) {
                 continue;
             }
             hasSource = true;
-            if (holidayRepo.findByDate(day.atYear(year)).isEmpty()) {
-                added.add(save(new Holiday(), day.atYear(year), source.get().getName()));
+            if (holidayRepo.findByDate(date).isEmpty()) {
+                added.add(save(new Holiday(), date, source.get().getName()));
             }
         }
         if (!hasSource) {
