@@ -10,7 +10,7 @@ web
 
 Suy ra từ mã nguồn và yêu cầu của chủ dự án, chưa phỏng vấn người dùng:
 
-- **Nhân sự / kế toán:** ngồi máy tính ở văn phòng. Mỗi tháng nhập chấm công từ Excel, tính lương và kiểm tra lại từng người.
+- **Nhân sự / kế toán:** ngồi máy tính ở văn phòng. Mỗi tuần hoặc mỗi tháng nhập file từ máy chấm công, xử lý các ngày bất thường, tính lương và kiểm tra lại từng người.
 - **Quản trị viên:** làm như nhân sự, thêm việc cấp tài khoản và đặt lại mật khẩu.
 - **Trưởng phòng:** xem ngày công của người trong phòng mình.
 - **Nhân viên:** thỉnh thoảng mở, thường bằng điện thoại, để xem ngày công và lương của mình.
@@ -21,13 +21,13 @@ Quản lý hồ sơ nhân viên, chấm công theo tháng và bảng lương ở
 
 ## Operating Context
 
-Mọi việc xoay quanh tháng: nhập file Excel chấm công, tính lương, xem lại. Nhập lại chấm công không tự tính lại lương.
+Mọi việc xoay quanh tháng: nhập file chấm công, kiểm tra các ngày bất thường, tính lương, xem lại. Nhập lại chấm công không tự tính lại lương.
 
 ## Capabilities and Constraints
 
 - Ba quyền: Quản trị viên, Nhân sự, Nhân viên. Nhân viên chỉ xem được dữ liệu của mình. Trưởng phòng, dù có quyền nào, xem thêm được ngày công của phòng mình nhưng không xem được lương.
 - Công thức lương: lương cơ bản ÷ 26 × (ngày làm + nghỉ có phép) + 50.000 ₫/giờ tăng ca − 100.000 ₫/ngày nghỉ không phép + 500.000 ₫ phụ cấp đi lại. Các con số này là mức ban đầu, đổi được theo tháng ở trang Cấu hình lương.
-- Chỉ lưu tổng theo tháng, không lưu chấm công từng ngày.
+- Lưu chấm công từng ngày. Các tháng cũ chỉ có số tổng.
 - Đồ án môn học Project I.
 
 ## Brand Commitments

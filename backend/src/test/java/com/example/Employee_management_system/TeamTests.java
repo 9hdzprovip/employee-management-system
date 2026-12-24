@@ -144,7 +144,9 @@ class TeamTests {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].employeeId").value(an))
                 .andExpect(jsonPath("$[0].leaveDays").value(1));
-        days(session, an).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        days(session, an).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].note").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$[0].editedBy").doesNotHaveJsonPath());
     }
 
     /** Liệt kê đủ các trường, để ai thêm trường mới phải tự hỏi trưởng phòng có được xem không. */

@@ -127,6 +127,7 @@ export function HolidaysPage() {
             <p className="table-note">
                 24/11 là ngày nghỉ lễ từ năm 2026, 27/7 từ năm 2027. Năm trước đó chưa có để chép, nên bạn cần nhập tay 24/11/2026 và 27/7/2027.
             </p>
+            <p className="table-note">Tháng đã nhập từ máy chấm công mà đổi ngày lễ thì cần nhập lại file để ngày công được tính lại.</p>
             {deleting && (
                 <Dialog
                     title={`Xóa ${deleting.name}?`}

@@ -17,6 +17,18 @@ export function formatMoneyShort(value) {
 // "2024-03-01" -> "01/03/2024"
 export const formatDate = (iso) => (iso ? iso.split("-").reverse().join("/") : "—");
 
+// Tên các thứ, bắt đầu từ thứ hai như tờ lịch
+export const WEEKDAYS = [["T2", "Thứ hai"], ["T3", "Thứ ba"], ["T4", "Thứ tư"], ["T5", "Thứ năm"], ["T6", "Thứ sáu"], ["T7", "Thứ bảy"], ["CN", "Chủ nhật"]];
+
+// "2026-11-02" -> "T2 02/11"
+export function formatDay(iso) {
+    const [year, month, day] = iso.split("-").map(Number);
+    return `${WEEKDAYS[(new Date(year, month - 1, day).getDay() + 6) % 7][0]} ${iso.slice(8)}/${iso.slice(5, 7)}`;
+}
+
+// "07:58:00" -> "07:58"
+export const formatTime = (time) => time?.slice(0, 5) ?? "—";
+
 // "2026-12-24T03:30:00Z" -> "10:30 24/12/2026" theo giờ của máy
 export const formatDateTime = (iso) =>
     new Date(iso).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -54,6 +66,18 @@ export const sum = (rows, key) => rows.reduce((total, row) => total + (row[key] 
 
 export const STATUS_LABELS = { ACTIVE: "Chính thức", PROBATION: "Thử việc", RESIGNED: "Đã nghỉ" };
 export const isWorking = (employee) => employee.status !== "RESIGNED";
+
+// Có làm việc ít nhất một ngày trong tháng
+export const isEmployedIn = (employee, month) =>
+    employee.hireDate.slice(0, 7) <= month && (!employee.lastWorkDate || employee.lastWorkDate.slice(0, 7) >= month);
+
+// Lý do một ngày công cần kiểm tra. confirm: tên nút giữ nguyên ngày công như máy đã tính
+export const ISSUES = {
+    MISSING_PUNCH: { label: "Chỉ chấm một lần", confirm: "Vẫn tính đi làm" },
+    NO_PUNCH: { label: "Không chấm công", confirm: "Đúng là vắng" },
+    REST_DAY: { label: "Đi làm ngày nghỉ", confirm: "Tính ngày công" },
+    OVERTIME: { label: "Về muộn", confirm: "Không tăng ca" },
+};
 
 export const RELATIONSHIP_LABELS = { CHILD: "Con", SPOUSE: "Vợ hoặc chồng", PARENT: "Cha hoặc mẹ", OTHER: "Người thân khác" };
 

@@ -1,7 +1,7 @@
 package com.example.Employee_management_system.controller;
 
+import com.example.Employee_management_system.dto.MyAttendanceDayDTO;
 import com.example.Employee_management_system.dto.TeamMemberDTO;
-import com.example.Employee_management_system.entity.AttendanceDay;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.security.AccountPrincipal;
 import com.example.Employee_management_system.service.TeamService;
@@ -31,7 +31,7 @@ public class TeamController {
     }
 
     @GetMapping("/attendance/days")
-    public List<AttendanceDay> attendanceDays(@AuthenticationPrincipal AccountPrincipal principal,
+    public List<MyAttendanceDayDTO> attendanceDays(@AuthenticationPrincipal AccountPrincipal principal,
                                               @RequestParam Long employeeId, @RequestParam String month) {
         return teamService.getAttendanceDays(principal.getId(), employeeId, month);
     }

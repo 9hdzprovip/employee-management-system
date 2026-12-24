@@ -42,4 +42,7 @@ public class EmployeeCreateDTO {
 
     // Bỏ trống thì là chính thức
     private EmployeeStatus status;
+
+    @Size(max = 20, message = "Mã chấm công tối đa 20 ký tự")
+    private String attendanceCode;
 }

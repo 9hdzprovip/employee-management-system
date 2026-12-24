@@ -28,10 +28,19 @@ public class PayrollMonthService {
     @Transactional(propagation = Propagation.MANDATORY)
     public PayrollMonth lockOpenMonth(String month) {
         PayrollMonth row = lock(month);
-        if (row.isClosed()) {
-            throw new BadRequestException("Bảng lương tháng " + month + " đã chốt nên không thay đổi được");
-        }
+        requireOpen(row);
         return row;
+    }
+
+    /** Chỉ kiểm tra, không khóa và không ghi gì. Dùng cho bước xem trước. */
+    public void requireOpen(String month) {
+        requireOpen(get(month));
+    }
+
+    private void requireOpen(PayrollMonth row) {
+        if (row.isClosed()) {
+            throw new BadRequestException("Bảng lương tháng " + row.getMonth() + " đã chốt nên không thay đổi được");
+        }
     }
 
     /** Quyền ADMIN được kiểm tra trong SecurityConfig. */

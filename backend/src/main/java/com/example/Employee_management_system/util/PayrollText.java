@@ -2,6 +2,7 @@ package com.example.Employee_management_system.util;
 
 import java.text.NumberFormat;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -28,6 +29,11 @@ public final class PayrollText {
 
     static String date(Instant time) {
         return DateTimeFormatter.ofPattern("dd/MM/yyyy").format(time.atZone(ZONE));
+    }
+
+    /** 2026-11-02 -> "02/11/2026" */
+    public static String date(LocalDate date) {
+        return DateTimeFormatter.ofPattern("dd/MM/yyyy").format(date);
     }
 
     /** 9230769 -> "9.230.769"; 5.5 -> "5,5" */

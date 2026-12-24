@@ -1,20 +1,31 @@
 package com.example.Employee_management_system.service;
 
+import com.example.Employee_management_system.dto.AttendanceDayEditDTO;
+import com.example.Employee_management_system.dto.AttendanceReviewDTO;
 import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.entity.AttendanceDay;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.AttendanceStatus;
 import com.example.Employee_management_system.entity.AuditAction;
+import com.example.Employee_management_system.entity.DaySource;
 import com.example.Employee_management_system.entity.Employee;
+import com.example.Employee_management_system.entity.WorkSchedule;
 import com.example.Employee_management_system.exception.BadRequestException;
+import com.example.Employee_management_system.exception.NotFoundException;
 import com.example.Employee_management_system.repository.AttendanceDayRepository;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
+import com.example.Employee_management_system.repository.WorkScheduleRepository;
+import com.example.Employee_management_system.util.PayrollText;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.function.Function;
@@ -27,7 +38,9 @@ public class AttendanceService {
     private final AttendanceMonthlyRepository attendanceRepo;
     private final AttendanceDayRepository dayRepo;
     private final EmployeeRepository employeeRepo;
+    private final WorkScheduleRepository scheduleRepo;
     private final PayrollMonthService payrollMonths;
+    private final HolidayService holidays;
     private final AuditService audit;
 
     public List<AttendanceMonthly> getAttendanceByMonth(String month) {
@@ -41,11 +54,151 @@ public class AttendanceService {
     /** Từng ngày của một người. Rỗng nếu tháng đó được nhập từ khi hệ thống chỉ lưu số tổng. */
     public List<AttendanceDay> getDays(Long employeeId, String month) {
         YearMonth range = parseMonth(month);
-        return dayRepo.findByEmployeeIdAndWorkDateBetweenOrderByWorkDateAsc(
-                employeeId, range.atDay(1), range.atEndOfMonth());
+        return withHolidays(range, dayRepo.findByEmployeeIdAndWorkDateBetweenOrderByWorkDateAsc(
+                employeeId, range.atDay(1), range.atEndOfMonth()));
     }
 
-    private YearMonth parseMonth(String month) {
+    private List<AttendanceDay> withHolidays(YearMonth month, List<AttendanceDay> days) {
+        Map<LocalDate, String> names = holidays.namesIn(month);
+        days.forEach(day -> day.setHoliday(names.get(day.getWorkDate())));
+        return days;
+    }
+
+    public AttendanceReviewDTO getReview(String month) {
+        YearMonth range = parseMonth(month);
+        LocalDate from = range.atDay(1);
+        LocalDate to = range.atEndOfMonth();
+        return new AttendanceReviewDTO(
+                withHolidays(range, dayRepo.findByWorkDateBetweenAndIssueNotNullOrderByWorkDateAscEmployeeIdAsc(from, to)),
+                dayRepo.countByWorkDateBetweenAndSource(from, to, DaySource.MANUAL), hasOnlyTotals(range));
+    }
+
+    public WorkSchedule getSchedule() {
+        return scheduleRepo.findById(WorkSchedule.ID).orElseThrow();
+    }
+
+    /** Chỉ dùng cho lần nhập và sửa sau này, các ngày đã lưu giữ nguyên. */
+    public WorkSchedule saveSchedule(WorkSchedule schedule) {
+        if (!schedule.getStartTime().isBefore(schedule.getEndTime())) {
+            throw new BadRequestException("Giờ kết thúc phải sau giờ bắt đầu. Hệ thống chưa hỗ trợ ca đêm.");
+        }
+        schedule.setId(WorkSchedule.ID);
+        return scheduleRepo.save(schedule);
+    }
+
+    /** Ghi đè hoặc thêm một ngày. Ngày sửa tay không bị ghi đè khi nhập lại từ máy chấm công. */
+    @Transactional
+    public AttendanceDay saveDay(AttendanceDayEditDTO dto, String username) {
+        YearMonth month = lockForEdit(dto.getDate());
+        Employee employee = employeeRepo.findById(dto.getEmployeeId())
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
+        if (!employee.isEmployedOn(dto.getDate())) {
+            throw new BadRequestException(employee.getName() + " không làm việc ở công ty vào ngày " + dto.getDate());
+        }
+        double overtime = dto.getOvertimeHours() == null ? 0 : dto.getOvertimeHours();
+        requireValidOvertime(overtime, employee.getId(), dto.getDate());
+        if (dto.getStatus() != AttendanceStatus.WORK && (dto.getCheckIn() != null || dto.getCheckOut() != null || overtime > 0)) {
+            throw new BadRequestException("Ngày nghỉ không có giờ vào, giờ ra và giờ tăng ca");
+        }
+        if (dto.getCheckIn() != null && dto.getCheckOut() != null && !dto.getCheckIn().isBefore(dto.getCheckOut())) {
+            throw new BadRequestException("Giờ ra phải sau giờ vào. Hệ thống chưa hỗ trợ ca đêm.");
+        }
+
+        WorkSchedule schedule = getSchedule();
+        AttendanceDay day = dayRepo.findByEmployeeIdAndWorkDate(employee.getId(), dto.getDate())
+                .orElseGet(() -> AttendanceDay.builder().employeeId(employee.getId()).workDate(dto.getDate()).build());
+        String before = day.getId() == null ? "chưa có" : describe(day);
+        day.setStatus(dto.getStatus());
+        day.setCheckIn(dto.getCheckIn() == null ? null : dto.getCheckIn().truncatedTo(ChronoUnit.MINUTES));
+        day.setCheckOut(dto.getCheckOut() == null ? null : dto.getCheckOut().truncatedTo(ChronoUnit.MINUTES));
+        boolean holiday = holidays.datesIn(month).contains(day.getWorkDate());
+        day.setLateMinutes(holiday ? 0 : schedule.lateMinutes(day.getWorkDate(), day.getCheckIn()));
+        day.setEarlyMinutes(holiday ? 0 : schedule.earlyMinutes(day.getWorkDate(), day.getCheckOut()));
+        day.setOvertimeHours(round(overtime));
+        day.setSource(DaySource.MANUAL);
+        day.setIssue(null);
+        day.setNote(dto.getNote().trim());
+        day.setEditedBy(username);
+        dayRepo.save(day);
+        refreshTotals(month, Set.of(employee.getId()));
+        audit.record(AuditAction.ATTENDANCE_DAY_CHANGED, employee.getId(), AuditService.nameOf(employee),
+                "Ngày " + PayrollText.date(day.getWorkDate()) + ": " + AuditService.change(before, describe(day)));
+        return day;
+    }
+
+    /** Giữ nguyên ngày công như máy đã tính, chỉ ghi lại là đã có người kiểm tra. */
+    @Transactional
+    public AttendanceDay confirmDay(Long employeeId, LocalDate date, String username) {
+        lockForEdit(date);
+        AttendanceDay day = findDay(employeeId, date);
+        if (day.getIssue() != null) {
+            day.setIssue(null);
+            day.setEditedBy(username);
+            audit.record(AuditAction.ATTENDANCE_DAY_CONFIRMED, employeeId, nameOf(employeeId),
+                    "Ngày " + PayrollText.date(date) + ": giữ nguyên " + describe(day));
+        }
+        return day;
+    }
+
+    @Transactional
+    public void deleteDay(Long employeeId, LocalDate date) {
+        YearMonth month = lockForEdit(date);
+        AttendanceDay day = findDay(employeeId, date);
+        dayRepo.delete(day);
+        refreshTotals(month, Set.of(employeeId));
+        audit.record(AuditAction.ATTENDANCE_DAY_DELETED, employeeId, nameOf(employeeId),
+                "Ngày " + PayrollText.date(date) + ": xóa " + describe(day));
+    }
+
+    private String nameOf(Long employeeId) {
+        return AuditService.nameOf(employeeRepo.findById(employeeId).orElseThrow());
+    }
+
+    /** Phần làm đổi lương của một ngày công. Không gồm ghi chú, vì có thể là chuyện riêng của nhân viên. */
+    private String describe(AttendanceDay day) {
+        return switch (day.getStatus()) {
+            case WORK -> "đi làm" + (day.getOvertimeHours() > 0 ? ", tăng ca " + PayrollText.number(BigDecimal.valueOf(day.getOvertimeHours())) + " giờ" : "");
+            case LEAVE -> "nghỉ có phép";
+            case ABSENT -> "nghỉ không phép";
+        };
+    }
+
+    private AttendanceDay findDay(Long employeeId, LocalDate date) {
+        return dayRepo.findByEmployeeIdAndWorkDate(employeeId, date)
+                .orElseThrow(() -> new NotFoundException("Không có chấm công ngày " + date + " của nhân viên này"));
+    }
+
+    private YearMonth lockForEdit(LocalDate date) {
+        YearMonth month = YearMonth.from(date);
+        payrollMonths.lockOpenMonth(month.toString());
+        requireDays(month);
+        return month;
+    }
+
+    /** Số tổng luôn được tính lại từ các ngày, nên tháng chỉ có số tổng mà sửa từng ngày thì mất số tổng cũ. */
+    public void requireDays(YearMonth month) {
+        if (hasOnlyTotals(month)) {
+            throw new BadRequestException("Chấm công tháng " + month + " chỉ có số tổng, chưa có từng ngày nên không sửa được. "
+                    + "Hãy nhập lại cả tháng bằng file Excel đã tổng hợp.");
+        }
+    }
+
+    private boolean hasOnlyTotals(YearMonth month) {
+        return attendanceRepo.existsByMonth(month.toString())
+                && !dayRepo.existsByWorkDateBetween(month.atDay(1), month.atEndOfMonth());
+    }
+
+    /** Tính lại số tổng của những người này từ các ngày đã lưu. Người không còn ngày nào thì không có số tổng. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void refreshTotals(YearMonth month, Collection<Long> employeeIds) {
+        Map<Long, List<AttendanceDay>> days = dayRepo
+                .findByEmployeeIdInAndWorkDateBetween(employeeIds, month.atDay(1), month.atEndOfMonth()).stream()
+                .collect(Collectors.groupingBy(AttendanceDay::getEmployeeId));
+        attendanceRepo.deleteTotals(month.toString(), employeeIds);
+        days.forEach((employeeId, own) -> attendanceRepo.save(total(employeeId, month.toString(), own)));
+    }
+
+    public YearMonth parseMonth(String month) {
         try {
             return YearMonth.parse(month);
         } catch (DateTimeParseException e) {
@@ -93,11 +246,7 @@ public class AttendanceService {
                 throw new BadRequestException("Nhân viên " + r.getEmployeeId()
                         + " có nhiều dòng cho ngày " + r.getDate());
             }
-            // Viết theo chiều khẳng định để loại được cả NaN
-            if (!(r.getOvertimeHours() >= 0 && r.getOvertimeHours() <= 24)) {
-                throw new BadRequestException("Giờ tăng ca phải từ 0 đến 24: nhân viên " + r.getEmployeeId()
-                        + ", ngày " + r.getDate());
-            }
+            requireValidOvertime(r.getOvertimeHours(), r.getEmployeeId(), r.getDate());
         }
 
         // 5) Thay toàn bộ dữ liệu cũ của tháng này (nếu upload lại)
@@ -116,13 +265,24 @@ public class AttendanceService {
                 grouped.size() + " người, " + days.size() + " dòng" + (replacing ? ", thay dữ liệu cũ của tháng" : ""));
     }
 
+    private void requireValidOvertime(double hours, Long employeeId, LocalDate date) {
+        // Viết theo chiều khẳng định để loại được cả NaN
+        if (!(hours >= 0 && hours <= 24)) {
+            throw new BadRequestException("Giờ tăng ca phải từ 0 đến 24: nhân viên " + employeeId + ", ngày " + date);
+        }
+    }
+
+    // Làm tròn như trong database, để số tổng khớp với tổng của các ngày
+    private double round(double hours) {
+        return Math.round(hours * 100) / 100.0;
+    }
+
     private AttendanceDay toDay(DailyRecord r) {
         return AttendanceDay.builder()
                 .employeeId(r.getEmployeeId())
                 .workDate(r.getDate())
                 .status(parseStatus(r.getStatus()))
-                // Làm tròn như trong database, để số tổng khớp với tổng của các ngày
-                .overtimeHours(Math.round(r.getOvertimeHours() * 100) / 100.0)
+                .overtimeHours(round(r.getOvertimeHours()))
                 .build();
     }
 

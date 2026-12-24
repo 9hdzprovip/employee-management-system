@@ -1,7 +1,7 @@
 package com.example.Employee_management_system.service;
 
+import com.example.Employee_management_system.dto.MyAttendanceDayDTO;
 import com.example.Employee_management_system.dto.TeamMemberDTO;
-import com.example.Employee_management_system.entity.AttendanceDay;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.Department;
 import com.example.Employee_management_system.entity.Employee;
@@ -39,8 +39,8 @@ public class TeamService {
         return attendanceRepo.findByMonthAndEmployeeIdIn(month, ids);
     }
 
-    public List<AttendanceDay> getAttendanceDays(Long accountId, Long employeeId, String month) {
+    public List<MyAttendanceDayDTO> getAttendanceDays(Long accountId, Long employeeId, String month) {
         teamAccess.requireManagedEmployee(accountId, employeeId, SelfAccess.ALLOWED);
-        return attendanceService.getDays(employeeId, month);
+        return attendanceService.getDays(employeeId, month).stream().map(MyAttendanceDayDTO::from).toList();
     }
 }

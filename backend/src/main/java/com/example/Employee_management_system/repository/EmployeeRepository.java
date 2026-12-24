@@ -22,6 +22,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     List<Employee> findByDepartmentIdInOrderByIdAsc(Collection<Long> departmentIds);
     long countByStatusNot(EmployeeStatus status);
     boolean existsByDepartmentIdAndStatusNot(Long departmentId, EmployeeStatus status);
+    Optional<Employee> findByAttendanceCode(String attendanceCode);
     boolean existsByPhone(String phone);
     boolean existsByPhoneAndIdNot(String phone, Long id);
     List<Employee> findByNameContainingIgnoreCase(String name);

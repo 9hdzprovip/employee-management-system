@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Monorepo for an employee management system: employees, monthly attendance imported from Excel, monthly payroll, and role-based accounts.
+Monorepo for an employee management system: employees, attendance imported from time clock files or Excel, monthly payroll, and role-based accounts.
 
 - `backend/`: Spring Boot 3.5, Java 17, Spring Security, Spring Data JPA, Flyway, PostgreSQL
 - `frontend/`: React 19 SPA (plain JSX, no TypeScript) built with Vite, React Router and TanStack Query
@@ -24,7 +24,7 @@ Backend (run from `backend/`; on Linux/macOS use `sh mvnw`, since the script is 
 
 Lombok's version is set explicitly through `lombok.version` in `pom.xml`; each new JDK needs a recent enough release.
 
-Tests need no PostgreSQL: `src/test/resources/application.properties` points to in-memory H2 and runs the real Flyway migrations, so keep them valid in both databases. `DataIntegrityTests` is deliberately not `@Transactional`, because it checks real rollbacks. `SecurityTests` covers login, roles and CSRF.
+Tests need no PostgreSQL: `src/test/resources/application.properties` points to in-memory H2 and runs the real Flyway migrations, so keep them valid in both databases. `DataIntegrityTests` is deliberately not `@Transactional`, because it checks real rollbacks. `SecurityTests` covers login, roles and CSRF. `PunchReaderTests` covers the time clock file layouts, `AttendanceMachineTests` the rules that turn punches into days.
 
 Frontend (run from `frontend/`):
 
@@ -53,10 +53,11 @@ On first start `AdminInitializer` creates the `admin` account with `APP_ADMIN_PA
 The modules form a pipeline keyed by a `month` string in `YYYY-MM` format:
 
 1. `POST /attendance/upload` takes an Excel file and a month. `ExcelReader` reads the first sheet, skips the header row, and maps columns by position: employee ID, date, status (`WORK` / `LEAVE` / `ABSENT`), overtime hours. `AttendanceService` checks that every date falls in the month and every employee exists, then stores one `attendance_days` row per person and day, and one `attendance_monthly` row per employee with the totals of those days. Months imported before V8 have totals only, so everything that needs a month's attendance must read `attendance_monthly`.
+   The main path is `POST /attendance/punches` (and `/punches/preview`, which saves nothing): `PunchReader` reads raw punches (Excel columns found by header name, or ZKTeco `attlog.dat`), and `PunchImportService` matches people by `attendance_code`, then employee ID, and turns punches into days using the single-row `work_schedule`. It replaces only the dates and people in the file and never touches `MANUAL` days. `issue` marks the days HR must check; `PUT`/`DELETE /attendance/days` and `/days/confirm` handle them. Day shifts only.
 2. `POST /salary/calculate?month=` reads those attendance rows plus the base salary in force that month (`BaseSalaryService.amountsFor`) and writes `salary_monthly`. It fails if the month has no attendance.
 3. `/stats/*` reads the aggregated tables.
 
-Steps 1 and 2 replace all existing rows for the month. Re-uploading attendance does not recalculate salaries, so step 2 must be run again. Both call `PayrollMonthService.lockOpenMonth` first, which locks the month's row and rejects closed months; any new code that changes a month's attendance or pay must do the same. Both service methods are `@Transactional`, so an error partway through, such as an invalid status, keeps the month's old data.
+`/attendance/upload` and step 2 replace all existing rows for the month. Changing single days or importing punches must end with `AttendanceService.refreshTotals`, because totals always come from the saved days, and must start with `requireDays`, which rejects months that have totals only. `SalaryService.close` refuses while any day still has an `issue`. Re-uploading attendance does not recalculate salaries, so step 2 must be run again. All of them call `PayrollMonthService.lockOpenMonth` first, which locks the month's row and rejects closed months; any new code that changes a month's attendance or pay must do the same. The service methods are `@Transactional`, so an error partway through, such as an invalid status, keeps the month's old data.
 
 The payroll formula is in `SalaryService.compute`. Its constants (working days, overtime rate, absence penalty, travel allowance) live in `payroll_settings`, one row per change, applied to whole months from `effective_month` (`PayrollSettingService.settingFor`). Changes that would alter a closed month are rejected; call `PayrollSettingService.lock` before reading settings in code that closes a month. The travel allowance is included in `finalSalary` but has no column of its own.
 
@@ -74,19 +75,20 @@ The payroll formula is in `SalaryService.compute`. Its constants (working days, 
 - `AttendanceMonthly` and `SalaryMonthly` hold a plain `employeeId`, not a JPA relation. API responses for them contain no employee name; the frontend looks names up from `/employees`.
 - `GlobalExceptionHandler` turns every `RuntimeException` into a 400 with `{timestamp, status, error}`, `NotFoundException` into a 404 and `ForbiddenException` into a 403. Unexpected bugs such as a null pointer therefore also appear as 400s.
 - Base salary lives only in `base_salaries`, one row per change, applied to whole months from `effective_month`. Changes that would alter the amount used in a closed month are rejected. `EmployeeResponseDTO.baseSalary` is the amount for the current month.
+- `AttendanceDay` is returned as is to HR; `/me/attendance/days` returns `MyAttendanceDayDTO`, without HR's note and username. `attendance_code` is stored normalised (`Employee.normalizeCode`: no leading zeros, upper case).
 - Employees who leave are resigned (`status`, `last_work_date`), not deleted, so `/employees` returns them too; filter with `isWorking` in the frontend. Deleting only works without attendance and payroll, because those foreign keys cascade, and without contracts, whose key does not (tests must delete contracts before employees).
-- Employee update is partial: null fields are left alone (`departmentId` 0 clears the department), and a request that changes nothing returns 400. Phone uniqueness is checked in `EmployeeService` on create and update, but there is no database constraint for it.
+- Employee update is partial: null fields are left alone (`departmentId` 0 clears the department, an empty `attendanceCode` clears the code), and a request that changes nothing returns 400. Phone uniqueness is checked in `EmployeeService` on create and update, but there is no database constraint for it.
 
 - Code that changes pay or permissions must call `AuditService.record` in the same transaction. Never put passwords, identity papers or bank numbers in the description.
 - Money is `BigDecimal`, rounded HALF_UP to 2 decimals; compare with `compareTo`.
 - Identity papers, bank accounts and tax codes live in `employee_profiles` and `dependents`; never add them to `EmployeeResponseDTO`, logs or error messages. `PUT /employees/{id}/profile` replaces the whole profile, unlike the partial employee update.
-- Holidays live in `holidays`, one row per date. `HolidayService.datesIn(month)` returns a month's holidays; changes lock the month and are rejected when it is closed.
+- Holidays live in `holidays`, one row per date. `HolidayService.datesIn(month)` returns a month's holidays; changes lock the month and are rejected when it is closed. A punch import writes a holiday as `LEAVE` with source `MACHINE` (the only machine-made `LEAVE`); changing a holiday later needs a re-import. `AttendanceDay.holiday` is not a column, it is filled in when days are read.
 
 ### Frontend conventions
 
 - Routes use the hash (`#/luong`), because paths such as `/salary` belong to the API. A new page is one entry in `PAGES` in `src/App.jsx`; its `allowed` only hides the page, the backend enforces access.
 - `src/api/` wraps `fetch` with one file per backend controller. `http.js` throws an `Error` with the backend's `error` text and a `status`, and fires the window event `session-expired` on a 401. File downloads go through its `download()` and `<DownloadButton>`.
-- Pages load data with TanStack Query and render it through `<Loaded>`, which handles loading, error and stale states. Query keys: `employees`, `departments`, `["base-salaries", id]`, `accounts`, `["attendance", month]`, `["attendance", month, employeeId]` (days), `["salary", month]`, `["salary-status", month]`, `["salary-total", month]`, `payroll-settings`, `["payroll-settings", month]`, `["holidays", year]`, `contracts`, `["contracts", "expiring"]`, `["contracts", "terminated"]`, `["employee-profile", id]`, `["dependents", id]`, `["me", ...]`, `["team", ...]` and `["audit-logs", filters, page]` (both always refetched when the page opens). Invalidate them after a change. Never store payroll data in `localStorage`; signing out clears the query cache.
+- Pages load data with TanStack Query and render it through `<Loaded>`, which handles loading, error and stale states. Query keys: `employees`, `departments`, `["base-salaries", id]`, `accounts`, `["attendance", month]`, `["attendance", month, employeeId]` (days), `["attendance", month, "review"]`, `["attendance-schedule"]`, `["salary", month]`, `["salary-status", month]`, `["salary-total", month]`, `payroll-settings`, `["payroll-settings", month]`, `["holidays", year]`, `contracts`, `["contracts", "expiring"]`, `["contracts", "terminated"]`, `["employee-profile", id]`, `["dependents", id]`, `["me", ...]`, `["team", ...]` and `["audit-logs", filters, page]` (both always refetched when the page opens). Invalidate them after a change. Never store payroll data in `localStorage`; signing out clears the query cache.
 - The selected month is shared by all pages through `useMonth()` and is changed with the `MonthPicker` that `<Page monthly>` shows.
 - Forms are uncontrolled: `Panel` (side panel for entering data) and `Dialog` (confirmations and passwords) pass the `FormData` as an object to `onSubmit`, and show whatever error it throws. `ViewPanel` is the read-only side panel.
 - `Table` hides columns marked `minor` when its container is narrow. Digits in tables come from Figtree, because those in Be Vietnam Pro are not tabular.

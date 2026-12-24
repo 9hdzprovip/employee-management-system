@@ -561,9 +561,10 @@ select:focus {
     padding-inline: 0.5rem;
 }
 
+/* Hai ô một hàng; hộp thoại trên điện thoại nhỏ không đủ chỗ thì xuống dòng */
 .field-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.75rem), 1fr));
     gap: 0.75rem;
 }
 
@@ -652,6 +653,47 @@ td .icon-button {
 
 .closed .button {
     margin: -0.375rem 0 -0.375rem auto;
+}
+
+.review-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.625rem;
+    margin-bottom: 1rem;
+}
+
+.review-bar svg {
+    color: var(--amber);
+}
+
+.review-bar span {
+    flex: 1 1 10rem;
+}
+
+.day-issue {
+    display: grid;
+    justify-items: start;
+    gap: 0.625rem;
+}
+
+.button-small {
+    min-height: 2rem;
+    margin: -0.375rem 0;
+    padding: 0.1875rem 0.625rem;
+    font-size: 0.875rem;
+}
+
+.missing {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin-top: 0.375rem;
+}
+
+.missing .row-link {
+    margin: 0;
+    color: var(--green-800);
 }
 
 .closed-note {
@@ -904,15 +946,55 @@ tfoot td {
     vertical-align: top;
 }
 
-.calendar td > span {
+.calendar :is(td, td > button) > span {
     display: block;
-    font-size: 0.75rem;
-    line-height: 1.35;
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+/* Bấm được cả ô */
+.calendar td > button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    min-height: 4rem;
+    margin: -0.25rem 0;
+    padding: 0.25rem 0;
+    border: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: none;
+}
+
+.calendar td > button:hover {
+    background: var(--green-100);
+}
+
+.calendar-issue {
+    width: 0.8125rem;
+    height: 0.8125rem;
+    margin-left: 0.125rem;
+    color: var(--amber);
+    vertical-align: -0.125rem;
+}
+
+.calendar-notes {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.75rem;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+}
+
+.calendar-notes .calendar-issue {
+    margin: 0 0.375rem 0 0;
 }
 
 .calendar .calendar-date {
     color: var(--ink-soft);
     font-size: 0.875rem;
+    white-space: nowrap;
 }
 
 .calendar .is-work {
@@ -932,7 +1014,7 @@ tfoot td {
     font-weight: 600;
 }
 
-.calendar .calendar-overtime {
+.calendar .calendar-extra {
     color: var(--ink-soft);
 }
 
@@ -1230,6 +1312,67 @@ dialog footer {
 
 .format p {
     color: var(--ink-soft);
+}
+
+/* Kết quả xem trước file của máy chấm công */
+.summary {
+    display: grid;
+    gap: 0.875rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.summary dl {
+    margin: 0.25rem 0;
+}
+
+.summary dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.summary dd {
+    font-weight: 600;
+}
+
+.summary summary {
+    width: fit-content;
+    padding: 0.25rem 0;
+    color: var(--green-800);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.summary ul {
+    margin: 0;
+    padding-left: 1.125rem;
+}
+
+.schedule {
+    display: grid;
+    gap: 1rem;
+}
+
+.weekdays {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    min-width: 0;
+    border: 0;
+}
+
+.weekdays legend {
+    margin-bottom: 0.375rem;
+    padding: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.weekdays abbr {
+    text-decoration: none;
 }
 
 dialog {
