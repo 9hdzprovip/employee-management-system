@@ -20,6 +20,7 @@
     --red-dark: #9c1524;
     --red-50: #fdeeee;
     --amber: #8a5200;
+    --amber-50: #fdf3de;
     --paper: #ffffff;
     --ink: #13231b;
     --ink-soft: #53655b;
@@ -870,6 +871,54 @@ tfoot td {
     color: var(--green-600);
     text-decoration: underline;
     text-underline-offset: 3px;
+}
+
+/* Nhãn tình trạng. Lề trái âm để dấu tròn thẳng với tên cột, nền màu tràn ra ngoài */
+.tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    margin-left: -0.5rem;
+    padding: 0.0625rem 0.5rem;
+    border-radius: var(--radius);
+}
+
+.tag::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.tag + .tag {
+    margin-left: 0;
+}
+
+.tag-good::before {
+    color: var(--green-600);
+}
+
+.tag-idle {
+    color: var(--ink-soft);
+}
+
+.tag-idle::before {
+    background: none;
+}
+
+.tag-warn {
+    background: var(--amber-50);
+    color: var(--amber);
+    font-weight: 600;
+}
+
+.tag-bad {
+    background: var(--red-50);
+    color: var(--red-dark);
+    font-weight: 600;
 }
 
 .table-note {

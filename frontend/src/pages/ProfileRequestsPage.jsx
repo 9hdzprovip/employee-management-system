@@ -4,6 +4,7 @@ import { decideProfileRequest, getProfileRequests } from "../api/profileRequests
 import { Field, Panel, ViewPanel } from "../components/Form.jsx";
 import { Empty, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
+import { RequestTag } from "../components/Tag.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { formatDateTime, PROFILE_FIELD_LABELS, profileValue, REQUEST_LABELS } from "../lib/format.js";
 import { useUser } from "../lib/session.jsx";
@@ -70,7 +71,7 @@ export function ProfileRequestsPage() {
         { label: "Họ tên", cell: (r) => <button type="button" className="row-link" onClick={() => setOpen(r.id)}>{r.employeeName}</button> },
         { label: "Thông tin cần sửa", cell: (r) => r.changes.map((c) => PROFILE_FIELD_LABELS[c.field]).join(", ") },
         { label: "Gửi lúc", minor: true, cell: (r) => formatDateTime(r.createdAt) },
-        { label: "Tình trạng", cell: (r) => (r.status === "PENDING" ? <strong>{REQUEST_LABELS.PENDING}</strong> : REQUEST_LABELS[r.status]) },
+        { label: "Tình trạng", cell: (r) => <RequestTag status={r.status} labels={REQUEST_LABELS} /> },
     ];
 
     return (
