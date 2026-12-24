@@ -1,16 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, UserCheck, UserX } from "lucide-react";
 import { useState } from "react";
-import { createEmployee, deleteEmployee, getEmployees, updateEmployee } from "../api/employees.js";
+import { createEmployee, deleteEmployee, getEmployees, reinstateEmployee, resignEmployee, updateEmployee } from "../api/employees.js";
 import { Dialog, Field, Panel } from "../components/Form.jsx";
 import { Empty, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
-import { employeeCode, formatDate, formatNumber, nameSortKey, searchable, today } from "../lib/format.js";
+import { employeeCode, formatDate, formatNumber, isWorking, nameSortKey, searchable, STATUS_LABELS, today } from "../lib/format.js";
 
 const POSITIONS = ["Nhân viên", "Trưởng nhóm", "Quản lý", "Phó giám đốc", "Giám đốc"];
 
-function EmployeePanel({ employee, onClose, onSaved, onDelete }) {
+function EmployeePanel({ employee, onClose, onSaved, onAction }) {
+    const working = !employee || isWorking(employee);
     // Giữ lại chức vụ cũ nếu nó không nằm trong danh sách
     const positions = [...new Set([...POSITIONS, ...(employee ? [employee.position] : [])])];
 
@@ -27,8 +28,18 @@ function EmployeePanel({ employee, onClose, onSaved, onDelete }) {
             submitLabel={employee ? "Lưu thay đổi" : "Thêm nhân viên"}
             onSubmit={save}
             onClose={onClose}
-            extra={employee && <button type="button" className="button button-text-danger" onClick={() => onDelete(employee)}><Trash2 aria-hidden />Xóa nhân viên</button>}
+            extra={employee && (
+                <>
+                    {working ? (
+                        <button type="button" className="button button-text" onClick={() => onAction("resign", employee)}><UserX aria-hidden />Cho nghỉ việc</button>
+                    ) : (
+                        <button type="button" className="button button-text" onClick={() => onAction("reinstate", employee)}><UserCheck aria-hidden />Nhận lại làm việc</button>
+                    )}
+                    <button type="button" className="button button-text-danger" onClick={() => onAction("delete", employee)}><Trash2 aria-hidden />Xóa hồ sơ nhập nhầm</button>
+                </>
+            )}
         >
+            {!working && <p className="notice">Đã nghỉ việc, ngày làm cuối cùng {formatDate(employee.lastWorkDate)}.</p>}
             <Field label="Họ tên"><input name="name" maxLength={100} required defaultValue={employee?.name} /></Field>
             <div className="field-row">
                 <Field label="Giới tính">
@@ -45,11 +56,69 @@ function EmployeePanel({ employee, onClose, onSaved, onDelete }) {
                     {positions.map((p) => <option key={p}>{p}</option>)}
                 </select>
             </Field>
+            {working && (
+                <Field label="Trạng thái">
+                    <select name="status" defaultValue={employee?.status ?? "ACTIVE"}>
+                        <option value="ACTIVE">{STATUS_LABELS.ACTIVE}</option>
+                        <option value="PROBATION">{STATUS_LABELS.PROBATION}</option>
+                    </select>
+                </Field>
+            )}
             <div className="field-row">
                 <Field label="Ngày vào làm"><input name="hireDate" type="date" required defaultValue={employee?.hireDate} /></Field>
                 <Field label="Lương cơ bản (₫)"><input name="baseSalary" type="number" min="1" step="any" required defaultValue={employee?.baseSalary} /></Field>
             </div>
         </Panel>
+    );
+}
+
+function ActionDialog({ type, employee, onClose, onDone }) {
+    const { id, name } = employee;
+    if (type === "resign") {
+        return (
+            <Dialog
+                title={`Cho ${name} nghỉ việc?`}
+                submitLabel="Cho nghỉ việc"
+                onClose={onClose}
+                onSubmit={async ({ lastWorkDate }) => {
+                    await resignEmployee(id, lastWorkDate);
+                    onDone(`${name} đã được chuyển sang danh sách nghỉ việc`);
+                }}
+            >
+                <Field label="Ngày làm việc cuối cùng"><input name="lastWorkDate" type="date" min={employee.hireDate} max={today()} defaultValue={today()} required /></Field>
+                <p>Hồ sơ, chấm công và bảng lương được giữ lại. Tài khoản nhân viên bị khóa ngay.</p>
+                <p className="muted">Nếu người này có quyền Nhân sự hoặc Quản trị, quản trị viên cần tự khóa tài khoản đó.</p>
+            </Dialog>
+        );
+    }
+    if (type === "reinstate") {
+        return (
+            <Dialog
+                title={`Nhận ${name} trở lại?`}
+                submitLabel="Nhận lại làm việc"
+                onClose={onClose}
+                onSubmit={async () => {
+                    await reinstateEmployee(id);
+                    onDone(`${name} đã trở lại làm việc`);
+                }}
+            >
+                <p>Tài khoản đăng nhập vẫn bị khóa cho đến khi quản trị viên mở lại.</p>
+            </Dialog>
+        );
+    }
+    return (
+        <Dialog
+            title={`Xóa hồ sơ ${name}?`}
+            submitLabel="Xóa hồ sơ"
+            danger
+            onClose={onClose}
+            onSubmit={async () => {
+                await deleteEmployee(id);
+                onDone(`Đã xóa ${name}`);
+            }}
+        >
+            <p>Chỉ xóa được người chưa có chấm công và lương. Hồ sơ và tài khoản nhân viên sẽ mất, không thể hoàn tác.</p>
+        </Dialog>
     );
 }
 
@@ -59,11 +128,14 @@ export function EmployeesPage() {
     const toast = useToast();
     // null: đóng; "new": thêm mới; số: mã nhân viên đang sửa
     const [open, setOpen] = useState(null);
-    const [deleting, setDeleting] = useState(null);
+    // { type: "resign" | "reinstate" | "delete", employee }
+    const [dialog, setDialog] = useState(null);
     const [text, setText] = useState("");
     const [position, setPosition] = useState("");
-    const employees = query.data ?? [];
-    const editing = employees.find((e) => e.id === open);
+    const [resigned, setResigned] = useState(false);
+    const all = query.data ?? [];
+    const employees = all.filter((e) => isWorking(e) !== resigned);
+    const editing = all.find((e) => e.id === open);
 
     function finish(message) {
         // Xóa hoặc sửa nhân viên ảnh hưởng cả chấm công, lương và tài khoản
@@ -84,6 +156,9 @@ export function EmployeesPage() {
         { label: "Điện thoại", minor: true, cell: (e) => e.phone ?? "—" },
         { label: "Ngày sinh", minor: true, sort: (e) => e.birthDate ?? "", cell: (e) => formatDate(e.birthDate) },
         { label: "Vào làm", minor: true, sort: (e) => e.hireDate, cell: (e) => formatDate(e.hireDate) },
+        resigned
+            ? { label: "Ngày làm cuối", sort: (e) => e.lastWorkDate, cell: (e) => formatDate(e.lastWorkDate) }
+            : { label: "Trạng thái", minor: true, sort: (e) => STATUS_LABELS[e.status], cell: (e) => STATUS_LABELS[e.status] },
         { label: "Lương cơ bản (₫)", num: true, sort: (e) => e.baseSalary, cell: (e) => formatNumber(e.baseSalary, 0) },
     ];
     const addButton = <button type="button" className="button button-primary" onClick={() => setOpen("new")}><Plus aria-hidden />Thêm nhân viên</button>;
@@ -93,11 +168,11 @@ export function EmployeesPage() {
             title="Nhân viên"
             actions={addButton}
             panel={(open === "new" || editing) && (
-                <EmployeePanel key={open} employee={editing} onClose={() => setOpen(null)} onSaved={finish} onDelete={setDeleting} />
+                <EmployeePanel key={open} employee={editing} onClose={() => setOpen(null)} onSaved={finish} onAction={(type, employee) => setDialog({ type, employee })} />
             )}
         >
             <Loaded queries={[query]}>
-                {() => employees.length === 0 ? (
+                {() => all.length === 0 ? (
                     <Empty title="Chưa có nhân viên">Thêm hồ sơ đầu tiên. Mã nhân viên được cấp tự động và dùng trong file chấm công.</Empty>
                 ) : (
                     <>
@@ -107,10 +182,18 @@ export function EmployeesPage() {
                                 <option value="">Mọi chức vụ</option>
                                 {[...new Set([...POSITIONS, ...employees.map((e) => e.position)])].map((p) => <option key={p}>{p}</option>)}
                             </select>
+                            <select aria-label="Lọc theo tình trạng làm việc" value={resigned ? "resigned" : "working"} onChange={(e) => setResigned(e.target.value === "resigned")}>
+                                <option value="working">Đang làm việc</option>
+                                <option value="resigned">Đã nghỉ việc</option>
+                            </select>
                             <span role="status">{found.length === employees.length ? `${employees.length} người` : `${found.length} trong ${employees.length} người`}</span>
                         </div>
                         {found.length ? (
-                            <Table caption="Danh sách nhân viên" columns={columns} rows={found} selected={open} />
+                            <Table key={resigned} caption="Danh sách nhân viên" columns={columns} rows={found} selected={open} />
+                        ) : employees.length === 0 ? (
+                            <Empty title={resigned ? "Chưa có ai nghỉ việc" : "Không còn ai đang làm việc"}>
+                                {resigned ? "Người đã nghỉ việc hiện ở đây, kèm toàn bộ hồ sơ cũ." : "Chọn “Đã nghỉ việc” ở bộ lọc để xem hồ sơ cũ."}
+                            </Empty>
                         ) : (
                             <Empty title="Không tìm thấy ai" action={<button type="button" className="button" onClick={() => { setText(""); setPosition(""); }}>Bỏ bộ lọc</button>}>
                                 Thử từ khóa khác. Có thể gõ không dấu.
@@ -119,20 +202,7 @@ export function EmployeesPage() {
                     </>
                 )}
             </Loaded>
-            {deleting && (
-                <Dialog
-                    title={`Xóa ${deleting.name}?`}
-                    submitLabel="Xóa nhân viên"
-                    danger
-                    onClose={() => setDeleting(null)}
-                    onSubmit={async () => {
-                        await deleteEmployee(deleting.id);
-                        finish(`Đã xóa ${deleting.name}`);
-                    }}
-                >
-                    <p>Toàn bộ chấm công, bảng lương và tài khoản nhân viên của người này cũng bị xóa. Không thể hoàn tác.</p>
-                </Dialog>
-            )}
+            {dialog && <ActionDialog {...dialog} onClose={() => setDialog(null)} onDone={finish} />}
         </Page>
     );
 }

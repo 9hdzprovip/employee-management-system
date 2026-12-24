@@ -23,7 +23,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 
 ### 1.1 Cho nghỉ việc thay vì xóa
 
-- [ ] **Vấn đề:** xóa nhân viên làm mất luôn lịch sử chấm công và lương, do `ON DELETE CASCADE` trong V1.
+- [x] **Vấn đề:** xóa nhân viên làm mất luôn lịch sử chấm công và lương, do `ON DELETE CASCADE` trong V1.
 - **Hướng làm:** thêm trạng thái (thử việc, chính thức, đã nghỉ) và ngày nghỉ việc vào `employees`. Nút "Xóa" trên giao diện đổi thành "Cho nghỉ việc". Chỉ cho xóa hẳn khi nhân viên chưa có chấm công và lương.
 - **Lưu ý:**
   - Khóa tài khoản `EMPLOYEE` khi người đó nghỉ việc.
@@ -110,3 +110,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 ## Nhật ký quyết định
 
 Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
+
+- 2026-12-24: Ngày làm việc cuối cùng không được ở tương lai, vì cho nghỉ việc sẽ khóa tài khoản ngay lập tức.
+- 2026-12-24: Cho nghỉ việc chỉ tự khóa tài khoản `EMPLOYEE`. Tài khoản `ADMIN` và `HR` do quản trị viên tự khóa, để không vô tình khóa mất người quản trị cuối cùng.
+- 2026-12-24: Giữ `ON DELETE CASCADE` trong V1 vì khóa ngoại không có tên. `EmployeeService.deleteEmployee` chặn xóa khi còn chấm công hoặc lương.

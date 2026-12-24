@@ -6,7 +6,7 @@ import { getEmployees } from "../api/employees.js";
 import { getSalaryByMonth } from "../api/salary.js";
 import { getTotalSalary } from "../api/stats.js";
 import { Loaded, Page } from "../components/Page.jsx";
-import { formatMoney, formatMoneyShort, formatNumber, monthName, sum, toMonth } from "../lib/format.js";
+import { formatMoney, formatMoneyShort, formatNumber, isWorking, monthName, sum, toMonth } from "../lib/format.js";
 import { useMonth } from "../lib/session.jsx";
 
 const STATE_ICONS = { done: CircleCheck, todo: CircleDashed, warning: TriangleAlert };
@@ -28,7 +28,8 @@ const listNames = (people) => people.slice(0, 3).map((e) => e.name).join(", ") +
 function MonthlySteps({ month, employees, attendance, salary }) {
     const recorded = new Set(attendance.map((r) => r.employeeId));
     const paid = new Set(salary.map((r) => r.employeeId));
-    const missing = employees.filter((e) => e.hireDate.slice(0, 7) <= month && !recorded.has(e.id));
+    const missing = employees.filter((e) =>
+        e.hireDate.slice(0, 7) <= month && (!e.lastWorkDate || e.lastWorkDate.slice(0, 7) >= month) && !recorded.has(e.id));
     const outdated = salary.length > 0 && (recorded.size !== paid.size || [...recorded].some((id) => !paid.has(id)));
 
     return (
@@ -122,12 +123,13 @@ export function OverviewPage() {
         <Page title="Tổng quan" monthly>
             <Loaded queries={[employeesQuery, attendanceQuery, salaryQuery]}>
                 {(employees, attendance, salary) => {
+                    const working = employees.filter(isWorking);
                     const names = new Map(employees.map((e) => [e.id, e.name]));
                     const top = (key, unit) => attendance
                         .filter((r) => r[key] > 0)
                         .sort((a, b) => b[key] - a[key])
                         .map((r) => ({ key: r.id, label: names.get(r.employeeId) ?? "Không rõ", value: r[key], text: `${formatNumber(r[key])} ${unit}` }));
-                    const positions = [...Map.groupBy(employees, (e) => e.position)]
+                    const positions = [...Map.groupBy(working, (e) => e.position)]
                         .map(([label, list]) => ({ key: label, label, value: list.length, text: `${list.length} người` }))
                         .sort((a, b) => b.value - a.value);
                     const noAttendance = `Chưa có chấm công ${monthName(month)}.`;
@@ -139,7 +141,7 @@ export function OverviewPage() {
                             <div className="overview-lists">
                                 <Ranking title="Nghỉ không phép" tone="bad" rows={top("absentDays", "ngày")} empty={attendance.length ? "Không ai nghỉ không phép." : noAttendance} />
                                 <Ranking title="Tăng ca nhiều nhất" rows={top("overtimeHours", "giờ")} empty={attendance.length ? "Không ai tăng ca." : noAttendance} />
-                                <Ranking title={`${employees.length} nhân viên theo chức vụ`} rows={positions} hiddenLabel="chức vụ" empty="Chưa có nhân viên." />
+                                <Ranking title={`${working.length} nhân viên theo chức vụ`} rows={positions} hiddenLabel="chức vụ" empty="Chưa có nhân viên." />
                             </div>
                         </div>
                     );

@@ -1,5 +1,6 @@
 package com.example.Employee_management_system.dto;
 
+import com.example.Employee_management_system.entity.EmployeeStatus;
 import lombok.*;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
@@ -20,4 +21,5 @@ public class EmployeeUpdateDTO {
     @Positive(message = "Lương phải lớn hơn 0")
     private Double baseSalary;
     private LocalDate hireDate;
+    private EmployeeStatus status;
 }

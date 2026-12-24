@@ -8,6 +8,7 @@ import java.util.List;
 
 public interface AttendanceMonthlyRepository extends JpaRepository<AttendanceMonthly, Long> {
     List<AttendanceMonthly> findByMonth(String month);
+    boolean existsByEmployeeId(Long employeeId);
     List<AttendanceMonthly> findByEmployeeIdOrderByMonthDesc(Long employeeId);
     @Modifying
     @Transactional

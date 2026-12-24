@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.LocalDate;
 
@@ -174,10 +175,56 @@ class SecurityTests {
     void deletingAnEmployeeRemovesOnlyTheirEmployeeAccount() throws Exception {
         accountService.update(hrId, new AccountUpdateDTO(Role.HR, true, binh), bossId);
         MockHttpSession boss = login("boss");
+        mockMvc.perform(delete("/employees/" + an).session(boss).with(csrf())).andExpect(status().isBadRequest());
+        assertTrue(accountRepo.existsById(anAccountId));
+
+        salaryRepo.deleteAll();
         mockMvc.perform(delete("/employees/" + an).session(boss).with(csrf())).andExpect(status().isOk());
         mockMvc.perform(delete("/employees/" + binh).session(boss).with(csrf())).andExpect(status().isOk());
 
         assertFalse(accountRepo.existsById(anAccountId));
         assertTrue(accountRepo.findById(hrId).orElseThrow().getEmployeeId() == null);
+    }
+
+    @Test
+    void resigningKeepsPayrollAndLocksTheEmployeeAccount() throws Exception {
+        accountService.update(hrId, new AccountUpdateDTO(Role.HR, true, binh), bossId);
+        MockHttpSession anSession = login("an");
+        MockHttpSession boss = login("boss");
+        for (Long id : new Long[]{an, binh}) {
+            mockMvc.perform(resign(id, "2026-11-30").session(boss)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("RESIGNED"))
+                    .andExpect(jsonPath("$.lastWorkDate").value("2026-11-30"));
+        }
+
+        mockMvc.perform(get("/me/salary").session(anSession)).andExpect(status().isUnauthorized());
+        tryLogin("an", PASSWORD).andExpect(status().isUnauthorized());
+        tryLogin("hr", PASSWORD).andExpect(status().isNoContent());
+
+        // Bảng lương cũ vẫn tra được tên
+        mockMvc.perform(get("/salary?month=2026-11").session(boss)).andExpect(jsonPath("$.length()").value(2));
+        mockMvc.perform(get("/employees").session(boss)).andExpect(jsonPath("$[0].name").value("An"));
+        mockMvc.perform(get("/stats/employees/total").session(boss)).andExpect(jsonPath("$.totalEmployees").value(0));
+
+        mockMvc.perform(post("/employees/" + an + "/reinstate").session(boss).with(csrf()))
+                .andExpect(jsonPath("$.status").value("ACTIVE")).andExpect(jsonPath("$.lastWorkDate").isEmpty());
+        tryLogin("an", PASSWORD).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void resignationDateAndStatusAreChecked() throws Exception {
+        MockHttpSession boss = login("boss");
+        for (String date : new String[]{"2023-12-31", LocalDate.now().plusDays(1).toString()}) {
+            mockMvc.perform(resign(an, date).session(boss)).andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(put("/employees/" + an).session(boss).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"RESIGNED\"}")).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/employees/" + an + "/reinstate").session(boss).with(csrf())).andExpect(status().isBadRequest());
+        assertTrue(accountRepo.findById(anAccountId).orElseThrow().isEnabled());
+    }
+
+    private MockHttpServletRequestBuilder resign(Long id, String date) {
+        return post("/employees/" + id + "/resign").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"lastWorkDate\":\"" + date + "\"}");
     }
 }

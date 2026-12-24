@@ -1,5 +1,6 @@
 package com.example.Employee_management_system.dto;
 
+import com.example.Employee_management_system.entity.EmployeeStatus;
 import lombok.*;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
@@ -34,4 +35,7 @@ public class EmployeeCreateDTO {
 
     @NotNull(message = "Ngày vào làm không được để trống")
     private LocalDate hireDate;
+
+    // Bỏ trống thì là chính thức
+    private EmployeeStatus status;
 }

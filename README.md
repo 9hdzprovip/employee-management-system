@@ -5,7 +5,7 @@
 ## Chức năng
 
 - **Tổng quan**: việc còn phải làm trong tháng, quỹ lương cả năm, nghỉ không phép, tăng ca nhiều nhất, số người theo chức vụ.
-- **Nhân viên**: thêm, sửa, xóa, lọc theo chức vụ, tìm theo tên, mã hoặc số điện thoại (gõ không dấu cũng được).
+- **Nhân viên**: thêm, sửa, cho nghỉ việc (vẫn giữ chấm công và lương cũ), lọc theo chức vụ, tìm theo tên, mã hoặc số điện thoại (gõ không dấu cũng được).
 - **Chấm công**: nhập file Excel chấm công theo ngày, hệ thống tổng hợp thành số liệu tháng.
 - **Bảng lương**: tính lương tháng từ chấm công và lương cơ bản.
 - **Tài khoản**: tạo, khóa, phân quyền, đặt lại mật khẩu.
@@ -176,12 +176,14 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/employees/search?name=` | Tìm theo tên |
 | POST | `/employees` | Thêm nhân viên |
 | PUT | `/employees/{id}` | Cập nhật nhân viên, chỉ cần gửi các trường muốn đổi |
-| DELETE | `/employees/{id}` | Xóa nhân viên cùng chấm công, lương và tài khoản nhân viên |
+| POST | `/employees/{id}/resign` | Cho nghỉ việc (`lastWorkDate`), khóa tài khoản nhân viên |
+| POST | `/employees/{id}/reinstate` | Nhận lại làm việc |
+| DELETE | `/employees/{id}` | Xóa hồ sơ nhập nhầm, chỉ khi chưa có chấm công và lương |
 | POST | `/attendance/upload` | Tải file chấm công (form-data: `file`, `month`) |
 | GET | `/attendance?month=` | Chấm công theo tháng |
 | POST | `/salary/calculate?month=` | Tính lương tháng |
 | GET | `/salary?month=` | Bảng lương theo tháng |
-| GET | `/stats/employees/total` | Tổng số nhân viên |
+| GET | `/stats/employees/total` | Số nhân viên đang làm việc |
 | GET | `/stats/attendance/top-overtime?month=` | 5 người tăng ca nhiều nhất |
 | GET | `/stats/salary/total?month=` | Tổng quỹ lương |
 

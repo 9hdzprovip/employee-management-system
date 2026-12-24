@@ -10,3 +10,9 @@ export const updateEmployee = (id, dto) =>
 
 export const deleteEmployee = (id) =>
     request(`/employees/${id}`, { method: "DELETE", fallback: "Không thể xóa nhân viên" });
+
+export const resignEmployee = (id, lastWorkDate) =>
+    request(`/employees/${id}/resign`, { method: "POST", json: { lastWorkDate }, fallback: "Không thể cho nghỉ việc" });
+
+export const reinstateEmployee = (id) =>
+    request(`/employees/${id}/reinstate`, { method: "POST", fallback: "Không thể nhận lại nhân viên" });

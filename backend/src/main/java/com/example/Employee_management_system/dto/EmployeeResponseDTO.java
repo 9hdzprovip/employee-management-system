@@ -1,5 +1,6 @@
 package com.example.Employee_management_system.dto;
 
+import com.example.Employee_management_system.entity.EmployeeStatus;
 import lombok.*;
 import java.time.LocalDate;
 
@@ -18,4 +19,6 @@ public class EmployeeResponseDTO {
     private String position;
     private Double baseSalary;
     private LocalDate hireDate;
+    private EmployeeStatus status;
+    private LocalDate lastWorkDate;
 }
