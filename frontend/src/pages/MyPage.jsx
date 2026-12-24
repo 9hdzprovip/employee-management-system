@@ -9,6 +9,8 @@ import { employeeCode, formatDate, formatMoney, formatNumber, monthName } from "
 
 const money = (value) => (value == null ? "—" : formatNumber(value, 0));
 
+const shortMonth = (month) => `${Number(month.slice(5))}/${month.slice(0, 4)}`;
+
 /** Gộp chấm công và lương thành một dòng cho mỗi tháng */
 function byMonth(attendance, salary) {
     const months = new Map();
@@ -17,7 +19,13 @@ function byMonth(attendance, salary) {
 }
 
 const columns = (onOpen) => [
-    { label: "Tháng", cell: (r) => <button type="button" className="row-link" aria-label={`Xem từng ngày của ${monthName(r.month)}`} onClick={() => onOpen(r.month)}>{Number(r.month.slice(5))}/{r.month.slice(0, 4)}</button> },
+    {
+        label: "Tháng",
+        // Tháng chỉ có lương, không có chấm công, thì không có gì để mở
+        cell: (r) => r.workDays == null ? <strong>{shortMonth(r.month)}</strong> : (
+            <button type="button" className="row-link" aria-label={`Xem từng ngày của ${monthName(r.month)}`} onClick={() => onOpen(r.month)}>{shortMonth(r.month)}</button>
+        ),
+    },
     { label: "Đi làm", num: true, cell: (r) => r.workDays ?? "—" },
     { label: "Có phép", num: true, minor: true, cell: (r) => r.leaveDays ?? "—" },
     { label: "Không phép", num: true, minor: true, cell: (r) => <span className={r.absentDays ? "bad" : undefined}>{r.absentDays ?? "—"}</span> },
