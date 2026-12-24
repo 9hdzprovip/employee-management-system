@@ -7,11 +7,11 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 
 ## Hiện trạng
 
-Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
+Bốn giai đoạn đã xong, phát hành ở bản 1.0.0. Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ máy chấm công hoặc Excel → tính lương → nhân viên tự xem lương.
 
 - Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
 - Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V22.
-- Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
+- Frontend là React, đã vào `main`.
 
 ## Giai đoạn 0: Dọn dẹp
 
@@ -108,7 +108,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 - **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V23). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
-- **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
+- **Trang mới:** thêm một dòng vào nhóm phù hợp của `MENU` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
 
 ## Nhật ký quyết định
