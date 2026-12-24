@@ -2,7 +2,10 @@ package com.example.Employee_management_system.controller;
 
 import com.example.Employee_management_system.dto.EmployeeProfileDTO;
 import com.example.Employee_management_system.dto.EmployeeResponseDTO;
+import com.example.Employee_management_system.dto.LeaveRequestCreateDTO;
+import com.example.Employee_management_system.dto.LeaveRequestDTO;
 import com.example.Employee_management_system.dto.MyAttendanceDayDTO;
+import com.example.Employee_management_system.dto.MyLeaveDTO;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.Dependent;
 import com.example.Employee_management_system.entity.SalaryMonthly;
@@ -12,10 +15,13 @@ import com.example.Employee_management_system.service.AccountService;
 import com.example.Employee_management_system.service.DependentService;
 import com.example.Employee_management_system.service.EmployeeProfileService;
 import com.example.Employee_management_system.service.EmployeeService;
+import com.example.Employee_management_system.service.LeaveService;
 import com.example.Employee_management_system.service.PayrollExportService;
 import com.example.Employee_management_system.service.SalaryService;
 import com.example.Employee_management_system.exception.NotFoundException;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -35,6 +41,7 @@ public class MyController {
     private final EmployeeProfileService profileService;
     private final DependentService dependentService;
     private final PayrollExportService payrollExport;
+    private final LeaveService leaveService;
 
     @GetMapping("/profile")
     public EmployeeResponseDTO profile(@AuthenticationPrincipal AccountPrincipal principal) {
@@ -71,6 +78,25 @@ public class MyController {
     @GetMapping("/payslip")
     public ResponseEntity<byte[]> payslip(@AuthenticationPrincipal AccountPrincipal principal, @RequestParam String month) {
         return payrollExport.payslip(employeeId(principal), month).toResponse();
+    }
+
+    /** Số phép còn lại và các đơn của một năm. */
+    @GetMapping("/leave")
+    public MyLeaveDTO leave(@AuthenticationPrincipal AccountPrincipal principal, @RequestParam int year) {
+        return leaveService.getOwn(employeeId(principal), year);
+    }
+
+    @PostMapping("/leave")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LeaveRequestDTO submitLeave(@AuthenticationPrincipal AccountPrincipal principal,
+                                       @Valid @RequestBody LeaveRequestCreateDTO dto) {
+        return leaveService.submit(employeeId(principal), dto);
+    }
+
+    @PostMapping("/leave/{id}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void withdrawLeave(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable Long id) {
+        leaveService.withdraw(employeeId(principal), id, principal.getUsername());
     }
 
     private Long employeeId(AccountPrincipal principal) {

@@ -16,6 +16,7 @@ public interface AttendanceDayRepository extends JpaRepository<AttendanceDay, Lo
     List<AttendanceDay> findByEmployeeIdInAndWorkDateBetween(Collection<Long> employeeIds, LocalDate from, LocalDate to);
     List<AttendanceDay> findByWorkDateBetweenAndIssueNotNullOrderByWorkDateAscEmployeeIdAsc(LocalDate from, LocalDate to);
     Optional<AttendanceDay> findByEmployeeIdAndWorkDate(Long employeeId, LocalDate workDate);
+    List<AttendanceDay> findByWorkDateBetween(LocalDate from, LocalDate to);
     boolean existsByWorkDateBetween(LocalDate from, LocalDate to);
     long countByWorkDateBetweenAndIssueNotNull(LocalDate from, LocalDate to);
     long countByWorkDateBetweenAndSource(LocalDate from, LocalDate to, DaySource source);

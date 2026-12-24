@@ -36,6 +36,7 @@ public class PunchImportService {
     private final EmployeeRepository employeeRepo;
     private final HolidayService holidayService;
     private final AuditService audit;
+    private final LeaveAttendance leave;
 
     /** Tính như khi nhập nhưng không ghi gì. */
     @Transactional(readOnly = true)
@@ -55,7 +56,13 @@ public class PunchImportService {
             dayRepo.deleteImported(plan.employeeIds(), plan.dates());
             dayRepo.deleteHolidays(plan.employeeIds(), plan.summary().from(), plan.summary().to());
             dayRepo.saveAll(plan.days());
-            attendance.refreshTotals(range, plan.employeeIds());
+            // Cả người không có trong file và ngày không ai chấm công
+            List<AttendanceDay> onLeave = LeaveAttendance.missing(leave.approvedIn(range),
+                    dayRepo.findByWorkDateBetween(range.atDay(1), range.atEndOfMonth()));
+            dayRepo.saveAll(onLeave);
+            Set<Long> changed = new HashSet<>(plan.employeeIds());
+            onLeave.forEach(d -> changed.add(d.getEmployeeId()));
+            attendance.refreshTotals(range, changed);
             audit.record(AuditAction.ATTENDANCE_IMPORTED, month, "Chấm công " + AuditService.month(month),
                     "Từ máy chấm công: " + plan.employeeIds().size() + " người, " + plan.days().size() + " dòng");
         }
@@ -109,6 +116,7 @@ public class PunchImportService {
         Map<DayRef, AttendanceDay> saved = times.isEmpty() ? Map.of()
                 : dayRepo.findByEmployeeIdInAndWorkDateBetween(times.keySet(), month.atDay(1), month.atEndOfMonth()).stream()
                         .collect(Collectors.toMap(d -> new DayRef(d.getEmployeeId(), d.getWorkDate()), Function.identity()));
+        Map<Long, Set<LocalDate>> approvedLeave = leave.approvedIn(month);
         List<AttendanceDay> days = new ArrayList<>();
         List<DayRef> keptManual = new ArrayList<>();
         List<DayRef> outside = new ArrayList<>();
@@ -123,7 +131,12 @@ public class PunchImportService {
                 } else if (old != null && old.getSource() == DaySource.MANUAL) {
                     keptManual.add(ref);
                 } else if (!own.isEmpty() || schedule.isWorkingDay(date)) {
-                    days.add(keepConfirmation(toDay(ref, own, schedule, holidays.get(date)), old));
+                    AttendanceDay day = keepConfirmation(toDay(ref, own, schedule, holidays.get(date)), old);
+                    // Nhân sự đã xác nhận có đi làm thì không hỏi lại. Đơn duyệt sau lần xác nhận đó đã xóa tên người xác nhận
+                    if (LeaveAttendance.covers(approvedLeave, day) && !(day.getStatus() == AttendanceStatus.WORK && day.getEditedBy() != null)) {
+                        LeaveAttendance.apply(day);
+                    }
+                    days.add(day);
                 }
             }
         }

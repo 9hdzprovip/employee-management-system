@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * Ngày lễ quyết định hệ số tăng ca, nên mọi thay đổi phải khóa tháng của ngày đó
@@ -60,6 +61,10 @@ public class HolidayService {
     /** Các ngày lễ trong một tháng, dùng khi xét đơn nghỉ phép và tính hệ số tăng ca. */
     public Set<LocalDate> datesIn(YearMonth month) {
         return namesIn(month).keySet();
+    }
+
+    public Set<LocalDate> datesBetween(LocalDate from, LocalDate to) {
+        return holidayRepo.findByDateBetweenOrderByDateAsc(from, to).stream().map(Holiday::getDate).collect(Collectors.toSet());
     }
 
     /** Ngày lễ và tên trong một tháng, xếp theo ngày. */
