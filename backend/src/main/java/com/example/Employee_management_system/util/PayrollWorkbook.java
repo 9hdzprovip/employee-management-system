@@ -2,6 +2,7 @@ package com.example.Employee_management_system.util;
 
 import com.example.Employee_management_system.dto.PayrollLine;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
+import com.example.Employee_management_system.entity.EmployerCostKind;
 import com.example.Employee_management_system.entity.PayLineKind;
 import com.example.Employee_management_system.entity.PayrollMonth;
 import org.apache.poi.ss.usermodel.*;
@@ -28,11 +29,12 @@ public final class PayrollWorkbook {
     private static final String[] HEADERS = {"Mã", "Họ tên", "Phòng ban", "Chức vụ",
             "Đi làm", "Nghỉ có phép", "Nghỉ không phép", "Tăng ca (giờ)",
             "Lương cơ bản", "Lương theo ngày công", "Tiền tăng ca", "Phụ cấp", "Thưởng", "Phạt", "Bảo hiểm", "Thuế TNCN",
-            "Khấu trừ khác", "Thực nhận (₫)"};
-    private static final int[] WIDTHS = {9, 26, 20, 18, 9, 10, 11, 10, 15, 15, 14, 14, 14, 13, 14, 14, 14, 16};
+            "Khấu trừ khác", "Thực nhận (₫)", "Bảo hiểm công ty đóng", "Kinh phí công đoàn", "Tổng chi phí công ty"};
+    private static final int[] WIDTHS = {9, 26, 20, 18, 9, 10, 11, 10, 15, 15, 14, 14, 14, 13, 14, 14, 14, 16, 15, 14, 16};
     /** Các khoản ở những cột ngay sau lương cơ bản, cộng lại bằng thực nhận. */
     private static final PayLineKind[] KINDS = {PayLineKind.WORK, PayLineKind.OVERTIME, PayLineKind.ALLOWANCE, PayLineKind.BONUS,
             PayLineKind.PENALTY, PayLineKind.INSURANCE, PayLineKind.TAX, PayLineKind.DEDUCTION};
+    private static final int FINAL_SALARY = BASE_SALARY + 1 + KINDS.length;
     private static final Set<PayLineKind> HIDDEN_WHEN_EMPTY = EnumSet.range(PayLineKind.BONUS, PayLineKind.DEDUCTION);
 
     private PayrollWorkbook() {
@@ -77,6 +79,11 @@ public final class PayrollWorkbook {
                         && lines.stream().allMatch(line -> line.sum(kind).signum() == 0));
             }
 
+            // Các tháng theo cách tính cũ không có khoản công ty đóng
+            for (int i = FINAL_SALARY + 1; i < HEADERS.length; i++) {
+                sheet.setColumnHidden(i, lines.stream().allMatch(line -> line.employerCosts().isEmpty()));
+            }
+
             int next = HEADER_ROW + 1;
             for (PayrollLine line : lines) {
                 fill(sheet.createRow(next++), line, text, workbook.getCellStyleAt(0), money);
@@ -115,7 +122,10 @@ public final class PayrollWorkbook {
         for (int i = 0; i < KINDS.length; i++) {
             put(row, BASE_SALARY + 1 + i, line.sum(KINDS[i]), money);
         }
-        put(row, BASE_SALARY + 1 + KINDS.length, line.finalSalary(), money);
+        put(row, FINAL_SALARY, line.finalSalary(), money);
+        put(row, FINAL_SALARY + 1, line.sum(EmployerCostKind.INSURANCE), money);
+        put(row, FINAL_SALARY + 2, line.sum(EmployerCostKind.UNION_FEE), money);
+        put(row, FINAL_SALARY + 3, line.companyCost(), money);
     }
 
     private static void addTotals(Row row, Workbook workbook, DataFormat formats) {
