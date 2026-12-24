@@ -4,6 +4,7 @@ import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.entity.AttendanceDay;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.AttendanceStatus;
+import com.example.Employee_management_system.entity.AuditAction;
 import com.example.Employee_management_system.entity.Employee;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.AttendanceDayRepository;
@@ -27,6 +28,7 @@ public class AttendanceService {
     private final AttendanceDayRepository dayRepo;
     private final EmployeeRepository employeeRepo;
     private final PayrollMonthService payrollMonths;
+    private final AuditService audit;
 
     public List<AttendanceMonthly> getAttendanceByMonth(String month) {
         return attendanceRepo.findByMonth(month);
@@ -100,6 +102,7 @@ public class AttendanceService {
 
         // 5) Thay toàn bộ dữ liệu cũ của tháng này (nếu upload lại)
         List<AttendanceDay> days = records.stream().map(this::toDay).toList();
+        boolean replacing = !attendanceRepo.findByMonth(month).isEmpty();
         dayRepo.deleteBetween(expectedMonth.atDay(1), expectedMonth.atEndOfMonth());
         attendanceRepo.deleteByMonth(month);
         dayRepo.saveAll(days);
@@ -108,6 +111,9 @@ public class AttendanceService {
         Map<Long, List<AttendanceDay>> grouped =
                 days.stream().collect(Collectors.groupingBy(AttendanceDay::getEmployeeId));
         grouped.forEach((employeeId, own) -> attendanceRepo.save(total(employeeId, month, own)));
+
+        audit.record(AuditAction.ATTENDANCE_IMPORTED, month, "Chấm công " + AuditService.month(month),
+                grouped.size() + " người, " + days.size() + " dòng" + (replacing ? ", thay dữ liệu cũ của tháng" : ""));
     }
 
     private AttendanceDay toDay(DailyRecord r) {

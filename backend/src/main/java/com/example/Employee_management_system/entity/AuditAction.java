@@ -1,0 +1,52 @@
+package com.example.Employee_management_system.entity;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+import java.util.Arrays;
+import java.util.List;
+
+/** Các thao tác được ghi nhật ký. Tên được lưu trong database, nên không đổi tên hay bỏ đi khi đã phát hành. */
+@Getter
+@RequiredArgsConstructor
+public enum AuditAction {
+    BASE_SALARY_ADDED(Group.BASE_SALARY),
+    BASE_SALARY_CHANGED(Group.BASE_SALARY),
+    BASE_SALARY_DELETED(Group.BASE_SALARY),
+
+    PAYROLL_SETTING_ADDED(Group.PAYROLL_SETTING),
+    PAYROLL_SETTING_CHANGED(Group.PAYROLL_SETTING),
+    PAYROLL_SETTING_DELETED(Group.PAYROLL_SETTING),
+
+    ATTENDANCE_IMPORTED(Group.PAYROLL),
+    PAYROLL_CALCULATED(Group.PAYROLL),
+    PAYROLL_CLOSED(Group.PAYROLL),
+    PAYROLL_REOPENED(Group.PAYROLL),
+
+    ACCOUNT_CREATED(Group.ACCESS),
+    ACCOUNT_ROLE_CHANGED(Group.ACCESS),
+    ACCOUNT_LOCKED(Group.ACCESS),
+    ACCOUNT_UNLOCKED(Group.ACCESS),
+    ACCOUNT_LINK_CHANGED(Group.ACCESS),
+    ACCOUNT_PASSWORD_RESET(Group.ACCESS),
+    /** Chủ tài khoản tự đổi */
+    ACCOUNT_PASSWORD_CHANGED(Group.ACCESS),
+    ACCOUNT_DELETED(Group.ACCESS),
+    DEPARTMENT_MANAGER_CHANGED(Group.ACCESS);
+
+    /** Nhóm để lọc trên giao diện */
+    public enum Group {
+        BASE_SALARY,
+        PAYROLL_SETTING,
+        /** Chấm công và bảng lương của từng tháng */
+        PAYROLL,
+        /** Tài khoản và quyền */
+        ACCESS;
+
+        public List<AuditAction> actions() {
+            return Arrays.stream(AuditAction.values()).filter(action -> action.group == this).toList();
+        }
+    }
+
+    private final Group group;
+}

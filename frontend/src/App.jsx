@@ -10,6 +10,7 @@ import { ROLE_LABELS } from "./lib/format.js";
 import { MonthProvider, UserContext } from "./lib/session.jsx";
 import { AccountsPage } from "./pages/AccountsPage.jsx";
 import { AttendancePage } from "./pages/AttendancePage.jsx";
+import { AuditLogPage } from "./pages/AuditLogPage.jsx";
 import { ContractsPage } from "./pages/ContractsPage.jsx";
 import { DepartmentsPage } from "./pages/DepartmentsPage.jsx";
 import { EmployeesPage } from "./pages/EmployeesPage.jsx";
@@ -34,6 +35,7 @@ const PAGES = [
     { path: "/luong", label: "Bảng lương", Component: SalaryPage, allowed: isManager },
     { path: "/cau-hinh-luong", label: "Cấu hình lương", Component: PayrollSettingsPage, allowed: isManager },
     { path: "/tai-khoan", label: "Tài khoản", Component: AccountsPage, allowed: (user) => user.role === "ADMIN" },
+    { path: "/nhat-ky", label: "Nhật ký", Component: AuditLogPage, allowed: (user) => user.role === "ADMIN" },
     { path: "/toi", label: "Lương của tôi", Component: MyPage, allowed: (user) => user.employeeId != null },
     // Trưởng phòng, khác với isManager ở trên là quyền ADMIN hoặc HR
     { path: "/phong-toi-quan-ly", label: "Phòng tôi quản lý", Component: TeamPage, allowed: (user) => user.managesTeam },

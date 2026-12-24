@@ -49,6 +49,7 @@ public class SecurityConfig {
                         // Ai đăng nhập cũng gọi được, TeamAccessService kiểm tra có phải trưởng phòng không
                         .requestMatchers("/team/**").authenticated()
                         .requestMatchers("/accounts/**", "/salary/reopen").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/audit-logs").hasRole("ADMIN")
                         .requestMatchers("/employees/**", "/departments/**", "/holidays/**", "/contracts/**",
                                         "/attendance/**", "/salary/**", "/stats/**")
                                 .hasAnyRole("ADMIN", "HR")

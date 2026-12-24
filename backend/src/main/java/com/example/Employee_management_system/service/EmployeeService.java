@@ -5,7 +5,10 @@ import com.example.Employee_management_system.dto.BaseSalaryDTO;
 import com.example.Employee_management_system.dto.EmployeeCreateDTO;
 import com.example.Employee_management_system.dto.EmployeeResponseDTO;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
+import com.example.Employee_management_system.entity.Account;
+import com.example.Employee_management_system.entity.AuditAction;
 import com.example.Employee_management_system.entity.Employee;
+import com.example.Employee_management_system.entity.Department;
 import com.example.Employee_management_system.entity.EmployeeStatus;
 import com.example.Employee_management_system.entity.Role;
 import com.example.Employee_management_system.exception.BadRequestException;
@@ -38,6 +41,7 @@ public class EmployeeService {
     private final DepartmentRepository departmentRepository;
     private final ContractRepository contractRepository;
     private final BaseSalaryService baseSalaryService;
+    private final AuditService audit;
 
     // Mapping method
     private EmployeeResponseDTO mapToResponse(Employee e) {
@@ -170,12 +174,24 @@ public class EmployeeService {
         }
         emp.setStatus(EmployeeStatus.RESIGNED);
         emp.setLastWorkDate(lastWorkDate);
-        departmentRepository.findByManagerId(id).forEach(department -> department.setManagerId(null));
+        departmentRepository.findByManagerId(id).forEach(department -> {
+            department.setManagerId(null);
+            recordManagerLeft(department, emp, "nghỉ việc");
+        });
         // Tài khoản ADMIN/HR do quản trị viên tự khóa, để hệ thống luôn còn người quản trị
-        accountRepository.findByEmployeeId(id)
-                .filter(account -> account.getRole() == Role.EMPLOYEE)
-                .ifPresent(account -> account.setEnabled(false));
+        accountRepository.findForUpdateByEmployeeId(id)
+                .filter(account -> account.getRole() == Role.EMPLOYEE && account.isEnabled())
+                .ifPresent(account -> {
+                    account.setEnabled(false);
+                    audit.record(AuditAction.ACCOUNT_LOCKED, account.getId(), account.getUsername(),
+                            "Tự khóa vì " + AuditService.nameOf(emp) + " nghỉ việc");
+                });
         return mapToResponse(emp);
+    }
+
+    private void recordManagerLeft(Department department, Employee manager, String reason) {
+        audit.record(AuditAction.DEPARTMENT_MANAGER_CHANGED, department.getId(), department.getName(),
+                AuditService.change(AuditService.nameOf(manager), "chưa có") + ", do " + reason);
     }
 
     /** Tài khoản không tự mở lại, quản trị viên mở ở trang Tài khoản. */
@@ -212,9 +228,7 @@ public class EmployeeService {
     /** Chỉ dùng cho hồ sơ nhập nhầm. Người đã có chấm công hoặc lương thì phải cho nghỉ việc. */
     @Transactional
     public void deleteEmployee(Long id) {
-        if (!employeeRepository.existsById(id)) {
-            throw new NotFoundException("Không tìm thấy nhân viên!");
-        }
+        Employee emp = find(id);
         if (attendanceRepository.existsByEmployeeId(id) || salaryRepository.existsByEmployeeId(id)) {
             throw new BadRequestException("Nhân viên đã có chấm công hoặc lương nên không xóa được. Hãy cho nghỉ việc.");
         }
@@ -222,10 +236,25 @@ public class EmployeeService {
             throw new BadRequestException("Nhân viên còn hợp đồng nên không xóa được. Hãy cho nghỉ việc, hoặc xóa hợp đồng trước nếu nhập nhầm.");
         }
         // Tài khoản ADMIN/HR vẫn giữ lại, database tự gỡ liên kết với nhân viên
-        accountRepository.findByEmployeeId(id)
-                .filter(account -> account.getRole() == Role.EMPLOYEE)
-                .ifPresent(accountRepository::delete);
+        accountRepository.findByEmployeeId(id).ifPresent(account -> {
+            if (account.getRole() == Role.EMPLOYEE) {
+                accountRepository.delete(account);
+            }
+            recordEmployeeDeleted(account, emp);
+        });
+        departmentRepository.findByManagerId(id)
+                .forEach(department -> recordManagerLeft(department, emp, "xóa hồ sơ"));
+        // Các mức lương mất theo hồ sơ
+        audit.record(AuditAction.BASE_SALARY_DELETED, id, AuditService.nameOf(emp), "Mọi mức lương, do xóa hồ sơ");
         employeeRepository.deleteById(id);
+    }
+
+    private void recordEmployeeDeleted(Account account, Employee emp) {
+        boolean deleted = account.getRole() == Role.EMPLOYEE;
+        audit.record(deleted ? AuditAction.ACCOUNT_DELETED : AuditAction.ACCOUNT_LINK_CHANGED,
+                account.getId(), account.getUsername(), deleted
+                        ? "Xóa theo hồ sơ của " + AuditService.nameOf(emp)
+                        : AuditService.change(AuditService.nameOf(emp), "không gắn") + ", do xóa hồ sơ");
     }
 
     // GET ALL
