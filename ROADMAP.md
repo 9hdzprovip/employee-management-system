@@ -10,7 +10,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
 
 - Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
-- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V14.
+- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V15.
 - Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
 
 ## Giai đoạn 0: Dọn dẹp
@@ -63,13 +63,14 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 - [x] **2.1 Chấm công theo ngày:** lưu từng ngày thay vì chỉ lưu tổng tháng, tổng tháng tính từ dữ liệu ngày. Tháng cũ chỉ có số tổng, phải giữ lại được.
 - [x] **2.2 Ngày lễ:** danh sách ngày nghỉ lễ theo năm.
 - [x] **2.3 Vai trò quản lý:** chỉ xem và duyệt đơn của người trong phòng mình. Kiểm tra ở backend, không chỉ ẩn trên giao diện. Phần duyệt đơn làm cùng 2.4, dùng `TeamAccessService.requireManagedEmployee`.
-- [ ] **2.4 Đơn nghỉ phép:** nhân viên gửi → quản lý duyệt hoặc từ chối kèm lý do → đơn được duyệt tự vào chấm công.
-- [ ] **2.5 Số phép còn lại:** cấp theo năm, trừ khi đơn được duyệt.
+- [x] **2.4 Đơn nghỉ phép:** nhân viên gửi → quản lý duyệt hoặc từ chối kèm lý do → đơn được duyệt tự vào chấm công.
+- [x] **2.5 Số phép còn lại:** cấp theo năm, trừ khi đơn được duyệt.
+  - Làm tiếp: nghỉ nửa ngày (số ngày công đang là số nguyên), nghỉ không lương và nghỉ việc riêng có lương, chuyển phép sang năm sau.
 - [ ] **2.6 Đơn tăng ca:** cùng quy trình với đơn nghỉ phép.
 - [x] **2.7 Nhập từ máy chấm công:** đọc các lần chấm, ghép với giờ làm việc thành ngày công, nhân sự chỉ xử lý ngày bất thường. File Excel đã tổng hợp vẫn dùng được.
   - Làm tiếp: nghỉ nửa ngày, ca đêm, nhập nhanh cả tháng cho người không dùng máy chấm công.
 
-**Cần quyết định:** khi file Excel mâu thuẫn với đơn đã duyệt thì bên nào được ưu tiên.
+**Đã quyết định:** khi file chấm công mâu thuẫn với đơn đã duyệt, xem nhật ký bên dưới.
 
 ## Giai đoạn 3: Tính lương sát thực tế
 
@@ -100,7 +101,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 ## Lưu ý kỹ thuật
 
-- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V15). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V16). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
@@ -133,3 +134,8 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Trưởng phòng không phải một `Role`. Quyền đi theo `departments.manager_id` và đọc từ database ở mỗi request, nên đổi trưởng phòng là có hiệu lực ngay. Người ngoài phòng và người không tồn tại báo cùng một lỗi 404.
 - 2026-12-24: Trưởng phòng xem được chấm công của phòng, kể cả của người đã nghỉ, nhưng không xem được lương, giấy tờ, hợp đồng và số điện thoại. Chưa lưu lịch sử phòng ban, nên trưởng phòng mới thấy cả chấm công cũ của người chuyển đến.
 - 2026-12-24: Nhật ký thao tác ghi trong cùng transaction với thao tác, không có khóa ngoại và không sửa, xóa được qua API. Chưa ghi ngày lễ (thêm khi làm 3.2), người phụ thuộc (3.5) và việc chuyển phòng ban.
+- 2026-12-24: File chấm công ghi vắng hoặc không có dữ liệu thì theo đơn đã duyệt. File ghi có đi làm thì ngày đó cần kiểm tra; nhân sự xác nhận có đi làm thì ngày phép được trả lại.
+- 2026-12-24: File Excel ghi nghỉ có phép mà không có đơn thì phải xác nhận trước khi chốt lương. Xác nhận xong vẫn được trả lương nhưng không trừ phép năm, vì có thể là nghỉ việc riêng có lương.
+- 2026-12-24: Trưởng phòng duyệt đơn của phòng mình, `HR` và `ADMIN` duyệt được đơn của mọi người, không ai tự duyệt đơn của mình. Nhân viên tự rút đơn đã duyệt khi chưa đến ngày nghỉ, sau đó phải nhờ nhân sự thu hồi.
+- 2026-12-24: Đơn chỉ dành cho phép năm, nghỉ cả ngày, nằm trong một năm và không vượt số phép còn lại. Tháng đã chốt lương thì không gửi, duyệt hay thu hồi đơn được.
+- 2026-12-24: Số phép tự tính: 12 ngày, thêm 1 ngày cho mỗi 5 năm (Điều 113, 114 Bộ luật Lao động), chưa đủ năm thì theo số tháng (Điều 66 Nghị định 145/2020/NĐ-CP). Quy định không nói cách làm tròn nên làm tròn từ nửa ngày trở lên. Số phép đã dùng luôn tính lại từ `leave_days` và chấm công, không lưu sẵn.

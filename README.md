@@ -10,6 +10,7 @@
 - **Hợp đồng**: loại, thời hạn, ngày chấm dứt, nhắc hợp đồng sắp hoặc đã hết hạn.
 - **Hồ sơ**: CCCD, tài khoản ngân hàng, mã số thuế và người phụ thuộc của từng nhân viên.
 - **Ngày lễ**: danh sách ngày nghỉ lễ theo năm.
+- **Nghỉ phép**: nhân viên gửi đơn, trưởng phòng hoặc nhân sự duyệt, số phép còn lại tự tính. Đơn đã duyệt tự vào chấm công.
 - **Chấm công**: nhập file xuất từ máy chấm công, hệ thống tự ghép giờ vào, giờ ra và chỉ để lại các ngày bất thường cần kiểm tra. Cũng nhập được file Excel đã tổng hợp sẵn.
 - **Bảng lương**: tính lương tháng từ chấm công và lương cơ bản, chốt lương, xuất bảng lương Excel và phiếu lương PDF.
 - **Cấu hình lương**: số ngày công chuẩn, tiền tăng ca, tiền phạt và phụ cấp, đổi theo tháng.
@@ -223,9 +224,13 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/me/attendance/days?month=` | Chấm công từng ngày của mình |
 | GET | `/me/payslip?month=` | Phiếu lương PDF của mình |
 | GET | `/me/personal-info`, `/me/dependents` | Giấy tờ (chỉ hiện 4 số cuối) và người phụ thuộc của mình |
+| GET, POST | `/me/leave` | Số phép và đơn của mình trong một năm (`?year=`), gửi đơn nghỉ phép |
+| POST | `/me/leave/{id}/cancel` | Rút đơn đang chờ, hoặc đơn đã duyệt mà chưa đến ngày nghỉ |
 | GET | `/team/members` | Người trong các phòng mình quản lý (chỉ trưởng phòng) |
 | GET | `/team/attendance?month=` | Chấm công tháng của họ |
 | GET | `/team/attendance/days?employeeId=&month=` | Chấm công từng ngày của một người trong số đó |
+| GET | `/team/leave?year=` | Đơn nghỉ phép của họ |
+| POST | `/team/leave/{id}/decision` | Duyệt hoặc từ chối một đơn |
 | GET, POST | `/accounts` | Danh sách, thêm tài khoản (chỉ `ADMIN`) |
 | PUT, DELETE | `/accounts/{id}` | Sửa, xóa tài khoản (chỉ `ADMIN`) |
 | PUT | `/accounts/{id}/password` | Đặt lại mật khẩu (chỉ `ADMIN`) |
@@ -249,6 +254,10 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET, POST | `/holidays` | Ngày lễ của một năm (`?year=`), thêm ngày lễ |
 | PUT, DELETE | `/holidays/{id}` | Sửa, xóa ngày lễ |
 | POST | `/holidays/copy-fixed?year=` | Chép các ngày cố định theo dương lịch từ năm trước |
+| GET | `/leave?year=` | Đơn nghỉ phép của mọi người |
+| POST | `/leave/{id}/decision`, `/leave/{id}/cancel` | Duyệt hoặc từ chối đơn, thu hồi đơn đã duyệt |
+| GET | `/leave/balances?year=` | Số phép được hưởng, đã dùng và còn lại của từng người |
+| PUT | `/leave/allowances` | Đặt riêng số phép của một người trong một năm |
 | GET, POST | `/departments` | Danh sách, thêm phòng ban (`name`, `managerId`) |
 | PUT, DELETE | `/departments/{id}` | Sửa, xóa phòng ban |
 | POST | `/attendance/upload` | Tải file Excel đã tổng hợp (form-data: `file`, `month`) |
