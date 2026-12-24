@@ -339,4 +339,31 @@ class StatutoryPayTests {
         mockMvc.perform(delete(url + "/" + id).with(user("hr").roles("HR")).with(csrf())).andExpect(status().isNoContent());
         assertEquals(List.of(), payItems.getAll(an));
     }
+
+    @Test
+    void onlyHrSeesWhatTheCompanyPays() throws Exception {
+        work();
+        salaryService.calculateSalaryMonthly(MONTH);
+        String url = "/salary/employer-costs?month=" + MONTH;
+        mockMvc.perform(get(url).with(user("hr").roles("HR"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$['" + an + "'].length()").value(4))
+                .andExpect(jsonPath("$['" + an + "'][0].amount").value(3_640_000))
+                .andExpect(jsonPath("$['" + an + "'][3].kind").value("UNION_FEE"));
+        mockMvc.perform(get(url).with(user("an").roles("EMPLOYEE"))).andExpect(status().isForbidden());
+        // /me/salary trả về cùng kiểu dữ liệu với /salary
+        mockMvc.perform(get("/salary?month=" + MONTH).with(user("hr").roles("HR"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lines").exists()).andExpect(jsonPath("$[0].employerCosts").doesNotExist());
+    }
+
+    @Test
+    void aPayrollWithoutEmployerCostsMustBeRecalculated() {
+        work();
+        salaryService.calculateSalaryMonthly(MONTH);
+        // Như bảng lương tính trước V21
+        jdbc.update("DELETE FROM employer_costs");
+        assertThrows(BadRequestException.class, this::close);
+        salaryService.calculateSalaryMonthly(MONTH);
+        close();
+        assertEquals(4, salaryRepo.findByMonth(MONTH).get(0).getEmployerCosts().size());
+    }
 }

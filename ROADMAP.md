@@ -80,7 +80,8 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 - [x] **3.2 Tăng ca theo hệ số:** ít nhất 150% ngày thường, 200% ngày nghỉ hằng tuần và ngày nghỉ bù, 300% ngày lễ. Đi làm ngày nghỉ trong tuần có giờ tăng ca thì chỉ trả theo giờ.
 - [x] **3.3 Bỏ khoản phạt nghỉ không phép:** ngày đó vốn đã không được trả lương, và Bộ luật Lao động cấm phạt tiền thay cho kỷ luật lao động.
 - [x] **3.4 Bảo hiểm bắt buộc:** người lao động đóng 10,5% (BHXH 8%, BHYT 1,5%, BHTN 1%), có mức trần.
-  - Làm tiếp: phần công ty đóng, đánh dấu người được miễn đóng (như người đã nghỉ hưu).
+  - Phần công ty đóng (bảo hiểm 21,5%, kinh phí công đoàn 2%) lưu ở `employer_costs`.
+  - Làm tiếp: đánh dấu người được miễn đóng (như người đã nghỉ hưu).
 - [x] **3.5 Thuế TNCN:** biểu lũy tiến, giảm trừ bản thân và người phụ thuộc. Hợp đồng thử việc hoặc dưới 3 tháng khấu trừ 10%.
   - Làm tiếp: thuế của giờ tăng ca vượt mức luật cho phép, bản cam kết không khấu trừ 10%, quyết toán cuối năm.
 - [x] **3.6 Phụ cấp, thưởng, khấu trừ:** lưu thành từng dòng của bảng lương (`salary_lines`), khai theo tháng cho từng người (`pay_items`).
@@ -160,6 +161,7 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Số CCCD hoặc mã số thuế trùng với người khác chỉ báo cho nhân sự lúc duyệt, để nhân viên không dò được số nào đã có trong hệ thống. Người phụ thuộc chưa xin sửa qua yêu cầu được, chỉ ghi vào lời nhắn.
 - 2026-12-24: Thêm một khoản cho nhiều người thì lưu tất cả hoặc không lưu gì. Ai đã có khoản cùng loại, cùng tên trong thời gian đó thì cả lần gửi bị từ chối, để bấm hai lần không thành trả hai lần. Khai cho từng người thì không chặn, vì có thể cố ý trả hai khoản giống nhau.
 - 2026-12-24: Phần trăm lương cơ bản chỉ là cách điền nhanh trên giao diện. Hệ thống lưu số tiền đã hiện cho nhân sự xem, nên đổi lương cơ bản về sau không làm khoản đó đổi theo.
+- 2026-12-24: Phần công ty đóng để ở bảng riêng, vì các dòng của `salary_lines` phải cộng lại đúng bằng thực nhận. Chỉ nhân sự xem được. Tháng đã tính mà chưa chốt thì phải tính lại để có phần này, thực nhận không đổi; tháng đã chốt thì để trống.
 - 2026-12-24: Email nhận thư nằm ở `accounts.email`, tách khỏi email trong hồ sơ. Nhân sự sửa được hồ sơ, nên dùng chung thì nhân sự đặt lại được mật khẩu của quản trị viên. Chỉ `ADMIN` hoặc chủ tài khoản (nhập mật khẩu hiện tại) đổi được, và đổi thì báo cho cả địa chỉ cũ lẫn mới.
 - 2026-12-24: Quên mật khẩu thì nhập tên đăng nhập, không nhập email, và câu trả lời luôn giống nhau để không lộ tài khoản nào tồn tại. Mỗi tài khoản tối đa 3 link một giờ. Database chỉ lưu mã băm của link.
 - 2026-12-24: Thư không ghi số tiền, giấy tờ hay lý do từ chối, chỉ có link về trang web. Gửi sau khi thao tác đã lưu xong và ở luồng khác; gửi hỏng thì chỉ ghi log, không gửi lại. Chưa cấu hình máy chủ thư thì mọi thứ khác vẫn chạy.

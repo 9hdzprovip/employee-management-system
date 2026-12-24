@@ -22,6 +22,7 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -112,12 +113,13 @@ public class SalaryService {
             return now != null
                     && old.getBaseSalary().compareTo(now.getBaseSalary()) == 0
                     && old.getFinalSalary().compareTo(now.getFinalSalary()) == 0
-                    && sameLines(old.getLines(), now.getLines());
+                    && same(old.getLines(), now.getLines(), SalaryLine::isSameAs)
+                    && same(old.getEmployerCosts(), now.getEmployerCosts(), EmployerCost::isSameAs);
         });
     }
 
-    private boolean sameLines(List<SalaryLine> a, List<SalaryLine> b) {
-        return a.size() == b.size() && IntStream.range(0, a.size()).allMatch(i -> a.get(i).isSameAs(b.get(i)));
+    private static <T> boolean same(List<T> a, List<T> b, BiPredicate<T, T> same) {
+        return a.size() == b.size() && IntStream.range(0, a.size()).allMatch(i -> same.test(a.get(i), b.get(i)));
     }
 
     /** workingDays: các thứ làm việc, xem WorkSchedule */
@@ -178,6 +180,12 @@ public class SalaryService {
 
     public List<SalaryMonthly> getSalaryByMonth(String month) {
         return salaryRepo.findByMonth(month);
+    }
+
+    /** Các khoản công ty đóng thêm theo mã nhân viên, chỉ dành cho nhân sự. */
+    public Map<Long, List<EmployerCost>> getEmployerCosts(String month) {
+        return salaryRepo.findByMonth(month).stream()
+                .collect(Collectors.toMap(SalaryMonthly::getEmployeeId, SalaryMonthly::getEmployerCosts));
     }
 
     public List<SalaryMonthly> getSalaryByEmployee(Long employeeId) {

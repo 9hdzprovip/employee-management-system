@@ -20,6 +20,15 @@ public final class PayCalculator {
     private static final BigDecimal SOCIAL_INSURANCE = new BigDecimal("8");
     private static final BigDecimal HEALTH_INSURANCE = new BigDecimal("1.5");
     private static final BigDecimal UNEMPLOYMENT_INSURANCE = new BigDecimal("1");
+    /**
+     * Phần công ty đóng, cùng mức lương và mức trần với phần người lao động. Bảo hiểm xã hội gồm hưu trí, tử tuất 14%,
+     * ốm đau, thai sản 3% và tai nạn lao động, bệnh nghề nghiệp 0,5%.
+     */
+    private static final BigDecimal EMPLOYER_SOCIAL_INSURANCE = new BigDecimal("17.5");
+    private static final BigDecimal EMPLOYER_HEALTH_INSURANCE = new BigDecimal("3");
+    private static final BigDecimal EMPLOYER_UNEMPLOYMENT_INSURANCE = new BigDecimal("1");
+    /** Trên lương đóng bảo hiểm xã hội, kể cả khi công ty chưa có công đoàn (Luật Công đoàn 50/2024/QH15) */
+    private static final BigDecimal UNION_FEE = new BigDecimal("2");
     /** Không làm việc và không hưởng lương từ chừng này ngày làm việc trong tháng thì không đóng bảo hiểm tháng đó */
     private static final int UNPAID_DAYS_WITHOUT_INSURANCE = 14;
 
@@ -39,6 +48,7 @@ public final class PayCalculator {
         AttendanceMonthly att = in.attendance();
         PayrollSetting setting = in.setting();
         List<SalaryLine> lines = new ArrayList<>();
+        List<EmployerCost> employerCosts = new ArrayList<>();
 
         addWork(lines, in);
         addOvertime(lines, in);
@@ -48,7 +58,7 @@ public final class PayCalculator {
         BigDecimal absentPenalty = round(setting.getAbsentPenalty().multiply(BigDecimal.valueOf(att.getAbsentDays())), setting);
         add(lines, PayLineKind.PENALTY, "Phạt nghỉ không phép", null, absentPenalty.negate());
         if (setting.isStatutory()) {
-            addInsurance(lines, in);
+            addInsurance(lines, employerCosts, in);
             addTax(lines, in);
         }
         addItems(lines, in, PayItemKind.DEDUCTION, PayLineKind.DEDUCTION);
@@ -66,6 +76,7 @@ public final class PayCalculator {
                 .absentPenalty(absentPenalty)
                 .finalSalary(total)
                 .lines(lines)
+                .employerCosts(employerCosts)
                 .build();
     }
 
@@ -102,7 +113,7 @@ public final class PayCalculator {
         add(lines, PayLineKind.OVERTIME, label, "%s × %s × %s%%".formatted(hours(hours), PayrollText.number(hourlyWage), PayrollText.number(percent)), amount);
     }
 
-    private static void addInsurance(List<SalaryLine> lines, PayInput in) {
+    private static void addInsurance(List<SalaryLine> lines, List<EmployerCost> employerCosts, PayInput in) {
         AttendanceMonthly att = in.attendance();
         int paidDays = Math.min(att.getWorkDays() + att.getLeaveDays() - in.paidRestDays(), in.insurableDays());
         if (in.insurableDays() == 0 || in.workingDays() - paidDays >= UNPAID_DAYS_WITHOUT_INSURANCE) {
@@ -113,7 +124,17 @@ public final class PayCalculator {
         BigDecimal insured = wage.min(in.setting().getInsuranceCeiling());
         addInsurance(lines, "Bảo hiểm xã hội", SOCIAL_INSURANCE, insured);
         addInsurance(lines, "Bảo hiểm y tế", HEALTH_INSURANCE, insured);
-        addInsurance(lines, "Bảo hiểm thất nghiệp", UNEMPLOYMENT_INSURANCE, wage.min(in.setting().getUnemploymentCeiling()));
+        BigDecimal unemploymentInsured = wage.min(in.setting().getUnemploymentCeiling());
+        addInsurance(lines, "Bảo hiểm thất nghiệp", UNEMPLOYMENT_INSURANCE, unemploymentInsured);
+
+        addEmployerCost(employerCosts, EmployerCostKind.INSURANCE, "Bảo hiểm xã hội", EMPLOYER_SOCIAL_INSURANCE, insured);
+        addEmployerCost(employerCosts, EmployerCostKind.INSURANCE, "Bảo hiểm y tế", EMPLOYER_HEALTH_INSURANCE, insured);
+        addEmployerCost(employerCosts, EmployerCostKind.INSURANCE, "Bảo hiểm thất nghiệp", EMPLOYER_UNEMPLOYMENT_INSURANCE, unemploymentInsured);
+        addEmployerCost(employerCosts, EmployerCostKind.UNION_FEE, "Kinh phí công đoàn", UNION_FEE, insured);
+    }
+
+    private static void addEmployerCost(List<EmployerCost> costs, EmployerCostKind kind, String label, BigDecimal percent, BigDecimal wage) {
+        costs.add(new EmployerCost(kind, label, percentOf(percent, wage), percentage(percent, wage)));
     }
 
     private static void addInsurance(List<SalaryLine> lines, String label, BigDecimal percent, BigDecimal wage) {

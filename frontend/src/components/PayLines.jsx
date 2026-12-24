@@ -23,3 +23,26 @@ export function PayLines({ salary }) {
         </table>
     );
 }
+
+/** Tiền công ty bỏ ra cho một người: thu nhập trước khi trừ bảo hiểm, thuế, khấu trừ, cộng phần công ty đóng */
+export const companyCost = (salary, costs) =>
+    salary.finalSalary - sumLines(salary, "INSURANCE", "TAX", "DEDUCTION") + costs.reduce((total, cost) => total + cost.amount, 0);
+
+/** Phần công ty đóng thêm, chỉ nhân sự xem. Các tháng theo cách tính cũ không có */
+export function EmployerCosts({ salary, costs }) {
+    if (!costs.length) return null;
+    return (
+        <table className="pay-lines">
+            <thead><tr><th>Công ty đóng thêm</th><th className="num">Số tiền (₫)</th></tr></thead>
+            <tbody>
+                {costs.map((cost) => (
+                    <tr key={cost.label}>
+                        <td>{cost.label}<small>{cost.note}</small></td>
+                        <td className="num">{formatNumber(cost.amount, 0)}</td>
+                    </tr>
+                ))}
+            </tbody>
+            <tfoot><tr><td>Tổng chi phí công ty</td><td className="num"><strong>{formatNumber(companyCost(salary, costs), 0)}</strong></td></tr></tfoot>
+        </table>
+    );
+}

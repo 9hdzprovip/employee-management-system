@@ -235,13 +235,14 @@ Thực nhận = (ngày làm + ngày nghỉ có phép) × lương cơ bản / 26
 - **Lương giờ** = (lương cơ bản + phụ cấp lương) / 26 / 8. Phụ cấp lương là khoản được chọn "Tính vào lương đóng bảo hiểm và lương giờ tăng ca", như chức vụ, trách nhiệm.
 - **Ngày nghỉ bù** (chọn ở trang Ngày lễ) tính tăng ca như ngày nghỉ. Tháng chỉ có số tổng thì mọi giờ tăng ca tính như ngày thường.
 - **Bảo hiểm:** BHXH 8%, BHYT 1,5%, BHTN 1% của lương cơ bản và phụ cấp lương, không quá mức trần. Không trừ với hợp đồng thử việc riêng, hợp đồng dưới 1 tháng, và người có từ 14 ngày làm việc không hưởng lương trong tháng.
+- **Công ty đóng thêm**, không trừ vào lương: BHXH 17,5% (gồm 0,5% tai nạn lao động, bệnh nghề nghiệp), BHYT 3%, BHTN 1% và kinh phí công đoàn 2%, trên cùng mức lương và mức trần. Người không phải đóng bảo hiểm tháng đó thì công ty cũng không đóng. Nhân sự xem ở trang Bảng lương và file Excel; nhân viên không thấy.
 - **Thuế:** biểu lũy tiến 5 bậc trên thu nhập sau khi trừ bảo hiểm, 15,5 triệu cho bản thân và 6,2 triệu cho mỗi người phụ thuộc. Tiền tăng ca được miễn thuế. Hợp đồng thử việc hoặc dưới 3 tháng thì khấu trừ 10% nếu thu nhập từ 5 triệu.
 - **Khấu trừ** (ví dụ tạm ứng) trừ sau thuế. Phụ cấp, thưởng và khấu trừ của từng người nhập ở trang Nhân viên hoặc Bảng lương.
 - Người chưa có hợp đồng trong hệ thống được tính như hợp đồng dài hạn, nên cần nhập hợp đồng thử việc trước khi tính lương.
 
 Cách tính này áp dụng từ tháng sau tháng chốt lương gần nhất, và không sớm hơn 7/2026. Các tháng trước đó giữ cách tính cũ: tăng ca 50.000 ₫/giờ, không trừ bảo hiểm và thuế.
 
-**Chưa tự tính:** phần bảo hiểm công ty đóng, thuế của số giờ tăng ca vượt mức luật cho phép, quyết toán thuế cuối năm, bản cam kết để không bị khấu trừ 10%, và người được miễn đóng bảo hiểm như người đã nghỉ hưu.
+**Chưa tự tính:** thuế của số giờ tăng ca vượt mức luật cho phép, quyết toán thuế cuối năm, bản cam kết để không bị khấu trừ 10%, và người được miễn đóng bảo hiểm như người đã nghỉ hưu.
 
 **Cần cập nhật:** mức trần BHTN ban đầu là của vùng I năm 2026 (106,2 triệu). Lương tối thiểu tăng từ 1/2027, nên hãy thêm mức mới từ tháng đó (114 triệu với vùng I). Các con số lấy từ nguồn thứ cấp vào tháng 12/2026; hãy đối chiếu với văn bản gốc trước khi dùng để trả lương thật.
 
@@ -330,6 +331,7 @@ Mọi API đều cần đăng nhập, trừ `/auth/login` và các đường d�
 | GET | `/salary/status?month=` | Tháng đã chốt chưa, ai chốt, lúc nào |
 | POST | `/salary/close?month=&total=` | Chốt bảng lương, `total` là tổng quỹ lương đã xem |
 | POST | `/salary/reopen?month=` | Mở lại bảng lương đã chốt (chỉ `ADMIN`) |
+| GET | `/salary/employer-costs?month=` | Bảo hiểm và kinh phí công đoàn công ty đóng, theo mã nhân viên |
 | GET | `/salary/export?month=` | Bảng lương Excel |
 | GET | `/salary/payslip?month=&employeeId=` | Phiếu lương PDF của một người |
 | GET | `/payroll-settings` | Lịch sử cấu hình lương |

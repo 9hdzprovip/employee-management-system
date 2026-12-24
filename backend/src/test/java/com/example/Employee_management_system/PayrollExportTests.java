@@ -209,7 +209,34 @@ class PayrollExportTests {
             assertEquals(-100_000, totals.getCell(13).getNumericCellValue());
             assertEquals(total().doubleValue(), totals.getCell(17).getNumericCellValue(), 0.001);
             assertNull(sheet.getRow(FIRST_ROW + 3));
+            // Cách tính cũ không có phần công ty đóng
+            for (int column = 18; column <= 20; column++) assertTrue(sheet.isColumnHidden(column));
         }
+    }
+
+    @Test
+    void workbookShowsWhatTheCompanyPaysButThePayslipDoesNot() throws Exception {
+        PayrollRules.useNew(settingRepo);
+        calculateSalaries();
+        try (XSSFWorkbook workbook = workbook()) {
+            XSSFSheet sheet = workbook.getSheetAt(0);
+            Row first = sheet.getRow(FIRST_ROW);
+            assertFalse(sheet.isColumnHidden(18));
+            assertEquals("Tổng chi phí công ty", sheet.getRow(FIRST_ROW - 1).getCell(20).getStringCellValue());
+            // 21,5% và 2% của 10 triệu
+            assertEquals(2_150_000, first.getCell(18).getNumericCellValue());
+            assertEquals(200_000, first.getCell(19).getNumericCellValue());
+            // Các khoản thu nhập ở cột 9 đến 12, không trừ bảo hiểm và thuế
+            double gross = 0;
+            for (int column = 9; column <= 12; column++) gross += first.getCell(column).getNumericCellValue();
+            assertEquals(gross + 2_350_000, first.getCell(20).getNumericCellValue());
+            // Người kia chỉ làm 2 ngày nên tháng này không đóng bảo hiểm
+            assertEquals(0, sheet.getRow(FIRST_ROW + 1).getCell(18).getNumericCellValue());
+            assertEquals("SUM(U5:U6)", sheet.getRow(FIRST_ROW + 2).getCell(20).getCellFormula());
+        }
+        String payslip = payslipText("/salary/payslip?month=" + MONTH + "&employeeId=" + nguyen, hr);
+        assertTrue(payslip.contains("Bảo hiểm xã hội"));
+        assertFalse(payslip.contains("công đoàn"));
     }
 
     @Test

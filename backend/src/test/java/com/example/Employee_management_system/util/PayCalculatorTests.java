@@ -60,6 +60,11 @@ class PayCalculatorTests {
                 salary.getLines().stream().map(SalaryLine::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add)));
     }
 
+    private static void assertEmployerCosts(SalaryMonthly salary, String... expected) {
+        assertEquals(String.join("\n", expected), salary.getEmployerCosts().stream()
+                .map(c -> c.getLabel() + " " + c.getAmount().toPlainString()).collect(Collectors.joining("\n")));
+    }
+
     private static void assertNet(long expected, SalaryMonthly salary) {
         assertEquals(0, money(expected).compareTo(salary.getFinalSalary()), () -> "Thực nhận " + salary.getFinalSalary());
     }
@@ -70,6 +75,9 @@ class PayCalculatorTests {
         assertLines(salary, "Lương theo ngày công 7000000", "Phụ cấp đi lại 500000", "Bảo hiểm xã hội -560000",
                 "Bảo hiểm y tế -105000", "Bảo hiểm thất nghiệp -70000");
         assertNet(6_765_000, salary);
+        // 17,5%, 3%, 1% và 2% của 7 triệu, không làm đổi thực nhận
+        assertEmployerCosts(salary, "Bảo hiểm xã hội 1225000", "Bảo hiểm y tế 210000", "Bảo hiểm thất nghiệp 70000", "Kinh phí công đoàn 140000");
+        assertEquals("17,5% của 7.000.000", salary.getEmployerCosts().get(0).getNote());
     }
 
     @Test
@@ -80,6 +88,8 @@ class PayCalculatorTests {
         assertLines(salary, "Lương theo ngày công 120000000", "Phụ cấp đi lại 500000", "Bảo hiểm xã hội -4048000",
                 "Bảo hiểm y tế -759000", "Bảo hiểm thất nghiệp -1062000", "Thuế thu nhập cá nhân -20239300");
         assertNet(94_391_700, salary);
+        // Kinh phí công đoàn dùng mức trần của bảo hiểm xã hội
+        assertEmployerCosts(salary, "Bảo hiểm xã hội 8855000", "Bảo hiểm y tế 1518000", "Bảo hiểm thất nghiệp 1062000", "Kinh phí công đoàn 1012000");
     }
 
     @Test
@@ -133,6 +143,7 @@ class PayCalculatorTests {
         person.flatTax = true;
         person.dependents = 3;
         assertLines(person.pay(), "Lương theo ngày công 10000000", "Phụ cấp đi lại 500000", "Thuế thu nhập cá nhân -1050000");
+        assertEmployerCosts(person.pay());
         // Trả từ 5 triệu mới khấu trừ
         person.base = 4_499_999;
         assertNet(4_999_999, person.pay());
@@ -149,6 +160,7 @@ class PayCalculatorTests {
         person.insurableDays = insurableDays;
         assertEquals(insured, person.pay().getLines().stream().anyMatch(l -> l.getKind() == PayLineKind.INSURANCE
                 && l.getAmount().compareTo(money(-2_080_000)) == 0));
+        assertEquals(insured, !person.pay().getEmployerCosts().isEmpty());
     }
 
     @ParameterizedTest
