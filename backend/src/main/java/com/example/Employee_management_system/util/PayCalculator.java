@@ -76,8 +76,9 @@ public final class PayCalculator {
         // Nhân trước, chia sau, để chỉ làm tròn một lần
         BigDecimal amount = in.baseSalary().multiply(BigDecimal.valueOf(paidDays)).divide(standardDays, scale(in.setting()), RoundingMode.HALF_UP);
         // Luôn có dòng này, kể cả khi bằng 0
-        lines.add(new SalaryLine(PayLineKind.WORK, "Lương theo ngày công", "Lương cơ bản %s ÷ %s × %d ngày"
-                .formatted(PayrollText.number(in.baseSalary()), PayrollText.number(standardDays), paidDays), amount));
+        String note = "Lương cơ bản %s ÷ %s × %d ngày".formatted(PayrollText.number(in.baseSalary()), PayrollText.number(standardDays), paidDays);
+        if (in.paidRestDays() > 0) note += ", không gồm " + in.paidRestDays() + " ngày nghỉ đã trả theo giờ";
+        lines.add(new SalaryLine(PayLineKind.WORK, "Lương theo ngày công", note, amount));
     }
 
     private static void addOvertime(List<SalaryLine> lines, PayInput in) {

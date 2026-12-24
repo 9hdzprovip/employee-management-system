@@ -173,7 +173,8 @@ public final class PayslipPdf {
         for (SalaryLine amount : line.lines()) {
             // Bảng lương tính từ trước khi lưu cách tính thì chỉ ghi lương cơ bản
             amount(amount.getLabel(), amount.getNote() == null && amount.getKind() == PayLineKind.WORK
-                    ? "Lương cơ bản " + PayrollText.number(line.baseSalary()) : amount.getNote(), amount.getAmount());
+                    ? "Lương cơ bản " + PayrollText.number(line.baseSalary()) : amount.getNote(), amount.getAmount(),
+                    amount.getKind() == PayLineKind.PENALTY ? RED : INK);
         }
 
         // Tổng và hai dòng ghi chú cuối phiếu nằm cùng một trang
@@ -184,7 +185,7 @@ public final class PayslipPdf {
     }
 
     /** Cách tính nằm cạnh tên khoản, hoặc xuống dòng dưới nếu không đủ chỗ. */
-    private void amount(String label, String note, BigDecimal value) throws IOException {
+    private void amount(String label, String note, BigDecimal value, Color color) throws IOException {
         float valueWidth = width(regular, 10, money(value));
         List<String> labels = wrap(regular, 10, label, WIDTH - valueWidth - 12);
         float noteX = LEFT + width(regular, 10, label) + 8;
@@ -193,7 +194,7 @@ public final class PayslipPdf {
 
         require(20 + 13 * (labels.size() - 1 + notes.size()));
         y -= 14;
-        writeRight(regular, 10, value.signum() < 0 ? RED : INK, money(value));
+        writeRight(regular, 10, color, money(value));
         for (int i = 0; i < labels.size(); i++) {
             if (i > 0) y -= 13;
             write(regular, 10, INK, LEFT, labels.get(i));
