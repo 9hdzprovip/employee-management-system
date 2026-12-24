@@ -359,7 +359,7 @@ class StatutoryPayTests {
     void aPayrollWithoutEmployerCostsMustBeRecalculated() {
         work();
         salaryService.calculateSalaryMonthly(MONTH);
-        // Như bảng lương tính trước V22
+        // Như bảng lương tính trước V21
         jdbc.update("DELETE FROM employer_costs");
         assertThrows(BadRequestException.class, this::close);
         salaryService.calculateSalaryMonthly(MONTH);
