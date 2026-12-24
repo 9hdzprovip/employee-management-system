@@ -1,9 +1,9 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { KeyRound, LogOut, Menu } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { KeyRound, LogOut, Mail, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes, useLocation } from "react-router";
-import { changePassword, getCurrentUser, logout } from "./api/auth.js";
-import { Dialog, PasswordField } from "./components/Form.jsx";
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
+import { changeEmail, changePassword, getCurrentUser, isMailEnabled, logout } from "./api/auth.js";
+import { Dialog, Field, PasswordField } from "./components/Form.jsx";
 import { Empty } from "./components/Page.jsx";
 import { useToast } from "./components/Toast.jsx";
 import { ROLE_LABELS } from "./lib/format.js";
@@ -16,7 +16,7 @@ import { DepartmentsPage } from "./pages/DepartmentsPage.jsx";
 import { EmployeesPage } from "./pages/EmployeesPage.jsx";
 import { HolidaysPage } from "./pages/HolidaysPage.jsx";
 import { LeavePage } from "./pages/LeavePage.jsx";
-import { LoginPage } from "./pages/LoginPage.jsx";
+import { LoginPage, RESET_PATH } from "./pages/LoginPage.jsx";
 import { MyLeavePage } from "./pages/MyLeavePage.jsx";
 import { MyPage } from "./pages/MyPage.jsx";
 import { MyOvertimePage } from "./pages/MyOvertimePage.jsx";
@@ -61,6 +61,8 @@ export function App() {
     const [notice, setNotice] = useState("");
     const [offline, setOffline] = useState(false);
     const queryClient = useQueryClient();
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
 
     function signOut(message) {
         queryClient.clear();
@@ -91,19 +93,34 @@ export function App() {
         );
     }
     if (user === undefined) return null;
-    if (user === null) return <LoginPage notice={notice} onLogin={setUser} />;
+    // Mở link đặt lại mật khẩu khi trình duyệt đang đăng nhập, có thể bằng tài khoản khác
+    if (user === null || pathname === RESET_PATH) {
+        return (
+            <LoginPage
+                notice={notice}
+                onLogin={setUser}
+                onReset={async () => {
+                    if (user) await logout().catch(() => {});
+                    signOut("Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.");
+                    navigate("/", { replace: true });
+                }}
+            />
+        );
+    }
     return (
         <UserContext value={user}>
             <MonthProvider>
-                <Shell user={user} onSignOut={signOut} />
+                <Shell user={user} onSignOut={signOut} onUserChange={restoreSession} />
             </MonthProvider>
         </UserContext>
     );
 }
 
-function Shell({ user, onSignOut }) {
+function Shell({ user, onSignOut, onUserChange }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const [changingPassword, setChangingPassword] = useState(false);
+    const [changingEmail, setChangingEmail] = useState(false);
+    const { data: mailEnabled } = useQuery({ queryKey: ["mail-enabled"], queryFn: isMailEnabled });
     const toast = useToast();
     const { pathname } = useLocation();
     const pages = PAGES.filter((p) => p.allowed(user));
@@ -136,6 +153,7 @@ function Shell({ user, onSignOut }) {
                     <div className="rail-user">
                         <strong>{user.employeeName ?? user.username}</strong>
                         <span>{ROLE_LABELS[user.role]}</span>
+                        {mailEnabled && <button type="button" onClick={() => setChangingEmail(true)}><Mail aria-hidden />{user.email ? "Đổi email nhận thư" : "Thêm email nhận thư"}</button>}
                         <button type="button" onClick={() => setChangingPassword(true)}><KeyRound aria-hidden />Đổi mật khẩu</button>
                         <button type="button" onClick={signOut}><LogOut aria-hidden />Đăng xuất</button>
                     </div>
@@ -151,6 +169,22 @@ function Shell({ user, onSignOut }) {
                     <Empty title="Tài khoản chưa gắn với nhân viên">Liên hệ quản trị viên để được cập nhật.</Empty>
                 )}
             </main>
+            {changingEmail && (
+                <Dialog
+                    title="Email nhận thư"
+                    submitLabel="Lưu email"
+                    onClose={() => setChangingEmail(false)}
+                    onSubmit={async ({ email, current }) => {
+                        await changeEmail(current, email);
+                        toast(email ? "Đã lưu email" : "Đã xóa email");
+                        onUserChange();
+                    }}
+                >
+                    <p className="muted">Dùng để nhận link khi quên mật khẩu, kết quả duyệt đơn và tin có phiếu lương.</p>
+                    <Field label="Email" hint={user.email ? "Để trống nếu không muốn nhận thư nữa" : undefined}><input type="email" name="email" autoComplete="email" maxLength={100} defaultValue={user.email ?? ""} required={!user.email} /></Field>
+                    <PasswordField label="Mật khẩu hiện tại" name="current" autoComplete="current-password" />
+                </Dialog>
+            )}
             {changingPassword && (
                 <Dialog
                     title="Đổi mật khẩu"
