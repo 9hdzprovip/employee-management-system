@@ -146,7 +146,9 @@ class SecurityTests {
                 new DailyRecord(binh, LocalDate.of(2026, 11, 3), "ABSENT", 0.0)), "2026-11");
         mockMvc.perform(get("/me/attendance/days?month=2026-11").session(session).param("employeeId", binh.toString()))
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].workDate").value("2026-11-02"));
+                .andExpect(jsonPath("$[0].workDate").value("2026-11-02"))
+                .andExpect(jsonPath("$[0].lateMinutes").value(0))
+                .andExpect(jsonPath("$[0].editedBy").doesNotExist());
         mockMvc.perform(get("/me/salary").session(session).param("employeeId", binh.toString()))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].employeeId").value(an));

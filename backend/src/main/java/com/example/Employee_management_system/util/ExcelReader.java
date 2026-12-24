@@ -1,6 +1,7 @@
 package com.example.Employee_management_system.util;
 
 import com.example.Employee_management_system.dto.DailyRecord;
+import com.example.Employee_management_system.exception.BadRequestException;
 import org.apache.poi.ss.usermodel.*;
 import org.springframework.stereotype.Component;
 
@@ -17,26 +18,40 @@ public class ExcelReader {
 
         try (Workbook workbook = WorkbookFactory.create(is)) {
             Sheet sheet = workbook.getSheetAt(0);
-            int rowCount = sheet.getPhysicalNumberOfRows();
-
-            for (int i = 1; i < rowCount; i++) { // bỏ header
+            // Không dùng getPhysicalNumberOfRows: có dòng trống ở giữa thì các dòng cuối bị bỏ sót
+            for (int i = 1; i <= sheet.getLastRowNum(); i++) { // bỏ header
                 Row row = sheet.getRow(i);
-                if (row == null) continue;
-
-                Long employeeId = getLongCell(row.getCell(0));
-                LocalDate date = getDateCell(row.getCell(1));
-                String status = getStringCell(row.getCell(2));
-                Double overtimeHours = getDoubleCell(row.getCell(3));
-
-                records.add(new DailyRecord(employeeId, date, status, overtimeHours));
+                if (row == null || isBlank(row)) continue;
+                records.add(readRow(row));
             }
-
+        } catch (BadRequestException e) {
+            throw e;
         } catch (Exception e) {
-            throw new RuntimeException("Lỗi đọc Excel: " + e.getMessage());
+            throw new BadRequestException("Không mở được file Excel. Hãy mở bằng Excel, lưu lại dạng .xlsx rồi thử lại.");
         }
 
         return records;
     }
+
+    private DailyRecord readRow(Row row) {
+        try {
+            return new DailyRecord(getLongCell(row.getCell(0)), getDateCell(row.getCell(1)),
+                    getStringCell(row.getCell(2)), getDoubleCell(row.getCell(3)));
+        } catch (RuntimeException e) {
+            throw new BadRequestException("Dòng " + (row.getRowNum() + 1) + " không đọc được. Cần mã nhân viên là số, "
+                    + "ngày kiểu ngày của Excel hoặc dạng 2026-11-02, giờ tăng ca là số.");
+        }
+    }
+
+    private boolean isBlank(Row row) {
+        for (int i = 0; i < 4; i++) {
+            Cell cell = row.getCell(i);
+            if (cell != null && cell.getCellType() != CellType.BLANK
+                    && !(cell.getCellType() == CellType.STRING && cell.getStringCellValue().isBlank())) return false;
+        }
+        return true;
+    }
+
     private String getStringCell(Cell cell) {
         if (cell == null) return "";
         return switch (cell.getCellType()) {
