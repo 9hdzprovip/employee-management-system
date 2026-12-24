@@ -19,11 +19,12 @@ function EmployeePanel({ employee, departments, onClose, onSaved, onAction }) {
 
     async function save(data) {
         const { departmentId, ...rest } = data;
-        const dto = { ...rest, name: data.name.trim() };
+        // Backend lưu mã chấm công không có số 0 ở đầu
+        const dto = { ...rest, name: data.name.trim(), attendanceCode: data.attendanceCode.trim().toUpperCase().replace(/^0+(?=.)/, "") };
         // Khi sửa, 0 nghĩa là bỏ khỏi phòng ban
         if (departmentId || employee) dto.departmentId = Number(departmentId);
         if (!employee) await createEmployee({ ...dto, baseSalary: Number(data.baseSalary) });
-        else if (Object.keys(dto).some((key) => dto[key] !== (key === "departmentId" ? employee[key] ?? 0 : employee[key]))) await updateEmployee(employee.id, dto);
+        else if (Object.keys(dto).some((key) => dto[key] !== (employee[key] ?? (key === "departmentId" ? 0 : "")))) await updateEmployee(employee.id, dto);
         onSaved(employee ? "Đã lưu thay đổi" : `Đã thêm ${dto.name}`);
     }
 
@@ -55,6 +56,7 @@ function EmployeePanel({ employee, departments, onClose, onSaved, onAction }) {
                 <Field label="Ngày sinh"><input name="birthDate" type="date" max={today()} required defaultValue={employee?.birthDate} /></Field>
             </div>
             <Field label="Số điện thoại"><input name="phone" type="tel" pattern="[0-9]{9,12}" title="9–12 chữ số, không có khoảng trắng" required defaultValue={employee?.phone} /></Field>
+            <Field label="Mã chấm công" hint="Số của người này trên máy chấm công. Để trống nếu máy dùng luôn mã nhân viên."><input name="attendanceCode" maxLength={20} defaultValue={employee?.attendanceCode ?? ""} /></Field>
             <Field label="Phòng ban">
                 <select name="departmentId" defaultValue={employee?.departmentId ?? ""}>
                     <option value="">Chưa có</option>
