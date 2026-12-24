@@ -10,7 +10,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
 
 - Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
-- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V20.
+- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V22.
 - Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
 
 ## Giai đoạn 0: Dọn dẹp
@@ -95,7 +95,8 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 - [x] Hợp đồng lao động: loại, thời hạn, nhắc sắp hết hạn.
 - [x] Hồ sơ đầy đủ hơn: email, CCCD, tài khoản ngân hàng, mã số thuế, người phụ thuộc. Người phụ thuộc cần có trước khi làm 3.5.
 - [x] Nhật ký thao tác: ai sửa lương, chốt lương, đổi quyền, vào lúc nào.
-- [ ] Quên mật khẩu và thông báo qua email.
+- [x] Quên mật khẩu và thông báo qua email: link đặt lại dùng một lần trong 30 phút; báo khi đơn được duyệt, bị từ chối hoặc bị hủy, và khi có phiếu lương.
+  - Làm tiếp: gửi thư xác nhận khi đổi email, báo cho người duyệt khi có đơn mới, chọn loại thông báo muốn nhận.
 - [x] Nhân viên gửi yêu cầu sửa thông tin cá nhân, nhân sự duyệt thì hồ sơ mới đổi.
 
 ## Chưa làm
@@ -104,7 +105,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 ## Lưu ý kỹ thuật
 
-- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V21). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V23). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
@@ -159,3 +160,6 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Số CCCD hoặc mã số thuế trùng với người khác chỉ báo cho nhân sự lúc duyệt, để nhân viên không dò được số nào đã có trong hệ thống. Người phụ thuộc chưa xin sửa qua yêu cầu được, chỉ ghi vào lời nhắn.
 - 2026-12-24: Thêm một khoản cho nhiều người thì lưu tất cả hoặc không lưu gì. Ai đã có khoản cùng loại, cùng tên trong thời gian đó thì cả lần gửi bị từ chối, để bấm hai lần không thành trả hai lần. Khai cho từng người thì không chặn, vì có thể cố ý trả hai khoản giống nhau.
 - 2026-12-24: Phần trăm lương cơ bản chỉ là cách điền nhanh trên giao diện. Hệ thống lưu số tiền đã hiện cho nhân sự xem, nên đổi lương cơ bản về sau không làm khoản đó đổi theo.
+- 2026-12-24: Email nhận thư nằm ở `accounts.email`, tách khỏi email trong hồ sơ. Nhân sự sửa được hồ sơ, nên dùng chung thì nhân sự đặt lại được mật khẩu của quản trị viên. Chỉ `ADMIN` hoặc chủ tài khoản (nhập mật khẩu hiện tại) đổi được, và đổi thì báo cho cả địa chỉ cũ lẫn mới.
+- 2026-12-24: Quên mật khẩu thì nhập tên đăng nhập, không nhập email, và câu trả lời luôn giống nhau để không lộ tài khoản nào tồn tại. Mỗi tài khoản tối đa 3 link một giờ. Database chỉ lưu mã băm của link.
+- 2026-12-24: Thư không ghi số tiền, giấy tờ hay lý do từ chối, chỉ có link về trang web. Gửi sau khi thao tác đã lưu xong và ở luồng khác; gửi hỏng thì chỉ ghi log, không gửi lại. Chưa cấu hình máy chủ thư thì mọi thứ khác vẫn chạy.
