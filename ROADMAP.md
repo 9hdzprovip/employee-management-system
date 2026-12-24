@@ -10,7 +10,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
 
 - Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
-- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V16.
+- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V19.
 - Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
 
 ## Giai đoạn 0: Dọn dẹp
@@ -77,11 +77,14 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 > Các con số dưới đây ghi theo hiểu biết lúc lập kế hoạch. **Phải tra lại văn bản hiện hành trước khi viết code.**
 
 - [x] **3.1 Đưa hằng số ra cấu hình:** 26 ngày công, đơn giá tăng ca và phụ cấp đang viết cứng trong `SalaryService`. Lưu theo thời gian hiệu lực để tính lại tháng cũ vẫn đúng.
-- [ ] **3.2 Tăng ca theo hệ số:** ít nhất 150% ngày thường, 200% ngày nghỉ hằng tuần, 300% ngày lễ (hiện là 50.000 ₫/giờ cho mọi trường hợp). Cần 2.1 và 2.2. Ngày lễ lấy từ `HolidayService.datesIn`; ngày nghỉ bù chưa được phân biệt với ngày lễ, cần tra lại hệ số. Đi làm ngày nghỉ trong tuần đang được trả một ngày công và chưa tự tính giờ theo đơn tăng ca (`OvertimeAttendance`), nên phải đổi cả hai cùng lúc.
+- [x] **3.2 Tăng ca theo hệ số:** ít nhất 150% ngày thường, 200% ngày nghỉ hằng tuần và ngày nghỉ bù, 300% ngày lễ. Đi làm ngày nghỉ trong tuần có giờ tăng ca thì chỉ trả theo giờ.
 - [x] **3.3 Bỏ khoản phạt nghỉ không phép:** ngày đó vốn đã không được trả lương, và Bộ luật Lao động cấm phạt tiền thay cho kỷ luật lao động.
-- [ ] **3.4 Bảo hiểm bắt buộc:** người lao động thường đóng 10,5% (BHXH 8%, BHYT 1,5%, BHTN 1%), có mức trần.
-- [ ] **3.5 Thuế TNCN:** biểu lũy tiến, giảm trừ bản thân và người phụ thuộc. Dùng `DependentService.countsFor`, và chặn sửa người phụ thuộc làm đổi tháng đã chốt.
-- [ ] **3.6 Phụ cấp, thưởng, khấu trừ:** lưu thành từng dòng của bảng lương. Hiện phụ cấp đi lại nằm trong `final_salary` mà không có cột riêng. Khi có từng dòng thì thay phép trừ trong `PayrollLine`.
+- [x] **3.4 Bảo hiểm bắt buộc:** người lao động đóng 10,5% (BHXH 8%, BHYT 1,5%, BHTN 1%), có mức trần.
+  - Làm tiếp: phần công ty đóng, đánh dấu người được miễn đóng (như người đã nghỉ hưu).
+- [x] **3.5 Thuế TNCN:** biểu lũy tiến, giảm trừ bản thân và người phụ thuộc. Hợp đồng thử việc hoặc dưới 3 tháng khấu trừ 10%.
+  - Làm tiếp: thuế của giờ tăng ca vượt mức luật cho phép, bản cam kết không khấu trừ 10%, quyết toán cuối năm.
+- [x] **3.6 Phụ cấp, thưởng, khấu trừ:** lưu thành từng dòng của bảng lương (`salary_lines`), khai theo tháng cho từng người (`pay_items`).
+  - Làm tiếp: nhập một khoản cho nhiều người cùng lúc, như thưởng Tết.
 - [x] **3.7 Đổi kiểu tiền:** dùng `BigDecimal` thay cho `Double`.
 - [x] **3.8 Xuất dữ liệu:** phiếu lương PDF cho nhân viên, bảng lương Excel cho HR.
 
@@ -101,7 +104,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 ## Lưu ý kỹ thuật
 
-- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V18). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V20). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
@@ -144,3 +147,10 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: File Excel ghi giờ tăng ca nhiều hơn đơn được duyệt thì giữ số trong file nhưng phải xác nhận trước khi chốt lương, giống nghỉ phép không có đơn.
 - 2026-12-24: Đi làm ngày nghỉ trong tuần vẫn để nhân sự quyết định dù có đơn, vì đang được tính một ngày công, cộng thêm giờ là trả hai lần. Làm lại ở 3.2.
 - 2026-12-24: Giới hạn giờ làm thêm chỉ cảnh báo khi duyệt: 4 giờ ngày làm việc, 12 giờ ngày nghỉ, 40 giờ/tháng, 200 giờ/năm (Điều 107 Bộ luật Lao động, Điều 60 Nghị định 145/2020/NĐ-CP). Không chặn vì một số ngành được 300 giờ/năm. Mức 60 giờ/tháng của Nghị quyết 17/2022 chỉ áp dụng đến hết năm 2022 theo Công văn 1312/LĐTBXH-ATLĐ.
+- 2026-12-24: Cách tính lương mới (3.2, 3.4, 3.5) áp dụng từ tháng sau tháng chốt lương gần nhất và không sớm hơn 7/2026, vì mức trần bảo hiểm đang dùng có hiệu lực từ lúc đó (V19). Mức cấu hình cũ giữ `overtime_rate`, mức mới để trống cột này; không quay lại cách tính cũ được. Các mức luật định là cấu hình, còn tỷ lệ đóng bảo hiểm và biểu thuế nằm trong `PayCalculator`.
+- 2026-12-24: Các dòng của bảng lương cũ được dựng lại từ số đã lưu (V18), phụ cấp đi lại là phần còn lại. Cách tính mới làm tròn từng khoản đến đồng, cách cũ giữ 2 chữ số thập phân để tính lại ra đúng số đã trả.
+- 2026-12-24: Đi làm ngày nghỉ trong tuần có giờ tăng ca thì không tính ngày công, chỉ trả giờ × 200% (300% nếu là ngày lễ). Không có giờ tăng ca là đi làm bù, trả một ngày công. Đơn tăng ca đã duyệt cho ngày nghỉ nay tự ghi giờ, trừ các tháng theo cách tính cũ.
+- 2026-12-24: Lương đóng bảo hiểm và lương giờ tăng ca dùng chung một cờ "phụ cấp lương" (`part_of_wage`). Hai quy định loại trừ gần như cùng các khoản (tiền ăn, xăng xe, thưởng), nên không tách để nhân sự đỡ phải chọn hai lần. Phụ cấp đi lại chung chịu thuế nhưng không đóng bảo hiểm.
+- 2026-12-24: Bảo hiểm và cách tính thuế theo hợp đồng có hiệu lực trong tháng, không theo trạng thái nhân viên vì trạng thái không có lịch sử. Chưa có hợp đồng thì coi là hợp đồng dài hạn.
+- 2026-12-24: Phụ cấp, người phụ thuộc và hợp đồng không sửa được nếu làm đổi bảo hiểm, thuế hay các khoản của tháng đã chốt (`ClosedMonthGuard`). Lịch làm việc thì vẫn đổi được, vì tháng đã chốt giữ bản sao trong `payroll_months.working_days`.
+- 2026-12-24: Khấu trừ vượt quá tiền thực nhận thì không cho tính lương và nêu tên mã nhân viên, vì không thể trả lương âm.
