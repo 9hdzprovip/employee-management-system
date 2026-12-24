@@ -26,6 +26,16 @@ public enum AuditAction {
     /** Hủy đơn đã duyệt. Rút đơn đang chờ không làm đổi gì nên không ghi */
     LEAVE_CANCELLED(Group.PAYROLL),
     LEAVE_ALLOWANCE_CHANGED(Group.PAYROLL),
+    /** Phụ cấp, thưởng, khấu trừ của một người */
+    PAY_ITEM_ADDED(Group.PAYROLL),
+    PAY_ITEM_CHANGED(Group.PAYROLL),
+    PAY_ITEM_DELETED(Group.PAYROLL),
+    HOLIDAY_ADDED(Group.PAYROLL),
+    HOLIDAY_CHANGED(Group.PAYROLL),
+    HOLIDAY_DELETED(Group.PAYROLL),
+    DEPENDENT_ADDED(Group.PAYROLL),
+    DEPENDENT_CHANGED(Group.PAYROLL),
+    DEPENDENT_DELETED(Group.PAYROLL),
     PAYROLL_CALCULATED(Group.PAYROLL),
     PAYROLL_CLOSED(Group.PAYROLL),
     PAYROLL_REOPENED(Group.PAYROLL),

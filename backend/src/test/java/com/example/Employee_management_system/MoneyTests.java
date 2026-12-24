@@ -8,9 +8,11 @@ import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.PayrollMonthRepository;
+import com.example.Employee_management_system.repository.PayrollSettingRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import com.example.Employee_management_system.service.BaseSalaryService;
 import com.example.Employee_management_system.service.SalaryService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,6 +51,7 @@ class MoneyTests {
     @Autowired private AttendanceMonthlyRepository attendanceRepo;
     @Autowired private SalaryMonthlyRepository salaryRepo;
     @Autowired private PayrollMonthRepository payrollMonthRepo;
+    @Autowired private PayrollSettingRepository settingRepo;
 
     @BeforeEach
     void setUp() {
@@ -56,6 +59,13 @@ class MoneyTests {
         attendanceRepo.deleteAll();
         employeeRepo.deleteAll();
         payrollMonthRepo.deleteAll();
+        PayrollRules.useOld(settingRepo);
+    }
+
+    // Các lớp test khác dùng chung database
+    @AfterEach
+    void restoreRules() {
+        PayrollRules.useNew(settingRepo);
     }
 
     private Long hire(String phone, String baseSalary, int workDays, double overtimeHours) {

@@ -2,6 +2,7 @@ package com.example.Employee_management_system.util;
 
 import com.example.Employee_management_system.dto.PayrollLine;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
+import com.example.Employee_management_system.entity.PayLineKind;
 import com.example.Employee_management_system.entity.PayrollMonth;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -11,8 +12,9 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.math.BigDecimal;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /** Bảng lương Excel của một tháng. */
 public final class PayrollWorkbook {
@@ -25,9 +27,13 @@ public final class PayrollWorkbook {
     // Bề rộng đặt sẵn vì tự đo chữ cần font của hệ điều hành, mà Docker có thể không có
     private static final String[] HEADERS = {"Mã", "Họ tên", "Phòng ban", "Chức vụ",
             "Đi làm", "Nghỉ có phép", "Nghỉ không phép", "Tăng ca (giờ)",
-            "Lương cơ bản", "Lương theo ngày công", "Tiền tăng ca", "Phụ cấp đi lại", "Phạt", "Thực nhận (₫)"};
-    private static final int PENALTY = 12;
-    private static final int[] WIDTHS = {9, 26, 20, 18, 9, 10, 11, 10, 15, 15, 14, 14, 13, 16};
+            "Lương cơ bản", "Lương theo ngày công", "Tiền tăng ca", "Phụ cấp", "Thưởng", "Phạt", "Bảo hiểm", "Thuế TNCN",
+            "Khấu trừ khác", "Thực nhận (₫)"};
+    private static final int[] WIDTHS = {9, 26, 20, 18, 9, 10, 11, 10, 15, 15, 14, 14, 14, 13, 14, 14, 14, 16};
+    /** Các khoản ở những cột ngay sau lương cơ bản, cộng lại bằng thực nhận. */
+    private static final PayLineKind[] KINDS = {PayLineKind.WORK, PayLineKind.OVERTIME, PayLineKind.ALLOWANCE, PayLineKind.BONUS,
+            PayLineKind.PENALTY, PayLineKind.INSURANCE, PayLineKind.TAX, PayLineKind.DEDUCTION};
+    private static final Set<PayLineKind> HIDDEN_WHEN_EMPTY = EnumSet.range(PayLineKind.BONUS, PayLineKind.DEDUCTION);
 
     private PayrollWorkbook() {
     }
@@ -64,8 +70,12 @@ public final class PayrollWorkbook {
                 sheet.setColumnWidth(i, WIDTHS[i] * 256);
             }
 
-            // Chỉ các tháng cũ còn tiền phạt
-            sheet.setColumnHidden(PENALTY, lines.stream().allMatch(line -> line.penalty().signum() == 0));
+            // Ẩn các cột mà cả tháng không ai có, ví dụ tiền phạt chỉ còn ở các tháng cũ
+            for (int i = 0; i < KINDS.length; i++) {
+                PayLineKind kind = KINDS[i];
+                sheet.setColumnHidden(BASE_SALARY + 1 + i, HIDDEN_WHEN_EMPTY.contains(kind)
+                        && lines.stream().allMatch(line -> line.sum(kind).signum() == 0));
+            }
 
             int next = HEADER_ROW + 1;
             for (PayrollLine line : lines) {
@@ -101,12 +111,11 @@ public final class PayrollWorkbook {
             put(row, 6, attendance.getAbsentDays(), plain);
             put(row, 7, attendance.getOvertimeHours(), plain);
         }
-        // Tiền phạt là số âm, nên các khoản từ "Lương theo ngày công" cộng lại bằng "Thực nhận"
-        BigDecimal[] amounts = {line.baseSalary(), line.dayPay(), line.overtimePay(), line.allowance(),
-                line.penalty().negate(), line.finalSalary()};
-        for (int i = 0; i < amounts.length; i++) {
-            put(row, BASE_SALARY + i, amounts[i], money);
+        put(row, BASE_SALARY, line.baseSalary(), money);
+        for (int i = 0; i < KINDS.length; i++) {
+            put(row, BASE_SALARY + 1 + i, line.sum(KINDS[i]), money);
         }
+        put(row, BASE_SALARY + 1 + KINDS.length, line.finalSalary(), money);
     }
 
     private static void addTotals(Row row, Workbook workbook, DataFormat formats) {

@@ -74,6 +74,7 @@ class PayrollSettingTests {
     @BeforeEach
     void setUp() {
         cleanUp();
+        PayrollRules.useOld(settingRepo);
         Long an = employeeRepo.save(Employee.builder().name("An").gender("Nam").phone("0900000001").position("Nhân viên")
                 .birthDate(LocalDate.of(2000, 1, 1)).hireDate(LocalDate.of(2024, 1, 1)).build()).getId();
         baseSalaryService.save(an, new BaseSalaryDTO("2024-01", BigDecimal.valueOf(26_000_000)));
@@ -90,14 +91,12 @@ class PayrollSettingTests {
         attendanceRepo.deleteAll();
         employeeRepo.deleteAll();
         payrollMonthRepo.deleteAll();
-        settingRepo.deleteAll(settingRepo.findAll().stream().filter(s -> !s.getEffectiveMonth().equals(FIRST)).toList());
-        payrollSettings.save(setting(FIRST, "26", 50_000, 500_000));
-        setOldPenalty(FIRST, 0);
+        PayrollRules.useNew(settingRepo);
     }
 
     private static PayrollSettingDTO setting(String month, String days, long overtime, long travel) {
-        return new PayrollSettingDTO(month, new BigDecimal(days),
-                BigDecimal.valueOf(overtime), BigDecimal.valueOf(travel));
+        return PayrollSettingDTO.builder().effectiveMonth(month).standardWorkDays(new BigDecimal(days))
+                .overtimeRate(BigDecimal.valueOf(overtime)).travelAllowance(BigDecimal.valueOf(travel)).build();
     }
 
     /** Mức phạt còn lại từ trước V16, API không đặt được nữa */

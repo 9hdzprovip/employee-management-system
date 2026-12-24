@@ -1,10 +1,12 @@
 package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.dto.HolidayDTO;
+import com.example.Employee_management_system.entity.AuditAction;
 import com.example.Employee_management_system.entity.Holiday;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.NotFoundException;
 import com.example.Employee_management_system.repository.HolidayRepository;
+import com.example.Employee_management_system.util.PayrollText;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +54,7 @@ public class HolidayService {
 
     private final HolidayRepository holidayRepo;
     private final PayrollMonthService payrollMonths;
+    private final AuditService audit;
 
     public List<Holiday> getByYear(int year) {
         checkYear(year);
@@ -63,6 +66,11 @@ public class HolidayService {
         return namesIn(month).keySet();
     }
 
+    /** Các ngày lễ trong một tháng, gồm cả ngày nghỉ bù. */
+    public List<Holiday> getIn(YearMonth month) {
+        return holidayRepo.findByDateBetweenOrderByDateAsc(month.atDay(1), month.atEndOfMonth());
+    }
+
     public Set<LocalDate> datesBetween(LocalDate from, LocalDate to) {
         return holidayRepo.findByDateBetweenOrderByDateAsc(from, to).stream().map(Holiday::getDate).collect(Collectors.toSet());
     }
@@ -70,19 +78,26 @@ public class HolidayService {
     /** Ngày lễ và tên trong một tháng, xếp theo ngày. */
     public NavigableMap<LocalDate, String> namesIn(YearMonth month) {
         NavigableMap<LocalDate, String> names = new TreeMap<>();
-        holidayRepo.findByDateBetweenOrderByDateAsc(month.atDay(1), month.atEndOfMonth())
-                .forEach(h -> names.put(h.getDate(), h.getName()));
+        getIn(month).forEach(h -> names.put(h.getDate(), h.getName()));
         return names;
     }
 
     @Transactional
     public Holiday create(HolidayDTO dto) {
-        return save(new Holiday(), dto.getDate(), dto.getName());
+        Holiday saved = save(new Holiday(), dto.getDate(), dto.getName(), dto.isCompensatory());
+        record(AuditAction.HOLIDAY_ADDED, saved, describe(saved));
+        return saved;
     }
 
     @Transactional
     public Holiday update(Long id, HolidayDTO dto) {
-        return save(findForUpdate(id), dto.getDate(), dto.getName());
+        Holiday holiday = findForUpdate(id);
+        String before = describe(holiday);
+        Holiday saved = save(holiday, dto.getDate(), dto.getName(), dto.isCompensatory());
+        if (!before.equals(describe(saved))) {
+            record(AuditAction.HOLIDAY_CHANGED, saved, AuditService.change(before, describe(saved)));
+        }
+        return saved;
     }
 
     @Transactional
@@ -90,6 +105,7 @@ public class HolidayService {
         Holiday holiday = findForUpdate(id);
         payrollMonths.lockOpenMonth(monthOf(holiday.getDate()));
         holidayRepo.delete(holiday);
+        record(AuditAction.HOLIDAY_DELETED, holiday, describe(holiday));
     }
 
     /**
@@ -113,7 +129,9 @@ public class HolidayService {
             }
             hasSource = true;
             if (holidayRepo.findByDate(date).isEmpty()) {
-                added.add(save(new Holiday(), date, source.get().getName()));
+                Holiday saved = save(new Holiday(), date, source.get().getName(), false);
+                record(AuditAction.HOLIDAY_ADDED, saved, describe(saved));
+                added.add(saved);
             }
         }
         if (!hasSource) {
@@ -125,7 +143,7 @@ public class HolidayService {
         return added;
     }
 
-    private Holiday save(Holiday holiday, LocalDate date, String name) {
+    private Holiday save(Holiday holiday, LocalDate date, String name, boolean compensatory) {
         checkYear(date.getYear());
         // Khóa cả tháng cũ lẫn tháng mới, luôn từ tháng nhỏ đến tháng lớn để hai người sửa cùng lúc không chờ lẫn nhau
         Set<String> months = new TreeSet<>(Set.of(monthOf(date)));
@@ -141,7 +159,16 @@ public class HolidayService {
                 });
         holiday.setDate(date);
         holiday.setName(name.trim());
+        holiday.setCompensatory(compensatory);
         return holidayRepo.save(holiday);
+    }
+
+    private void record(AuditAction action, Holiday holiday, String description) {
+        audit.record(action, holiday.getId(), holiday.getName(), description);
+    }
+
+    private static String describe(Holiday holiday) {
+        return holiday.getName() + ", ngày " + PayrollText.date(holiday.getDate()) + (holiday.isCompensatory() ? " (nghỉ bù)" : "");
     }
 
     // Khóa dòng để tháng cũ đọc được ở đây không bị người khác đổi trước khi kiểm tra
