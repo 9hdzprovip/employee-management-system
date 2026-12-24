@@ -60,17 +60,20 @@ export function LeavePanel({ request, own = false, onDecide, onCancel, onClose }
 
     if (request.status !== "PENDING" || own) {
         return (
-            <ViewPanel title={request.employeeName} onClose={onClose}>
-                <Details request={request} />
-                {own && request.status === "PENDING" && <p className="notice">Đây là đơn của bạn, cần người khác duyệt.</p>}
-                {onCancel && request.status === "APPROVED" && <button type="button" className="button button-text-danger" onClick={() => setCancelling(true)}>Hủy đơn đã duyệt</button>}
+            <>
+                <ViewPanel title={request.employeeName} onClose={onClose}>
+                    <Details request={request} />
+                    {own && request.status === "PENDING" && <p className="notice">Đây là đơn của bạn, cần người khác duyệt.</p>}
+                    {onCancel && request.status === "APPROVED" && <p><button type="button" className="button" onClick={() => setCancelling(true)}>Thu hồi đơn đã duyệt</button></p>}
+                </ViewPanel>
+                {/* Nằm ngoài khung bên để phím Escape chỉ đóng hộp thoại */}
                 {cancelling && (
-                    <Dialog title="Hủy đơn đã duyệt?" submitLabel="Hủy đơn này" danger onClose={() => setCancelling(false)} onSubmit={({ note }) => onCancel(note)}>
+                    <Dialog title="Thu hồi đơn đã duyệt?" submitLabel="Thu hồi đơn" danger onClose={() => setCancelling(false)} onSubmit={({ note }) => onCancel(note)}>
                         <p>Số phép được trả lại. Ngày nào đã ghi nghỉ phép trong chấm công sẽ cần kiểm tra lại, và phải tính lại lương của tháng đó.</p>
-                        <Field label="Lý do hủy"><input name="note" maxLength={300} required /></Field>
+                        <Field label="Lý do thu hồi" hint="Người gửi đơn sẽ thấy nội dung này"><input name="note" maxLength={300} required /></Field>
                     </Dialog>
                 )}
-            </ViewPanel>
+            </>
         );
     }
     const approving = approve === "yes";

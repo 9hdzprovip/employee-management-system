@@ -79,7 +79,7 @@ export function LeavePage() {
                     }}
                     onCancel={async (note) => {
                         await cancelLeave(open, note);
-                        finish(`Đã hủy đơn của ${request.employeeName}`);
+                        finish(`Đã thu hồi đơn của ${request.employeeName}`);
                     }}
                 />
             ) : balance && (
