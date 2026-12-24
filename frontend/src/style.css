@@ -590,6 +590,32 @@ select:focus {
     color: var(--green-900);
 }
 
+.closed {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-bottom: 1rem;
+}
+
+.closed .button {
+    margin: -0.375rem 0 -0.375rem auto;
+}
+
+.closed-note {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    color: var(--ink-soft);
+    font-weight: 600;
+}
+
+.page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+}
+
 .filters {
     display: flex;
     flex-wrap: wrap;
