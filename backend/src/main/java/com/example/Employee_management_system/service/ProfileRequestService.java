@@ -9,11 +9,13 @@ import com.example.Employee_management_system.entity.*;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.ForbiddenException;
 import com.example.Employee_management_system.exception.NotFoundException;
+import com.example.Employee_management_system.mail.Notice;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.ProfileRequestChangeRepository;
 import com.example.Employee_management_system.repository.ProfileRequestRepository;
 import com.example.Employee_management_system.util.TextUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +45,7 @@ public class ProfileRequestService {
     private final EmployeeService employeeService;
     private final EmployeeProfileService profileService;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
 
     // Nhân viên
 
@@ -118,6 +121,7 @@ public class ProfileRequestService {
                 throw new BadRequestException("Cần ghi lý do từ chối");
             }
             close(request, rows, ProfileRequestStatus.REJECTED, username, dto.note());
+            notifyOwner(request, "bị từ chối");
             return;
         }
         Employee employee = lockEmployee(request.getEmployeeId());
@@ -129,6 +133,12 @@ public class ProfileRequestService {
         audit.record(AuditAction.PROFILE_REQUEST_APPROVED, employee.getId(), nameBefore,
                 "Sửa theo yêu cầu của nhân viên: " + changes.keySet().stream().map(ProfileField::getLabel).collect(Collectors.joining(", ")));
         close(request, rows, ProfileRequestStatus.APPROVED, username, dto.note());
+        notifyOwner(request, "đã được duyệt");
+    }
+
+    private void notifyOwner(ProfileRequest request, String result) {
+        events.publishEvent(new Notice(request.getEmployeeId(), "Yêu cầu sửa thông tin " + result,
+                "Yêu cầu sửa thông tin cá nhân của bạn " + result + ".", "/toi"));
     }
 
     private void updateEmployee(Employee employee, Map<ProfileField, String> changes) {

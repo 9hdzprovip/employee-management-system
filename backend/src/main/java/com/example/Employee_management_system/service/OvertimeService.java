@@ -7,6 +7,7 @@ import com.example.Employee_management_system.entity.*;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.ForbiddenException;
 import com.example.Employee_management_system.exception.NotFoundException;
+import com.example.Employee_management_system.mail.Notice;
 import com.example.Employee_management_system.repository.AttendanceDayRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.LeaveRequestRepository;
@@ -14,6 +15,7 @@ import com.example.Employee_management_system.repository.OvertimeRequestReposito
 import com.example.Employee_management_system.service.TeamAccessService.SelfAccess;
 import com.example.Employee_management_system.util.PayrollText;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,6 +58,7 @@ public class OvertimeService {
     private final PayrollMonthService payrollMonths;
     private final TeamAccessService teamAccess;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
 
     // Xem
 
@@ -145,7 +148,9 @@ public class OvertimeService {
 
     @Transactional
     public void cancelAsHr(Long requestId, String note, String username) {
-        cancel(findForUpdate(requestId), username, note.trim());
+        OvertimeRequest request = findForUpdate(requestId);
+        cancel(request, username, note.trim());
+        notifyOwner(request, "đã bị nhân sự hủy");
     }
 
     private void decide(OvertimeRequest request, LeaveDecisionDTO dto, String username) {
@@ -158,6 +163,7 @@ public class OvertimeService {
                 throw new BadRequestException("Cần ghi lý do từ chối");
             }
             close(request, LeaveStatus.REJECTED, username, note);
+            notifyOwner(request, "bị từ chối");
             return;
         }
         YearMonth month = lockMonth(request);
@@ -172,6 +178,7 @@ public class OvertimeService {
                 LeaveAttendance.apply(day);
             }
         });
+        notifyOwner(request, "đã được duyệt");
         audit.record(AuditAction.OVERTIME_APPROVED, employee.getId(), AuditService.nameOf(employee), "Tăng ca " + describe(request));
     }
 
@@ -187,6 +194,11 @@ public class OvertimeService {
                     "Hủy đơn tăng ca đã duyệt " + describe(request));
         }
         close(request, LeaveStatus.CANCELLED, username, note);
+    }
+
+    private void notifyOwner(OvertimeRequest request, String result) {
+        events.publishEvent(new Notice(request.getEmployeeId(), "Đơn tăng ca " + result,
+                "Đơn tăng ca " + describe(request) + " của bạn " + result + ".", "/tang-ca-cua-toi"));
     }
 
     private void close(OvertimeRequest request, LeaveStatus status, String username, String note) {
