@@ -1,6 +1,7 @@
 import { request } from "./http.js";
 
-// [{ effectiveMonth, standardWorkDays, overtimeRate, absentPenalty, travelAllowance }], cũ nhất trước
+// [{ effectiveMonth, standardWorkDays, overtimeRate, absentPenalty, travelAllowance }], cũ nhất trước.
+// absentPenalty chỉ khác 0 ở các mức cũ và không sửa được
 export const getPayrollSettings = () => request("/payroll-settings", { fallback: "Không thể tải cấu hình lương" });
 
 // Mức áp dụng cho một tháng

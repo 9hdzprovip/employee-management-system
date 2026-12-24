@@ -20,7 +20,7 @@ function byMonth(attendance, salary) {
     return [...months.values()].sort((a, b) => b.month.localeCompare(a.month));
 }
 
-const columns = (onOpen) => [
+const columns = (onOpen, hadPenalty) => [
     {
         label: "Tháng",
         // Tháng chỉ có lương, không có chấm công, thì không có gì để mở
@@ -33,7 +33,8 @@ const columns = (onOpen) => [
     { label: "Không phép", num: true, minor: true, cell: (r) => <span className={r.absentDays ? "bad" : undefined}>{r.absentDays ?? "—"}</span> },
     { label: "Tăng ca (giờ)", num: true, minor: true, cell: (r) => (r.overtimeHours == null ? "—" : formatNumber(r.overtimeHours)) },
     { label: "Tiền tăng ca", num: true, minor: true, cell: (r) => money(r.overtimeSalary) },
-    { label: "Phạt", num: true, cell: (r) => (r.absentPenalty ? <span className="bad">−{money(r.absentPenalty)}</span> : money(r.absentPenalty)) },
+    // Chỉ các tháng cũ còn tiền phạt
+    ...(hadPenalty ? [{ label: "Phạt", num: true, cell: (r) => (r.absentPenalty ? <span className="bad">−{money(r.absentPenalty)}</span> : money(r.absentPenalty)) }] : []),
     { label: "Thực nhận (₫)", num: true, cell: (r) => <strong>{r.finalSalary == null ? "Chưa tính" : money(r.finalSalary)}</strong> },
     { label: "Phiếu", num: true, cell: (r) => r.finalSalary != null && <DownloadButton label={`Tải phiếu lương ${monthName(r.month)}`} load={() => downloadMyPayslip(r.month)} /> },
 ];
@@ -69,7 +70,7 @@ export function MyPage() {
                     const rows = byMonth(attendance, salary);
                     return rows.length ? (
                         <>
-                            <Table caption="Ngày công và lương theo tháng" columns={columns(setOpenMonth)} rows={rows} rowKey={(r) => r.month} selected={openMonth} />
+                            <Table caption="Ngày công và lương theo tháng" columns={columns(setOpenMonth, salary.some((s) => s.absentPenalty > 0))} rows={rows} rowKey={(r) => r.month} selected={openMonth} />
                             <p className="table-note">Bấm vào tháng để xem từng ngày. Thông tin chưa đúng? Báo cho bộ phận nhân sự để sửa.</p>
                         </>
                     ) : <Empty title="Chưa có ngày công nào">Ngày công và lương hiện ở đây sau khi bộ phận nhân sự nhập và tính xong.</Empty>;

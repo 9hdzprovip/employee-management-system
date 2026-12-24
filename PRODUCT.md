@@ -26,7 +26,7 @@ Mọi việc xoay quanh tháng: nhập file chấm công, kiểm tra các ngày 
 ## Capabilities and Constraints
 
 - Ba quyền: Quản trị viên, Nhân sự, Nhân viên. Nhân viên chỉ xem được dữ liệu của mình. Trưởng phòng, dù có quyền nào, xem thêm được ngày công của phòng mình nhưng không xem được lương.
-- Công thức lương: lương cơ bản ÷ 26 × (ngày làm + nghỉ có phép) + 50.000 ₫/giờ tăng ca − 100.000 ₫/ngày nghỉ không phép + 500.000 ₫ phụ cấp đi lại. Các con số này là mức ban đầu, đổi được theo tháng ở trang Cấu hình lương.
+- Công thức lương: lương cơ bản ÷ 26 × (ngày làm + nghỉ có phép) + 50.000 ₫/giờ tăng ca + 500.000 ₫ phụ cấp đi lại. Ngày nghỉ không phép không được trả lương và không bị phạt thêm. Các con số này là mức ban đầu, đổi được theo tháng ở trang Cấu hình lương.
 - Lưu chấm công từng ngày. Các tháng cũ chỉ có số tổng.
 - Đồ án môn học Project I.
 

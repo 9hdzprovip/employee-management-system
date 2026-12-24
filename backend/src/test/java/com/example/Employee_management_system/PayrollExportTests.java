@@ -5,6 +5,7 @@ import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.dto.EmployeeCreateDTO;
 import com.example.Employee_management_system.dto.PayrollSettingDTO;
 import com.example.Employee_management_system.entity.Department;
+import com.example.Employee_management_system.entity.PayrollSetting;
 import com.example.Employee_management_system.entity.Role;
 import com.example.Employee_management_system.entity.SalaryMonthly;
 import com.example.Employee_management_system.repository.AccountRepository;
@@ -29,6 +30,7 @@ import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,6 +91,34 @@ class PayrollExportTests {
         nguyen = hire("Nguyễn Thị Diễm Quỳnh", "0900000001", 10_000_000, department);
         formula = hire(FORMULA_NAME, "0900000002", 7_800_000, null);
         hr = login("hr", Role.HR, null);
+        // Như một tháng đã trả trước khi bỏ tiền phạt
+        setOldPenalty(100_000);
+    }
+
+    // Các lớp test khác dùng chung database
+    @AfterEach
+    void removePenalty() {
+        setOldPenalty(0);
+    }
+
+    private void setOldPenalty(long amount) {
+        PayrollSetting level = settingRepo.findAllByOrderByEffectiveMonthAsc().get(0);
+        level.setAbsentPenalty(BigDecimal.valueOf(amount));
+        settingRepo.save(level);
+    }
+
+    @Test
+    void thePenaltyColumnIsHiddenWhenNobodyIsFined() throws Exception {
+        calculateSalaries();
+        try (XSSFWorkbook workbook = workbook()) {
+            assertFalse(workbook.getSheetAt(0).isColumnHidden(12));
+        }
+        setOldPenalty(0);
+        salaryService.calculateSalaryMonthly(MONTH);
+        try (XSSFWorkbook workbook = workbook()) {
+            assertTrue(workbook.getSheetAt(0).isColumnHidden(12));
+        }
+        assertFalse(payslipText("/salary/payslip?month=" + MONTH + "&employeeId=" + nguyen, hr).contains("Phạt"));
     }
 
     private Long hire(String name, String phone, double baseSalary, Long departmentId) {
@@ -211,7 +241,7 @@ class PayrollExportTests {
     @Test
     void payslipUsesTheSettingsOfItsMonth() throws Exception {
         settingService.save(new PayrollSettingDTO(MONTH, new BigDecimal("22.5"), new BigDecimal(60000),
-                BigDecimal.ZERO, new BigDecimal(700000)));
+                new BigDecimal(700000)));
         try {
             calculateSalaries();
             String text = payslipText("/salary/payslip?month=" + MONTH + "&employeeId=" + nguyen, hr);

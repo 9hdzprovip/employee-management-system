@@ -26,6 +26,7 @@ public final class PayrollWorkbook {
     private static final String[] HEADERS = {"Mã", "Họ tên", "Phòng ban", "Chức vụ",
             "Đi làm", "Nghỉ có phép", "Nghỉ không phép", "Tăng ca (giờ)",
             "Lương cơ bản", "Lương theo ngày công", "Tiền tăng ca", "Phụ cấp đi lại", "Phạt", "Thực nhận (₫)"};
+    private static final int PENALTY = 12;
     private static final int[] WIDTHS = {9, 26, 20, 18, 9, 10, 11, 10, 15, 15, 14, 14, 13, 16};
 
     private PayrollWorkbook() {
@@ -62,6 +63,9 @@ public final class PayrollWorkbook {
                 put(headerRow, i, HEADERS[i], i < FIRST_NUMBER ? header : numberHeader);
                 sheet.setColumnWidth(i, WIDTHS[i] * 256);
             }
+
+            // Chỉ các tháng cũ còn tiền phạt
+            sheet.setColumnHidden(PENALTY, lines.stream().allMatch(line -> line.penalty().signum() == 0));
 
             int next = HEADER_ROW + 1;
             for (PayrollLine line : lines) {

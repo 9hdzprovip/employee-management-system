@@ -13,7 +13,7 @@
 - **Nghỉ phép**: nhân viên gửi đơn, trưởng phòng hoặc nhân sự duyệt, số phép còn lại tự tính. Đơn đã duyệt tự vào chấm công.
 - **Chấm công**: nhập file xuất từ máy chấm công, hệ thống tự ghép giờ vào, giờ ra và chỉ để lại các ngày bất thường cần kiểm tra. Cũng nhập được file Excel đã tổng hợp sẵn.
 - **Bảng lương**: tính lương tháng từ chấm công và lương cơ bản, chốt lương, xuất bảng lương Excel và phiếu lương PDF.
-- **Cấu hình lương**: số ngày công chuẩn, tiền tăng ca, tiền phạt và phụ cấp, đổi theo tháng.
+- **Cấu hình lương**: số ngày công chuẩn, tiền tăng ca và phụ cấp, đổi theo tháng.
 - **Tài khoản**: tạo, khóa, phân quyền, đặt lại mật khẩu.
 - **Phòng tôi quản lý**: trưởng phòng xem ngày công của người trong phòng mình.
 - **Lương của tôi**: nhân viên tự xem ngày công, lương và hồ sơ của mình, tải phiếu lương.
@@ -206,9 +206,10 @@ Các con số dưới đây là mức ban đầu, quản trị viên đổi đư
 ```
 Lương = (ngày làm + ngày nghỉ có phép) × lương cơ bản / 26
         + giờ tăng ca × 50.000
-        - ngày nghỉ không phép × 100.000
         + 500.000 (phụ cấp đi lại)
 ```
+
+Ngày nghỉ không phép không được trả lương và không bị phạt thêm. Các tháng chốt lương từ trước khi bỏ tiền phạt vẫn giữ số cũ.
 
 ## API
 

@@ -57,12 +57,14 @@ export function SalaryPage() {
         }
     }
 
+    // Chỉ các tháng cũ còn tiền phạt
+    const penalty = sum(rows, "absentPenalty");
     const columns = [
         { label: "Mã", minor: true, sort: (r) => r.employeeId, cell: (r) => employeeCode(r.employeeId) },
         { label: "Họ tên", sort: (r) => nameSortKey(name(r)), cell: (r) => <strong>{name(r)}</strong> },
         { label: "Lương cơ bản", num: true, minor: true, sort: (r) => r.baseSalary, cell: (r) => money(r.baseSalary) },
         { label: "Tăng ca", num: true, minor: true, sort: (r) => r.overtimeSalary, cell: (r) => money(r.overtimeSalary) },
-        { label: "Phạt", num: true, sort: (r) => r.absentPenalty, cell: (r) => <Penalty value={r.absentPenalty} /> },
+        ...(penalty ? [{ label: "Phạt", num: true, sort: (r) => r.absentPenalty, cell: (r) => <Penalty value={r.absentPenalty} /> }] : []),
         { label: "Thực nhận (₫)", num: true, sort: (r) => r.finalSalary, cell: (r) => <strong>{money(r.finalSalary)}</strong> },
         { label: "Phiếu", num: true, cell: (r) => <DownloadButton label={`Tải phiếu lương của ${name(r)}`} load={() => downloadPayslip(r.month, r.employeeId)} /> },
     ];
@@ -76,7 +78,7 @@ export function SalaryPage() {
                     ["Quỹ lương", formatMoney(sum(rows, "finalSalary"))],
                     ["Số người", formatNumber(rows.length)],
                     ["Tăng ca", formatMoney(sum(rows, "overtimeSalary"))],
-                    ["Phạt", formatMoney(-sum(rows, "absentPenalty")), sum(rows, "absentPenalty") ? "bad" : undefined],
+                    ...(penalty ? [["Phạt", formatMoney(-penalty), "bad"]] : []),
                 ]} />
             )}
             actions={status && !query.isPlaceholderData && (
@@ -109,9 +111,9 @@ export function SalaryPage() {
                             caption={`Bảng lương ${monthName(month)}`}
                             columns={columns}
                             rows={rows}
-                            footer={["", "Tổng cộng", "", money(sum(rows, "overtimeSalary")), <Penalty value={sum(rows, "absentPenalty")} />, money(sum(rows, "finalSalary"))]}
+                            footer={["", "Tổng cộng", "", money(sum(rows, "overtimeSalary")), ...(penalty ? [<Penalty key="penalty" value={penalty} />] : []), money(sum(rows, "finalSalary"))]}
                         />
-                        {setting && <p className="table-note">Thực nhận = lương cơ bản ÷ {formatNumber(setting.standardWorkDays)} × (ngày làm + nghỉ có phép) + tăng ca − phạt + {formatNumber(setting.travelAllowance)} ₫ phụ cấp đi lại. Tăng ca {formatNumber(setting.overtimeRate)} ₫/giờ, phạt {formatNumber(setting.absentPenalty)} ₫/ngày nghỉ không phép.</p>}
+                        {setting && <p className="table-note">Thực nhận = lương cơ bản ÷ {formatNumber(setting.standardWorkDays)} × (ngày làm + nghỉ có phép) + tăng ca{penalty > 0 && " − phạt"} + {formatNumber(setting.travelAllowance)} ₫ phụ cấp đi lại. Tăng ca {formatNumber(setting.overtimeRate)} ₫/giờ. Ngày nghỉ không phép không được trả lương.</p>}
                     </>
                 ) : (
                     <Empty title={`Chưa tính lương ${monthName(month)}`} action={<Link to="/cham-cong">Xem chấm công {monthName(month)}</Link>}>

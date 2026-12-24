@@ -178,7 +178,7 @@ class AuditLogTests {
 
     private static PayrollSettingDTO setting(String month, long overtimeRate, long travelAllowance) {
         return new PayrollSettingDTO(month, BigDecimal.valueOf(26), BigDecimal.valueOf(overtimeRate),
-                BigDecimal.valueOf(100_000), BigDecimal.valueOf(travelAllowance));
+                BigDecimal.valueOf(travelAllowance));
     }
 
     @Test
@@ -203,7 +203,7 @@ class AuditLogTests {
     void recordsPayrollSettingChanges() {
         payrollSettings.save(setting("2026-12", 60_000, 500_000));
         assertLogged(AuditAction.PAYROLL_SETTING_ADDED, "2026-12", "Mức từ tháng 12/2026",
-                "Ngày công chuẩn 26; tăng ca 60.000 ₫/giờ; phạt nghỉ không phép 100.000 ₫/ngày; phụ cấp đi lại 500.000 ₫/tháng");
+                "Ngày công chuẩn 26; tăng ca 60.000 ₫/giờ; phụ cấp đi lại 500.000 ₫/tháng");
 
         payrollSettings.save(setting("2026-12", 80_000, 0));
         assertLogged(AuditAction.PAYROLL_SETTING_CHANGED, "2026-12", "Mức từ tháng 12/2026",
@@ -216,7 +216,7 @@ class AuditLogTests {
 
         payrollSettings.delete("2026-12");
         assertLogged(AuditAction.PAYROLL_SETTING_DELETED, "2026-12", "Mức từ tháng 12/2026",
-                "Ngày công chuẩn 26; tăng ca 80.000 ₫/giờ; phạt nghỉ không phép 100.000 ₫/ngày; phụ cấp đi lại 0 ₫/tháng");
+                "Ngày công chuẩn 26; tăng ca 80.000 ₫/giờ; phụ cấp đi lại 0 ₫/tháng");
     }
 
     @Test

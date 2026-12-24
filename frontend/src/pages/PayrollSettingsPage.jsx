@@ -42,7 +42,6 @@ function SettingPanel({ level, current, levels, isFirst, onClose, onSaved, onDel
                 <input name="standardWorkDays" type="number" min="0.01" max="31" step="0.01" defaultValue={values.standardWorkDays} required />
             </Field>
             <Field label="Tăng ca (₫/giờ)"><input name="overtimeRate" type="number" min="0" step="0.01" defaultValue={values.overtimeRate} required /></Field>
-            <Field label="Phạt nghỉ không phép (₫/ngày)"><input name="absentPenalty" type="number" min="0" step="0.01" defaultValue={values.absentPenalty} required /></Field>
             <Field label="Phụ cấp đi lại (₫/tháng)"><input name="travelAllowance" type="number" min="0" step="0.01" defaultValue={values.travelAllowance} required /></Field>
         </Panel>
     );
@@ -68,6 +67,7 @@ export function PayrollSettingsPage() {
     }
 
     const label = (l) => (l === first ? "Ban đầu" : `${Number(l.effectiveMonth.slice(5))}/${l.effectiveMonth.slice(0, 4)}`);
+    const hadPenalty = levels.some((l) => l.absentPenalty > 0);
     const columns = [
         {
             label: "Áp dụng từ",
@@ -80,7 +80,8 @@ export function PayrollSettingsPage() {
         },
         { label: "Ngày công", num: true, cell: (l) => formatNumber(l.standardWorkDays) },
         { label: "Tăng ca (₫/giờ)", num: true, cell: (l) => formatNumber(l.overtimeRate) },
-        { label: "Phạt (₫/ngày)", num: true, cell: (l) => formatNumber(l.absentPenalty) },
+        // Chỉ các mức cũ còn tiền phạt
+        ...(hadPenalty ? [{ label: "Phạt (₫/ngày)", num: true, cell: (l) => formatNumber(l.absentPenalty) }] : []),
         { label: "Phụ cấp đi lại (₫)", num: true, cell: (l) => formatNumber(l.travelAllowance) },
     ];
 
@@ -97,7 +98,8 @@ export function PayrollSettingsPage() {
                     <>
                         <Table caption="Các mức cấu hình lương, mới nhất trước" columns={columns} rows={levels.toReversed()} rowKey={(l) => l.effectiveMonth} selected={open} />
                         <p className="table-note">
-                            Tiền phạt tính cho ngày nghỉ không phép. Mỗi mức áp dụng trọn tháng cho đến khi có mức mới hơn, nên tính lại tháng cũ vẫn ra số cũ. Không đổi được mức của tháng đã chốt lương.
+                            {hadPenalty && "Tiền phạt nghỉ không phép đã bỏ, chỉ còn ở các mức cũ để tháng đã trả lương giữ đúng số. "}
+                            Mỗi mức áp dụng trọn tháng cho đến khi có mức mới hơn, nên tính lại tháng cũ vẫn ra số cũ. Không đổi được mức của tháng đã chốt lương.
                             {!canEdit && " Chỉ quản trị viên thay đổi được cấu hình này."}
                         </p>
                     </>
