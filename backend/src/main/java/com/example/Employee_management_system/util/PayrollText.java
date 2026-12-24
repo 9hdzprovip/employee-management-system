@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 
 /** Cách viết tháng, giờ và số trong các file xuất ra và trong nhật ký, giống trên giao diện. */
@@ -41,5 +42,11 @@ public final class PayrollText {
         NumberFormat format = NumberFormat.getInstance(Locale.forLanguageTag("vi-VN"));
         format.setMaximumFractionDigits(2);
         return format.format(value);
+    }
+
+    /** Danh sách tên trong thông báo lỗi, tối đa 5 người: "An, Bình và 3 người khác" */
+    public static String names(List<String> names) {
+        return names.size() <= 5 ? String.join(", ", names)
+                : String.join(", ", names.subList(0, 5)) + " và " + (names.size() - 5) + " người khác";
     }
 }

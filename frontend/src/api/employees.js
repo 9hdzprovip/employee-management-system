@@ -57,3 +57,14 @@ export const updatePayItem = (id, itemId, item) =>
 
 export const deletePayItem = (id, itemId) =>
     request(`/employees/${id}/pay-items/${itemId}`, { method: "DELETE", fallback: "Không thể xóa khoản này" });
+
+/** Mọi khoản được tính trong một tháng, của mọi người */
+export const getPayItemsByMonth = (month) =>
+    request(`/employees/pay-items?month=${month}`, { fallback: "Không thể tải các khoản của tháng" });
+
+/** Thêm cho mọi người hoặc không thêm cho ai. items: như createPayItem, kèm employeeId */
+export const createPayItems = (items) =>
+    request("/employees/pay-items", { method: "POST", json: { items }, fallback: "Không thể thêm khoản này" });
+
+export const deletePayItems = (ids) =>
+    request("/employees/pay-items/delete", { method: "POST", json: { ids }, fallback: "Không thể xóa các khoản này" });
