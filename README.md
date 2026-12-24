@@ -144,7 +144,7 @@ Bấm vào tên một người ở trang **Chấm công** để xem từng ngày
 
 ### Nhập từ máy chấm công
 
-File phải chỉ gồm các ngày của tháng đang chọn. Nhận các dạng sau, dưới 5 MB:
+File có thể gồm mọi lần chấm từ khi lắp máy: hệ thống chỉ lấy tháng đang chọn, các tháng khác được bỏ qua. Nhận các dạng sau (Excel dưới 10 MB, file chữ dưới 20 MB):
 
 - **Excel** (`.xlsx`, `.xls`), sheet đầu tiên. Cột được tìm theo tên, không phân biệt hoa thường và dấu, dòng tiêu đề nằm trong 10 dòng đầu:
 
@@ -167,12 +167,13 @@ Ngày là ô kiểu ngày của Excel, hoặc văn bản `2026-11-02` hay `02/11
 | --- | --- | --- |
 | Chỉ chấm một lần | Quên chấm vào hoặc chấm ra | Đi làm |
 | Không chấm công | Ngày làm việc, có người khác chấm | Nghỉ không phép |
-| Đi làm ngày nghỉ | Chấm vào ngày không phải ngày làm việc | Đi làm |
+| Đi làm ngày nghỉ | Chấm vào ngày không phải ngày làm việc, hoặc ngày lễ | Đi làm |
 | Về muộn | Ở lại từ 30 phút sau giờ làm | Đi làm, chưa có giờ tăng ca |
 
 - Giờ tăng ca chỉ được tính khi nhân sự nhập. Đi muộn, về sớm quá 5 phút được ghi lại để xem, không trừ lương.
 - File chỉ thay các ngày có người chấm công trong file, của những người có trong file, nên có thể nhập từng tuần. Ngày đã sửa tay được giữ nguyên.
 - Người không có trong file không bị tính vắng. Ngày không ai chấm công coi như công ty nghỉ.
+- **Ngày lễ** (trang Ngày lễ) rơi vào ngày làm việc: người có trong file mà không chấm công được tính nghỉ có phép. Đổi ngày lễ sau khi đã nhập thì nhập lại file. Ngày lễ trước lần chấm đầu tiên hoặc sau lần chấm cuối cùng của tháng không tự có ngày công, bước xem trước sẽ nhắc để thêm tay.
 - Chỉ hỗ trợ ca ngày. Ca qua đêm chưa dùng được, vì giờ ra rơi vào ngày hôm sau.
 
 ### Định dạng file Excel đã tổng hợp

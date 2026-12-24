@@ -80,7 +80,7 @@ The payroll formula is in `SalaryService.compute`. Its constants (working days, 
 
 - Money is `BigDecimal`, rounded HALF_UP to 2 decimals; compare with `compareTo`.
 - Identity papers, bank accounts and tax codes live in `employee_profiles` and `dependents`; never add them to `EmployeeResponseDTO`, logs or error messages. `PUT /employees/{id}/profile` replaces the whole profile, unlike the partial employee update.
-- Holidays live in `holidays`, one row per date. `HolidayService.datesIn(month)` returns a month's holidays; changes lock the month and are rejected when it is closed.
+- Holidays live in `holidays`, one row per date. `HolidayService.datesIn(month)` returns a month's holidays; changes lock the month and are rejected when it is closed. A punch import writes a holiday as `LEAVE` with source `MACHINE` (the only machine-made `LEAVE`); changing a holiday later needs a re-import. `AttendanceDay.holiday` is not a column, it is filled in when days are read.
 
 ### Frontend conventions
 
