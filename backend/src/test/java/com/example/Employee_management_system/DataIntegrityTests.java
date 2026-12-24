@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
@@ -25,6 +26,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -110,14 +112,15 @@ class DataIntegrityTests {
     }
 
     @Test
+    @WithMockUser(roles = "HR")
     void createRejectsBirthDateThatIsNotInThePast() throws Exception {
         String body = """
                 {"name":"Chi","gender":"Nữ","birthDate":"%s","phone":"0900000003",
                  "position":"Nhân viên","baseSalary":1000,"hireDate":"2024-01-01"}""";
 
-        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/employees").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(body.formatted(LocalDate.now()))).andExpect(status().isBadRequest());
-        mockMvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/employees").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(body.formatted("2001-05-06"))).andExpect(status().isOk());
     }
 }

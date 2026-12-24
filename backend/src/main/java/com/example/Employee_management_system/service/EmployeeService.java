@@ -5,11 +5,14 @@ import com.example.Employee_management_system.dto.EmployeeCreateDTO;
 import com.example.Employee_management_system.dto.EmployeeResponseDTO;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
 import com.example.Employee_management_system.entity.Employee;
+import com.example.Employee_management_system.entity.Role;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.NotFoundException;
+import com.example.Employee_management_system.repository.AccountRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -19,6 +22,7 @@ import java.util.stream.Collectors;
 public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
+    private final AccountRepository accountRepository;
     // Mapping method
     private EmployeeResponseDTO mapToResponse(Employee e) {
         return EmployeeResponseDTO.builder()
@@ -95,10 +99,15 @@ public class EmployeeService {
         return mapToResponse(saved);
     }
     // DELETE
+    @Transactional
     public void deleteEmployee(Long id) {
         if (!employeeRepository.existsById(id)) {
             throw new RuntimeException("Nhân viên không tồn tại!");
         }
+        // Tài khoản ADMIN/HR vẫn giữ lại, database tự gỡ liên kết với nhân viên
+        accountRepository.findByEmployeeId(id)
+                .filter(account -> account.getRole() == Role.EMPLOYEE)
+                .ifPresent(accountRepository::delete);
         employeeRepository.deleteById(id);
     }
 
