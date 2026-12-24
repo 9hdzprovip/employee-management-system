@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { getEmployees } from "../api/employees.js";
 import { getPayrollSettingFor } from "../api/payrollSettings.js";
 import { calculateSalary, closePayroll, downloadPayroll, downloadPayslip, getPayrollStatus, getSalaryByMonth, reopenPayroll } from "../api/salary.js";
+import { BulkPayItemsPanel } from "../components/BulkPayItemsPanel.jsx";
 import { DownloadButton } from "../components/DownloadButton.jsx";
 import { Dialog, ViewPanel } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
@@ -44,7 +45,7 @@ export function SalaryPage() {
     // "recalculate" | "close" | "reopen"
     const [confirming, setConfirming] = useState(null);
     const [pending, setPending] = useState(false);
-    // Mã nhân viên đang xem từng khoản
+    // Mã nhân viên đang xem từng khoản; "bulk": thêm khoản cho nhiều người
     const [open, setOpen] = useState(null);
     const [editingItems, setEditingItems] = useState(false);
     const queryClient = useQueryClient();
@@ -98,6 +99,8 @@ export function SalaryPage() {
         { label: "Phiếu", num: true, cell: (r) => <DownloadButton label={`Tải phiếu lương của ${name(r)}`} load={() => downloadPayslip(r.month, r.employeeId)} /> },
     ];
 
+    const bulkButton = <button type="button" className="button" onClick={() => setOpen("bulk")}><Coins aria-hidden />Thưởng, phụ cấp chung</button>;
+
     return (
         <Page
             title="Bảng lương"
@@ -110,7 +113,10 @@ export function SalaryPage() {
                     ...[["Bảo hiểm", "INSURANCE"], ["Thuế TNCN", "TAX"], ["Phạt", "PENALTY", "bad"]].filter(([, kind]) => total(kind)).map(([label, kind, className]) => [label, formatMoney(-total(kind)), className]),
                 ]} />
             )}
-            panel={opened && (
+            panel={open === "bulk" && status && !status.closed && employeesQuery.data ? (
+                // key: đổi tháng thì form bắt đầu lại với tháng mới
+                <BulkPayItemsPanel key={month} month={month} employees={employeesQuery.data} calculated={rows.length > 0} onClose={() => setOpen(null)} />
+            ) : opened && (
                 <ViewPanel key={open} title={name(opened)} onClose={() => setOpen(null)}>
                     <PayLines salary={opened} />
                     <button type="button" className="button" onClick={() => setEditingItems(true)}><Coins aria-hidden />Phụ cấp, thưởng, khấu trừ</button>
@@ -121,6 +127,7 @@ export function SalaryPage() {
                 rows.length ? (
                     <>
                         <DownloadButton load={() => downloadPayroll(month)}>Tải Excel</DownloadButton>
+                        {!status.closed && bulkButton}
                         {!status.closed && (
                             <>
                                 <button type="button" className="button" onClick={() => setConfirming("recalculate")}><Calculator aria-hidden />Tính lại lương</button>
@@ -129,7 +136,10 @@ export function SalaryPage() {
                         )}
                     </>
                 ) : !status.closed && (
-                    <button type="button" className="button button-primary" disabled={pending || !query.data} onClick={calculateFirstTime}><Calculator aria-hidden />Tính lương</button>
+                    <>
+                        {bulkButton}
+                        <button type="button" className="button button-primary" disabled={pending || !query.data} onClick={calculateFirstTime}><Calculator aria-hidden />Tính lương</button>
+                    </>
                 )
             )}
         >
