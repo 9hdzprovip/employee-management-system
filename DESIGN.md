@@ -10,6 +10,7 @@ colors:
   xanh-nen: "#eff7f2"
   do-chu-nhat: "#c21f30"
   do-dam: "#9c1524"
+  ho-phach: "#8a5200"
   giay: "#ffffff"
   muc: "#13231b"
   muc-phu: "#53655b"
@@ -77,6 +78,7 @@ Một họ màu xanh lá và một màu đỏ, trên giấy trắng.
 - **Xanh nhạt** (#8cc4a8): cột không được chọn, ngày nghỉ có phép.
 
 ### Secondary
+- **Hổ phách** (#8a5200): dấu tam giác báo việc cần xem lại, chưa phải lỗi.
 - **Đỏ Chủ nhật** (#c21f30): nghỉ không phép, tiền phạt, tài khoản bị khóa, thao tác xóa, lỗi.
 
 ### Neutral
@@ -119,9 +121,11 @@ Bo góc 5px, hộp thoại 8px. Đường đứt nét chỉ dùng cho ô thả f
 - **Tranh đăng nhập (`OfficeScene`):** toà văn phòng lúc chiều tối, mỗi ô cửa sáng đèn là một người đang làm việc. Vẽ bằng SVG, mảng màu phẳng. Khi mở trang, đèn các phòng lần lượt bật lên trong khoảng 1,4 giây.
 - **Menu:** trang đang mở là thẻ trắng nối liền vào mặt giấy.
 - **Bảng:** đường kẻ đầu bảng 2px, tiêu đề cột bấm để sắp xếp. Số căn phải, đơn vị ghi ở tên cột.
-- **Lịch từng ngày (`DayCalendar`):** một tháng của một người, tuần bắt đầu từ thứ hai. Vạch trên mỗi ngày dùng cùng màu với bảng chấm công và luôn có chữ Làm, Phép, Vắng.
+- **Lịch từng ngày (`DayCalendar`):** một tháng của một người, tuần bắt đầu từ thứ hai. Vạch trên mỗi ngày dùng cùng màu với bảng chấm công và luôn có chữ Làm, Phép, Lễ, Vắng; tên ngày lễ ghi ở dưới lịch. Dưới đó là giờ vào, giờ ra, số phút muộn hoặc sớm. Ngày cần kiểm tra có dấu tam giác màu hổ phách, chú thích ở dưới lịch. Nhân sự bấm vào ngày để sửa, nhân viên chỉ xem.
 - **Khung nhập liệu (`Panel`):** thêm, sửa, tải file. Lỗi hiện ngay trên nút lưu.
-- **Hộp thoại (`Dialog`):** chỉ để xác nhận thao tác mất dữ liệu và đổi mật khẩu.
+- **Nhập từ máy chấm công (`PunchImportPanel`):** chọn file, xem trước, rồi mới nhập. Nút ghi rõ số ngày công sẽ lưu.
+- **Sửa một ngày (`DayPanel`):** nói vì sao cần kiểm tra và đang tính là gì, có nút giữ nguyên đặt tên theo kết quả ("Đúng là vắng", "Không tăng ca"). Form điền sẵn giá trị hợp lý; lưu xong tự sang ngày tiếp theo.
+- **Hộp thoại (`Dialog`):** để xác nhận thao tác mất dữ liệu, đổi mật khẩu, và vài thiết lập ngắn (lương cơ bản, giờ làm việc).
 - **Trạng thái:** đang tải hiện khung chờ, lỗi có nút "Thử lại", trang trống nói rõ bước tiếp theo.
 
 ## Do's and Don'ts

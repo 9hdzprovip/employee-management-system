@@ -13,6 +13,7 @@ function csrfToken() {
 
 // Lấy thông báo lỗi: backend trả JSON { error }, trang lỗi của proxy thì dùng câu mặc định
 async function readError(res, fallback) {
+    if (res.status === 413) return "File quá lớn";
     try {
         return (await res.json()).error || fallback;
     } catch {

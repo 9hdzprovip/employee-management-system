@@ -28,4 +28,7 @@ public class EmployeeUpdateDTO {
     /** Chỉ để báo lỗi cho client cũ còn gửi trường này, thay vì âm thầm bỏ qua */
     private BigDecimal baseSalary;
     private EmployeeStatus status;
+    /** Chuỗi rỗng là bỏ mã, vì null nghĩa là không đổi */
+    @Size(max = 20, message = "Mã chấm công tối đa 20 ký tự")
+    private String attendanceCode;
 }

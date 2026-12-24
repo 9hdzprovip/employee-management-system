@@ -2,7 +2,7 @@ package com.example.Employee_management_system.controller;
 
 import com.example.Employee_management_system.dto.EmployeeProfileDTO;
 import com.example.Employee_management_system.dto.EmployeeResponseDTO;
-import com.example.Employee_management_system.entity.AttendanceDay;
+import com.example.Employee_management_system.dto.MyAttendanceDayDTO;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.Dependent;
 import com.example.Employee_management_system.entity.SalaryMonthly;
@@ -47,9 +47,9 @@ public class MyController {
     }
 
     @GetMapping("/attendance/days")
-    public List<AttendanceDay> attendanceDays(@AuthenticationPrincipal AccountPrincipal principal,
-                                              @RequestParam String month) {
-        return attendanceService.getDays(employeeId(principal), month);
+    public List<MyAttendanceDayDTO> attendanceDays(@AuthenticationPrincipal AccountPrincipal principal,
+                                                   @RequestParam String month) {
+        return attendanceService.getDays(employeeId(principal), month).stream().map(MyAttendanceDayDTO::from).toList();
     }
 
     @GetMapping("/salary")
