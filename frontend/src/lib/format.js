@@ -85,6 +85,24 @@ export const ISSUES = {
 // Tình trạng đơn nghỉ phép và đơn tăng ca
 export const LEAVE_LABELS = { PENDING: "Chờ duyệt", APPROVED: "Đã duyệt", REJECTED: "Từ chối", CANCELLED: "Đã hủy" };
 
+export const REQUEST_LABELS = { PENDING: "Chờ duyệt", APPROVED: "Đã duyệt", REJECTED: "Từ chối", CANCELLED: "Đã rút" };
+
+// Khớp với ProfileField ở backend
+export const PROFILE_FIELD_LABELS = {
+    NAME: "Họ tên",
+    BIRTH_DATE: "Ngày sinh",
+    PHONE: "Điện thoại",
+    EMAIL: "Email",
+    CITIZEN_ID: "Số CCCD",
+    CITIZEN_ID_ISSUE_DATE: "Ngày cấp CCCD",
+    CITIZEN_ID_ISSUE_PLACE: "Nơi cấp CCCD",
+    TAX_CODE: "Mã số thuế",
+    BANK_NAME: "Ngân hàng",
+    BANK_ACCOUNT_NUMBER: "Số tài khoản",
+    BANK_ACCOUNT_HOLDER: "Chủ tài khoản",
+};
+export const profileValue = (field, value) => (value && field.endsWith("_DATE") ? formatDate(value) : value);
+
 export const RELATIONSHIP_LABELS = { CHILD: "Con", SPOUSE: "Vợ hoặc chồng", PARENT: "Cha hoặc mẹ", OTHER: "Người thân khác" };
 
 export const PAY_ITEM_LABELS = { ALLOWANCE: "Phụ cấp", BONUS: "Thưởng", DEDUCTION: "Khấu trừ" };

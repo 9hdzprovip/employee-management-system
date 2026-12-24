@@ -10,7 +10,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
 
 - Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
-- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V19.
+- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V20.
 - Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
 
 ## Giai đoạn 0: Dọn dẹp
@@ -96,7 +96,7 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 - [x] Hồ sơ đầy đủ hơn: email, CCCD, tài khoản ngân hàng, mã số thuế, người phụ thuộc. Người phụ thuộc cần có trước khi làm 3.5.
 - [x] Nhật ký thao tác: ai sửa lương, chốt lương, đổi quyền, vào lúc nào.
 - [ ] Quên mật khẩu và thông báo qua email.
-- [ ] Nhân viên gửi yêu cầu sửa thông tin cá nhân.
+- [x] Nhân viên gửi yêu cầu sửa thông tin cá nhân, nhân sự duyệt thì hồ sơ mới đổi.
 
 ## Chưa làm
 
@@ -104,7 +104,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 ## Lưu ý kỹ thuật
 
-- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V20). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V21). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
@@ -154,3 +154,6 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Bảo hiểm và cách tính thuế theo hợp đồng có hiệu lực trong tháng, không theo trạng thái nhân viên vì trạng thái không có lịch sử. Chưa có hợp đồng thì coi là hợp đồng dài hạn.
 - 2026-12-24: Phụ cấp, người phụ thuộc và hợp đồng không sửa được nếu làm đổi bảo hiểm, thuế hay các khoản của tháng đã chốt (`ClosedMonthGuard`). Lịch làm việc thì vẫn đổi được, vì tháng đã chốt giữ bản sao trong `payroll_months.working_days`.
 - 2026-12-24: Khấu trừ vượt quá tiền thực nhận thì không cho tính lương và nêu tên mã nhân viên, vì không thể trả lương âm.
+- 2026-12-24: Mỗi người chỉ có một yêu cầu sửa thông tin đang chờ. `HR` và `ADMIN` duyệt, không ai tự duyệt yêu cầu của mình. Trưởng phòng không thấy, vì yêu cầu có giấy tờ và số tài khoản.
+- 2026-12-24: Yêu cầu chỉ lưu những thông tin khác với hồ sơ. Khi duyệt thì ghép vào hồ sơ hiện tại, nên không ghi đè phần nhân sự đã sửa trong lúc chờ. Xử lý xong thì số giấy tờ và số tài khoản trong yêu cầu chỉ còn 4 số cuối.
+- 2026-12-24: Số CCCD hoặc mã số thuế trùng với người khác chỉ báo cho nhân sự lúc duyệt, để nhân viên không dò được số nào đã có trong hệ thống. Người phụ thuộc chưa xin sửa qua yêu cầu được, chỉ ghi vào lời nhắn.

@@ -43,6 +43,9 @@ public enum AuditAction {
     PAYROLL_CLOSED(Group.PAYROLL),
     PAYROLL_REOPENED(Group.PAYROLL),
 
+    /** Nhân viên xin sửa, nhân sự duyệt. Chỉ ghi tên các thông tin được sửa */
+    PROFILE_REQUEST_APPROVED(Group.PROFILE),
+
     ACCOUNT_CREATED(Group.ACCESS),
     ACCOUNT_ROLE_CHANGED(Group.ACCESS),
     ACCOUNT_LOCKED(Group.ACCESS),
@@ -60,6 +63,8 @@ public enum AuditAction {
         PAYROLL_SETTING,
         /** Chấm công và bảng lương của từng tháng */
         PAYROLL,
+        /** Thông tin cá nhân của nhân viên */
+        PROFILE,
         /** Tài khoản và quyền */
         ACCESS;
 

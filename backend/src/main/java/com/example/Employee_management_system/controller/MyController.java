@@ -8,6 +8,8 @@ import com.example.Employee_management_system.dto.MyAttendanceDayDTO;
 import com.example.Employee_management_system.dto.MyLeaveDTO;
 import com.example.Employee_management_system.dto.OvertimeRequestCreateDTO;
 import com.example.Employee_management_system.dto.OvertimeRequestDTO;
+import com.example.Employee_management_system.dto.ProfileRequestCreateDTO;
+import com.example.Employee_management_system.dto.ProfileRequestDTO;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.Dependent;
 import com.example.Employee_management_system.entity.SalaryMonthly;
@@ -20,6 +22,7 @@ import com.example.Employee_management_system.service.EmployeeService;
 import com.example.Employee_management_system.service.LeaveService;
 import com.example.Employee_management_system.service.OvertimeService;
 import com.example.Employee_management_system.service.PayrollExportService;
+import com.example.Employee_management_system.service.ProfileRequestService;
 import com.example.Employee_management_system.service.SalaryService;
 import com.example.Employee_management_system.exception.NotFoundException;
 import jakarta.validation.Valid;
@@ -46,6 +49,7 @@ public class MyController {
     private final PayrollExportService payrollExport;
     private final LeaveService leaveService;
     private final OvertimeService overtimeService;
+    private final ProfileRequestService profileRequests;
 
     @GetMapping("/profile")
     public EmployeeResponseDTO profile(@AuthenticationPrincipal AccountPrincipal principal) {
@@ -68,7 +72,7 @@ public class MyController {
         return salaryService.getSalaryByEmployee(employeeId(principal));
     }
 
-    /** Giấy tờ và tài khoản ngân hàng, đã che số. Muốn sửa thì báo bộ phận nhân sự. */
+    /** Giấy tờ và tài khoản ngân hàng, đã che số. Muốn sửa thì gửi yêu cầu qua /me/profile-requests. */
     @GetMapping("/personal-info")
     public EmployeeProfileDTO personalInfo(@AuthenticationPrincipal AccountPrincipal principal) {
         return profileService.getMasked(employeeId(principal));
@@ -119,6 +123,24 @@ public class MyController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void withdrawOvertime(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable Long id) {
         overtimeService.withdraw(employeeId(principal), id, principal.getUsername());
+    }
+
+    @GetMapping("/profile-requests")
+    public List<ProfileRequestDTO> profileRequests(@AuthenticationPrincipal AccountPrincipal principal) {
+        return profileRequests.getOwn(employeeId(principal));
+    }
+
+    @PostMapping("/profile-requests")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProfileRequestDTO submitProfileRequest(@AuthenticationPrincipal AccountPrincipal principal,
+                                                  @Valid @RequestBody ProfileRequestCreateDTO dto) {
+        return profileRequests.submit(employeeId(principal), dto);
+    }
+
+    @PostMapping("/profile-requests/{id}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void withdrawProfileRequest(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable Long id) {
+        profileRequests.withdraw(employeeId(principal), id, principal.getUsername());
     }
 
     private Long employeeId(AccountPrincipal principal) {

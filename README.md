@@ -245,6 +245,8 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | POST | `/me/leave/{id}/cancel` | Rút đơn đang chờ, hoặc đơn đã duyệt mà chưa đến ngày nghỉ |
 | GET, POST | `/me/overtime` | Đơn tăng ca của mình trong một năm (`?year=`), gửi đơn (`workDate`, `hours`, `reason`) |
 | POST | `/me/overtime/{id}/cancel` | Rút đơn đang chờ, hoặc đơn đã duyệt mà chưa đến ngày tăng ca |
+| GET, POST | `/me/profile-requests` | Các yêu cầu sửa thông tin của mình, gửi yêu cầu (`name`, `birthDate`, `phone`, `profile`, `note`, chỉ gửi trường cần sửa) |
+| POST | `/me/profile-requests/{id}/cancel` | Rút yêu cầu đang chờ |
 | GET | `/team/members` | Người trong các phòng mình quản lý (chỉ trưởng phòng) |
 | GET | `/team/attendance?month=` | Chấm công tháng của họ |
 | GET | `/team/attendance/days?employeeId=&month=` | Chấm công từng ngày của một người trong số đó |
@@ -283,6 +285,9 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | PUT | `/leave/allowances` | Đặt riêng số phép của một người trong một năm |
 | GET | `/overtime?year=` | Đơn tăng ca của mọi người |
 | POST | `/overtime/{id}/decision`, `/overtime/{id}/cancel` | Duyệt hoặc từ chối đơn, thu hồi đơn đã duyệt |
+| GET | `/profile-requests` | Yêu cầu sửa thông tin của nhân viên: mọi yêu cầu đang chờ, rồi đến các yêu cầu vừa xử lý |
+| GET | `/profile-requests/waiting` | Tên những người đang chờ duyệt |
+| POST | `/profile-requests/{id}/decision` | Duyệt (hồ sơ đổi ngay) hoặc từ chối kèm lý do (`approve`, `note`) |
 | GET, POST | `/departments` | Danh sách, thêm phòng ban (`name`, `managerId`) |
 | PUT, DELETE | `/departments/{id}` | Sửa, xóa phòng ban |
 | POST | `/attendance/upload` | Tải file Excel đã tổng hợp (form-data: `file`, `month`) |
@@ -306,7 +311,7 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/payroll-settings/effective?month=` | Cấu hình áp dụng cho một tháng |
 | PUT | `/payroll-settings` | Thêm hoặc sửa mức của một tháng (chỉ `ADMIN`) |
 | DELETE | `/payroll-settings/{YYYY-MM}` | Xóa một mức (chỉ `ADMIN`) |
-| GET | `/audit-logs?group=&from=&to=&page=&size=` | Nhật ký đổi lương và đổi quyền, mới nhất trước, mọi tham số đều tùy chọn (chỉ `ADMIN`) |
+| GET | `/audit-logs?group=&from=&to=&page=&size=` | Nhật ký đổi lương, đổi quyền và duyệt sửa thông tin cá nhân, mới nhất trước, mọi tham số đều tùy chọn (chỉ `ADMIN`) |
 | GET | `/stats/employees/total` | Số nhân viên đang làm việc |
 | GET | `/stats/attendance/top-overtime?month=` | 5 người tăng ca nhiều nhất |
 | GET | `/stats/salary/total?month=` | Tổng quỹ lương |

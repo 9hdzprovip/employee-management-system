@@ -51,7 +51,7 @@ public class SecurityConfig {
                         .requestMatchers("/accounts/**", "/salary/reopen").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/audit-logs").hasRole("ADMIN")
                         .requestMatchers("/employees/**", "/departments/**", "/holidays/**", "/contracts/**",
-                                        "/attendance/**", "/leave/**", "/overtime/**", "/salary/**", "/stats/**")
+                                        "/attendance/**", "/leave/**", "/overtime/**", "/profile-requests/**", "/salary/**", "/stats/**")
                                 .hasAnyRole("ADMIN", "HR")
                         .requestMatchers(HttpMethod.GET, "/payroll-settings/**").hasAnyRole("ADMIN", "HR")
                         .requestMatchers("/payroll-settings/**").hasRole("ADMIN")

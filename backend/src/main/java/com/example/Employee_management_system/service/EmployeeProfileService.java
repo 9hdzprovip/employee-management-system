@@ -45,9 +45,7 @@ public class EmployeeProfileService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
         String citizenId = dto.getCitizenId();
         String taxCode = dto.getTaxCode();
-        if (citizenId != null && taxCode != null && taxCode.length() == 12 && !taxCode.equals(citizenId)) {
-            throw new BadRequestException("Mã số thuế 12 chữ số chính là số định danh, nên phải giống số CCCD");
-        }
+        requireConsistent(dto);
         requireUnused("Số CCCD", citizenId, employeeId);
         requireUnused("Mã số thuế", taxCode, employeeId);
         try {
@@ -65,6 +63,13 @@ public class EmployeeProfileService {
         } catch (DataIntegrityViolationException e) {
             // Hai người lưu cùng một số cùng lúc. Lỗi gốc của database có chứa số đó nên không chuyển tiếp.
             throw new BadRequestException("Số CCCD hoặc mã số thuế này vừa được ghi cho nhân viên khác");
+        }
+    }
+
+    static void requireConsistent(EmployeeProfileDTO dto) {
+        String taxCode = dto.getTaxCode();
+        if (dto.getCitizenId() != null && taxCode != null && taxCode.length() == 12 && !taxCode.equals(dto.getCitizenId())) {
+            throw new BadRequestException("Mã số thuế 12 chữ số chính là số định danh, nên phải giống số CCCD");
         }
     }
 
