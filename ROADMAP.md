@@ -10,7 +10,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
 
 - Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
-- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V8.
+- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V13 (V9 đến V12 thuộc các nhánh khác).
 - Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
 
 ## Giai đoạn 0: Dọn dẹp
@@ -66,6 +66,8 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 - [ ] **2.4 Đơn nghỉ phép:** nhân viên gửi → quản lý duyệt hoặc từ chối kèm lý do → đơn được duyệt tự vào chấm công.
 - [ ] **2.5 Số phép còn lại:** cấp theo năm, trừ khi đơn được duyệt.
 - [ ] **2.6 Đơn tăng ca:** cùng quy trình với đơn nghỉ phép.
+- [x] **2.7 Nhập từ máy chấm công:** đọc các lần chấm, ghép với giờ làm việc thành ngày công, nhân sự chỉ xử lý ngày bất thường. File Excel đã tổng hợp vẫn dùng được.
+  - Làm tiếp: không tính vắng vào ngày lễ (cần 2.2), nghỉ nửa ngày, ca đêm, nhập nhanh cả tháng cho người không dùng máy chấm công.
 
 **Cần quyết định:** khi file Excel mâu thuẫn với đơn đã duyệt thì bên nào được ưu tiên.
 
@@ -98,7 +100,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 ## Lưu ý kỹ thuật
 
-- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V9). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V14). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
@@ -116,3 +118,8 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Giữ `ON DELETE CASCADE` trong V1 vì khóa ngoại không có tên. `EmployeeService.deleteEmployee` chặn xóa khi còn chấm công hoặc lương.
 - 2026-12-24: Giữ bảng tổng tháng bên cạnh bảng chấm công từng ngày. Tháng cũ chỉ có số tổng, và bảng lương tiếp tục đọc số tổng nên không phải đổi.
 - 2026-12-24: Project dùng để xin việc nhưng phải sát thực tế, nên làm đơn nghỉ phép (giai đoạn 2) trước phần tính lương (giai đoạn 3).
+- 2026-12-24: Người không có lần chấm nào trong file thì không ghi gì, chỉ liệt kê. Họ có thể không dùng máy, và tính vắng sẽ trừ tiền của họ.
+- 2026-12-24: Đi muộn, về sớm chỉ ghi lại để xem, không trừ lương. Về muộn từ 30 phút thì hỏi nhân sự, vì tăng ca chỉ được trả khi đã duyệt.
+- 2026-12-24: Nhập lại từ máy không ghi đè ngày đã sửa tay. Ngày đã xác nhận mà giờ chấm không đổi thì không hỏi lại.
+- 2026-12-24: Chỉ có một lần chấm thì coi là giờ vào hoặc giờ ra tùy nó gần giờ nào hơn, để người quên chấm vào không bị ghi muộn cả ngày.
+- 2026-12-24: Còn ngày cần kiểm tra thì không cho chốt lương. Tháng chỉ có số tổng thì không sửa từng ngày và không nhập từ máy, vì số tổng cũ sẽ mất.

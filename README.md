@@ -7,7 +7,7 @@
 - **Tổng quan**: việc còn phải làm trong tháng, quỹ lương cả năm, nghỉ không phép, tăng ca nhiều nhất, số người theo chức vụ.
 - **Nhân viên**: thêm, sửa, cho nghỉ việc (vẫn giữ chấm công và lương cũ), lọc theo chức vụ, tìm theo tên, mã hoặc số điện thoại (gõ không dấu cũng được).
 - **Phòng ban**: tạo phòng ban, chọn trưởng phòng, lọc nhân viên theo phòng ban.
-- **Chấm công**: nhập file Excel chấm công theo ngày, hệ thống tổng hợp thành số liệu tháng.
+- **Chấm công**: nhập file xuất từ máy chấm công, hệ thống tự ghép giờ vào, giờ ra và chỉ để lại các ngày bất thường cần kiểm tra. Cũng nhập được file Excel đã tổng hợp sẵn.
 - **Bảng lương**: tính lương tháng từ chấm công và lương cơ bản.
 - **Tài khoản**: tạo, khóa, phân quyền, đặt lại mật khẩu.
 - **Lương của tôi**: nhân viên tự xem ngày công và lương của mình.
@@ -127,17 +127,53 @@ Test dùng database H2 trong bộ nhớ nên không cần PostgreSQL.
 ## Quy trình sử dụng
 
 1. Thêm nhân viên ở trang **Nhân viên**.
-2. Vào trang **Chấm công**, chọn tháng cạnh tiêu đề và bấm **Nhập từ Excel**.
-3. Vào trang **Bảng lương** và bấm **Tính lương**.
-4. Kiểm tra xong thì bấm **Chốt lương**. Từ đó không tính lại hay tải lại chấm công được nữa, trừ khi quản trị viên mở lại.
-5. Xem kết quả ở trang **Tổng quan**.
-6. Nếu muốn nhân viên tự xem lương, tạo tài khoản cho họ ở trang **Tài khoản**.
+2. Vào trang **Chấm công**, chọn tháng cạnh tiêu đề và bấm **Nhập từ máy chấm công**. Xem trước kết quả rồi mới bấm nhập. Nếu đã tổng hợp ngày công bằng Excel thì bấm **Nhập Excel đã tổng hợp**.
+3. Bấm **Xem các ngày này** để xử lý các ngày cần kiểm tra. Còn ngày chưa kiểm tra thì chưa chốt lương được.
+4. Vào trang **Bảng lương** và bấm **Tính lương**.
+5. Kiểm tra xong thì bấm **Chốt lương**. Từ đó không tính lại, sửa hay tải lại chấm công được nữa, trừ khi quản trị viên mở lại.
+6. Xem kết quả ở trang **Tổng quan**.
+7. Nếu muốn nhân viên tự xem lương, tạo tài khoản cho họ ở trang **Tài khoản**.
 
-Tải lại file chấm công của một tháng sẽ thay toàn bộ dữ liệu chấm công của tháng đó. Sau khi tải lại, cần tính lương lại. Nếu file có lỗi, dữ liệu cũ được giữ nguyên.
+Sau khi nhập hoặc sửa chấm công, cần tính lương lại. Nếu file có lỗi, dữ liệu cũ được giữ nguyên.
 
-Bấm vào tên một người ở trang **Chấm công** để xem từng ngày. Tháng nhập từ khi hệ thống chỉ lưu số tổng sẽ không có từng ngày, trừ khi tải lại file.
+Bấm vào tên một người ở trang **Chấm công** để xem từng ngày, bấm vào một ngày để sửa. Tháng nhập từ khi hệ thống chỉ lưu số tổng sẽ không có từng ngày và không sửa được, trừ khi tải lại file Excel đã tổng hợp.
 
-### Định dạng file Excel
+### Nhập từ máy chấm công
+
+File phải chỉ gồm các ngày của tháng đang chọn. Nhận các dạng sau, dưới 5 MB:
+
+- **Excel** (`.xlsx`, `.xls`), sheet đầu tiên. Cột được tìm theo tên, không phân biệt hoa thường và dấu, dòng tiêu đề nằm trong 10 dòng đầu:
+
+  | Dạng | Các cột |
+  | --- | --- |
+  | Mỗi lần chấm một dòng | Mã chấm công, Ngày giờ |
+  | Ngày và giờ riêng | Mã chấm công, Ngày, Giờ |
+  | Mỗi ngày một dòng | Mã chấm công, Ngày, Giờ vào, Giờ ra |
+
+  Tên tiếng Anh thường gặp như `User ID`, `AC-No.`, `Date`, `Time`, `Clock In`, `Clock Out` cũng dùng được.
+- **`attlog.dat`** của máy ZKTeco (hoặc `.txt` cùng dạng): mỗi dòng gồm mã, dấu tab, `2026-11-02 07:58:11`. Các cột sau bị bỏ qua.
+
+Ngày là ô kiểu ngày của Excel, hoặc văn bản `2026-11-02` hay `02/11/2026` (ngày trước, tháng sau). Giờ là `07:58` hoặc `07:58:11`.
+
+**Ghép người:** mã trong file được so với **Mã chấm công** ở hồ sơ nhân viên. Người chưa có mã chấm công thì so với mã nhân viên. Số 0 ở đầu không quan trọng: `00005` và `5` là một.
+
+**Tính ngày công:** lần chấm đầu trong ngày là giờ vào, lần cuối là giờ ra; các lần cách nhau dưới 2 phút tính là một. Nếu chỉ có một lần thì tính là giờ vào hay giờ ra tùy nó gần giờ nào hơn. Giờ làm việc mặc định là 08:00–17:00 từ thứ hai đến thứ bảy, đổi bằng nút **Giờ làm việc**.
+
+| Cần kiểm tra | Khi nào | Đang tính là |
+| --- | --- | --- |
+| Chỉ chấm một lần | Quên chấm vào hoặc chấm ra | Đi làm |
+| Không chấm công | Ngày làm việc, có người khác chấm | Nghỉ không phép |
+| Đi làm ngày nghỉ | Chấm vào ngày không phải ngày làm việc | Đi làm |
+| Về muộn | Ở lại từ 30 phút sau giờ làm | Đi làm, chưa có giờ tăng ca |
+
+- Giờ tăng ca chỉ được tính khi nhân sự nhập. Đi muộn, về sớm quá 5 phút được ghi lại để xem, không trừ lương.
+- File chỉ thay các ngày có người chấm công trong file, của những người có trong file, nên có thể nhập từng tuần. Ngày đã sửa tay được giữ nguyên.
+- Người không có trong file không bị tính vắng. Ngày không ai chấm công coi như công ty nghỉ.
+- Chỉ hỗ trợ ca ngày. Ca qua đêm chưa dùng được, vì giờ ra rơi vào ngày hôm sau.
+
+### Định dạng file Excel đã tổng hợp
+
+File này thay **toàn bộ** chấm công của tháng, kể cả các ngày đã sửa tay.
 
 Dữ liệu nằm ở sheet đầu tiên. Dòng đầu là tiêu đề, các cột phải đúng thứ tự sau:
 
@@ -182,7 +218,7 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/employees/{id}` | Chi tiết một nhân viên |
 | GET | `/employees/search?name=` | Tìm theo tên |
 | POST | `/employees` | Thêm nhân viên |
-| PUT | `/employees/{id}` | Cập nhật nhân viên, chỉ cần gửi các trường muốn đổi; `departmentId` bằng 0 là bỏ khỏi phòng ban |
+| PUT | `/employees/{id}` | Cập nhật nhân viên, chỉ cần gửi các trường muốn đổi; `departmentId` bằng 0 là bỏ khỏi phòng ban, `attendanceCode` rỗng là bỏ mã chấm công |
 | GET, PUT | `/employees/{id}/base-salaries` | Xem, thêm hoặc sửa mức lương cơ bản (`effectiveMonth`, `amount`) |
 | DELETE | `/employees/{id}/base-salaries/{month}` | Xóa một mức lương cơ bản |
 | POST | `/employees/{id}/resign` | Cho nghỉ việc (`lastWorkDate`), khóa tài khoản nhân viên |
@@ -190,9 +226,16 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | DELETE | `/employees/{id}` | Xóa hồ sơ nhập nhầm, chỉ khi chưa có chấm công và lương |
 | GET, POST | `/departments` | Danh sách, thêm phòng ban (`name`, `managerId`) |
 | PUT, DELETE | `/departments/{id}` | Sửa, xóa phòng ban |
-| POST | `/attendance/upload` | Tải file chấm công (form-data: `file`, `month`) |
+| POST | `/attendance/upload` | Tải file Excel đã tổng hợp (form-data: `file`, `month`) |
+| POST | `/attendance/punches/preview` | Xem trước file của máy chấm công, không lưu (form-data: `file`, `month`) |
+| POST | `/attendance/punches` | Nhập file của máy chấm công, trả về cùng bản tóm tắt |
 | GET | `/attendance?month=` | Chấm công theo tháng |
+| GET | `/attendance/review?month=` | Các ngày cần kiểm tra, số ngày đã sửa tay |
 | GET | `/attendance/days?employeeId=&month=` | Chấm công từng ngày của một người |
+| PUT | `/attendance/days` | Sửa hoặc thêm một ngày (`employeeId`, `date`, `status`, `checkIn`, `checkOut`, `overtimeHours`, `note`) |
+| DELETE | `/attendance/days?employeeId=&date=` | Xóa một ngày |
+| POST | `/attendance/days/confirm?employeeId=&date=` | Xác nhận một ngày cần kiểm tra là đúng |
+| GET, PUT | `/attendance/schedule` | Giờ làm việc (`startTime`, `endTime`, `lateTolerance`, `workingDays`: `123456` là thứ hai đến thứ bảy) |
 | POST | `/salary/calculate?month=` | Tính lương tháng |
 | GET | `/salary?month=` | Bảng lương theo tháng |
 | GET | `/salary/status?month=` | Tháng đã chốt chưa, ai chốt, lúc nào |
