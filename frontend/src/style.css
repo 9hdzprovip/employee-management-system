@@ -1497,6 +1497,22 @@ dialog:has(.months) {
     font-size: 0.8125rem;
 }
 
+/* Thông tin hiện tại và thông tin mới của một yêu cầu sửa */
+.changes {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.changes dt {
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+}
+
+.changes dd {
+    display: grid;
+    overflow-wrap: anywhere;
+}
+
 /* Nhóm ô nhập có tên chung trong khung nhập liệu */
 .field-group {
     display: grid;
