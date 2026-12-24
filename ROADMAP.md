@@ -10,7 +10,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
 
 - Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
-- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V3.
+- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V7.
 - Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
 
 ## Giai đoạn 0: Dọn dẹp
@@ -53,8 +53,8 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 
 ### 1.5 Phòng ban
 
-- [ ] Thêm bảng phòng ban, gắn nhân viên với phòng ban và trưởng phòng.
-- [ ] Trang quản lý phòng ban, lọc nhân viên theo phòng ban.
+- [x] Thêm bảng phòng ban, gắn nhân viên với phòng ban và trưởng phòng.
+- [x] Trang quản lý phòng ban, lọc nhân viên theo phòng ban.
 
 Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đoạn 2.
 
@@ -98,7 +98,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 ## Lưu ý kỹ thuật
 
-- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V4). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V8). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
@@ -116,4 +116,5 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Lương cơ bản đổi theo tháng, không theo ngày. Hệ thống chưa lưu công từng ngày nên không chia được lương khi đổi giữa tháng; xem lại sau khi làm 2.1.
 - 2026-12-24: Migration V5 dựng lại lịch sử lương từ các bảng lương đã tính. Mức hiện tại nếu khác lần trả gần nhất thì áp dụng từ tháng kế tiếp.
 - 2026-12-24: `HR` được chốt lương, chỉ `ADMIN` được mở lại. Bảng lương đã cũ so với chấm công hoặc lương cơ bản thì không cho chốt.
+- 2026-12-24: Trưởng phòng không bắt buộc thuộc phòng mình quản lý, để một người kiêm được nhiều phòng. Người nghỉ việc tự mất chức trưởng phòng.
 - 2026-12-24: Giữ `ON DELETE CASCADE` trong V1 vì khóa ngoại không có tên. `EmployeeService.deleteEmployee` chặn xóa khi còn chấm công hoặc lương.
