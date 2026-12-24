@@ -2,6 +2,7 @@ package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.PayrollMonth;
+import com.example.Employee_management_system.entity.PayrollSetting;
 import com.example.Employee_management_system.entity.SalaryMonthly;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
@@ -22,15 +23,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SalaryService {
 
-    private static final BigDecimal STANDARD_WORK_DAYS = BigDecimal.valueOf(26);
-    private static final BigDecimal OVERTIME_RATE = BigDecimal.valueOf(50_000);
-    private static final BigDecimal ABSENT_PENALTY = BigDecimal.valueOf(100_000);
-    private static final BigDecimal TRAVEL_ALLOWANCE = BigDecimal.valueOf(500_000); // cố định mỗi tháng
-
     private final AttendanceMonthlyRepository attendanceRepo;
     private final SalaryMonthlyRepository salaryRepo;
     private final BaseSalaryService baseSalaryService;
     private final PayrollMonthService payrollMonths;
+    private final PayrollSettingService payrollSettings;
 
     // Lỗi giữa chừng thì hoàn tác toàn bộ, không làm mất bảng lương cũ của tháng
     @Transactional
@@ -62,9 +59,11 @@ public class SalaryService {
                 || expectedTotal.compareTo(total.add(BigDecimal.ONE)) >= 0) {
             throw new BadRequestException("Bảng lương vừa được người khác tính lại. Hãy xem lại số liệu rồi chốt.");
         }
+        payrollSettings.lock();
         if (!sameAmounts(saved, compute(month))) {
             throw new BadRequestException(
-                    "Chấm công hoặc lương cơ bản đã thay đổi sau lần tính gần nhất. Hãy tính lại lương trước khi chốt.");
+                    "Chấm công, lương cơ bản hoặc cấu hình lương đã thay đổi sau lần tính gần nhất. "
+                            + "Hãy tính lại lương trước khi chốt.");
         }
         row.setClosedBy(username);
         row.setClosedAt(Instant.now());
@@ -95,19 +94,21 @@ public class SalaryService {
     }
 
     private List<SalaryMonthly> compute(String month) {
-        // Mức lương của đúng tháng đang tính, để tính lại tháng cũ vẫn ra số cũ
+        // Mức lương và cấu hình của đúng tháng đang tính, để tính lại tháng cũ vẫn ra số cũ
         Map<Long, BigDecimal> baseSalaries = baseSalaryService.amountsFor(month);
+        PayrollSetting setting = payrollSettings.settingFor(month);
         return attendanceRepo.findByMonth(month).stream()
-                .map(att -> compute(att, baseSalaries.get(att.getEmployeeId())))
+                .map(att -> compute(att, baseSalaries.get(att.getEmployeeId()), setting))
                 .toList();
     }
 
-    private SalaryMonthly compute(AttendanceMonthly att, BigDecimal baseSalary) {
+    private SalaryMonthly compute(AttendanceMonthly att, BigDecimal baseSalary, PayrollSetting setting) {
         BigDecimal paidDays = BigDecimal.valueOf(att.getWorkDays() + att.getLeaveDays());
         // Nhân trước, chia sau, để chỉ làm tròn một lần
-        BigDecimal workSalary = baseSalary.multiply(paidDays).divide(STANDARD_WORK_DAYS, 2, RoundingMode.HALF_UP);
-        BigDecimal overtimeSalary = roundMoney(OVERTIME_RATE.multiply(BigDecimal.valueOf(att.getOvertimeHours())));
-        BigDecimal absentPenalty = roundMoney(ABSENT_PENALTY.multiply(BigDecimal.valueOf(att.getAbsentDays())));
+        BigDecimal workSalary = baseSalary.multiply(paidDays)
+                .divide(setting.getStandardWorkDays(), 2, RoundingMode.HALF_UP);
+        BigDecimal overtimeSalary = roundMoney(setting.getOvertimeRate().multiply(BigDecimal.valueOf(att.getOvertimeHours())));
+        BigDecimal absentPenalty = roundMoney(setting.getAbsentPenalty().multiply(BigDecimal.valueOf(att.getAbsentDays())));
 
         return SalaryMonthly.builder()
                 .employeeId(att.getEmployeeId())
@@ -115,7 +116,7 @@ public class SalaryService {
                 .baseSalary(baseSalary)
                 .overtimeSalary(overtimeSalary)
                 .absentPenalty(absentPenalty)
-                .finalSalary(workSalary.add(overtimeSalary).subtract(absentPenalty).add(TRAVEL_ALLOWANCE))
+                .finalSalary(workSalary.add(overtimeSalary).subtract(absentPenalty).add(setting.getTravelAllowance()))
                 .build();
     }
 

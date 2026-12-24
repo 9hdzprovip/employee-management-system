@@ -15,6 +15,7 @@ import { EmployeesPage } from "./pages/EmployeesPage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { MyPage } from "./pages/MyPage.jsx";
 import { OverviewPage } from "./pages/OverviewPage.jsx";
+import { PayrollSettingsPage } from "./pages/PayrollSettingsPage.jsx";
 import { SalaryPage } from "./pages/SalaryPage.jsx";
 
 const isManager = (user) => user.role === "ADMIN" || user.role === "HR";
@@ -26,6 +27,7 @@ const PAGES = [
     { path: "/phong-ban", label: "Phòng ban", Component: DepartmentsPage, allowed: isManager },
     { path: "/cham-cong", label: "Chấm công", Component: AttendancePage, allowed: isManager },
     { path: "/luong", label: "Bảng lương", Component: SalaryPage, allowed: isManager },
+    { path: "/cau-hinh-luong", label: "Cấu hình lương", Component: PayrollSettingsPage, allowed: isManager },
     { path: "/tai-khoan", label: "Tài khoản", Component: AccountsPage, allowed: (user) => user.role === "ADMIN" },
     { path: "/toi", label: "Lương của tôi", Component: MyPage, allowed: (user) => user.employeeId != null },
 ];

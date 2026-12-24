@@ -3,6 +3,7 @@ import { Calculator, Lock, LockOpen } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { getEmployees } from "../api/employees.js";
+import { getPayrollSettingFor } from "../api/payrollSettings.js";
 import { calculateSalary, closePayroll, getPayrollStatus, getSalaryByMonth, reopenPayroll } from "../api/salary.js";
 import { Dialog } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
@@ -25,7 +26,9 @@ export function SalaryPage() {
     const query = useQuery({ queryKey: ["salary", month], queryFn: () => getSalaryByMonth(month) });
     const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees });
     const statusQuery = useQuery({ queryKey: ["salary-status", month], queryFn: () => getPayrollStatus(month), placeholderData: undefined });
+    const settingQuery = useQuery({ queryKey: ["payroll-settings", month], queryFn: () => getPayrollSettingFor(month), placeholderData: undefined });
     const status = statusQuery.data;
+    const setting = settingQuery.data;
     const rows = query.data ?? [];
     const names = new Map(employeesQuery.data?.map((e) => [e.id, e.name]));
     const name = (r) => names.get(r.employeeId) ?? "Không rõ";
@@ -101,17 +104,17 @@ export function SalaryPage() {
                             rows={rows}
                             footer={["", "Tổng cộng", "", money(sum(rows, "overtimeSalary")), <Penalty value={sum(rows, "absentPenalty")} />, money(sum(rows, "finalSalary"))]}
                         />
-                        <p className="table-note">Thực nhận = lương cơ bản ÷ 26 × (ngày làm + nghỉ có phép) + tăng ca − phạt + 500.000 ₫ phụ cấp đi lại. Tăng ca 50.000 ₫/giờ, phạt 100.000 ₫/ngày nghỉ không phép.</p>
+                        {setting && <p className="table-note">Thực nhận = lương cơ bản ÷ {formatNumber(setting.standardWorkDays)} × (ngày làm + nghỉ có phép) + tăng ca − phạt + {formatNumber(setting.travelAllowance)} ₫ phụ cấp đi lại. Tăng ca {formatNumber(setting.overtimeRate)} ₫/giờ, phạt {formatNumber(setting.absentPenalty)} ₫/ngày nghỉ không phép.</p>}
                     </>
                 ) : (
                     <Empty title={`Chưa tính lương ${monthName(month)}`} action={<Link to="/cham-cong">Xem chấm công {monthName(month)}</Link>}>
-                        Lương được tính từ chấm công của tháng và lương cơ bản áp dụng cho tháng đó.
+                        Lương được tính từ chấm công của tháng, lương cơ bản và cấu hình lương áp dụng cho tháng đó.
                     </Empty>
                 )}
             </Loaded>
             {confirming === "recalculate" && (
                 <Dialog title={`Tính lại lương ${monthName(month)}?`} submitLabel="Tính lại lương" onClose={() => setConfirming(null)} onSubmit={calculate}>
-                    <p>Bảng lương hiện có được thay bằng kết quả mới, theo chấm công mới nhất và lương cơ bản áp dụng cho tháng này.</p>
+                    <p>Bảng lương hiện có được thay bằng kết quả mới, theo chấm công mới nhất, lương cơ bản và cấu hình lương áp dụng cho tháng này.</p>
                 </Dialog>
             )}
             {confirming === "close" && (
