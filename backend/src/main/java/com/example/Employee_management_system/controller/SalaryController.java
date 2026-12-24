@@ -1,5 +1,6 @@
 package com.example.Employee_management_system.controller;
 
+import com.example.Employee_management_system.entity.EmployerCost;
 import com.example.Employee_management_system.entity.PayrollMonth;
 import com.example.Employee_management_system.entity.SalaryMonthly;
 import com.example.Employee_management_system.service.PayrollExportService;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -46,6 +48,12 @@ public class SalaryController {
     @GetMapping
     public ResponseEntity<List<SalaryMonthly>> getSalary(@RequestParam String month) {
         return ResponseEntity.ok(salaryService.getSalaryByMonth(month));
+    }
+
+    /** Bảo hiểm và kinh phí công đoàn công ty đóng, theo mã nhân viên */
+    @GetMapping("/employer-costs")
+    public Map<Long, List<EmployerCost>> getEmployerCosts(@RequestParam String month) {
+        return salaryService.getEmployerCosts(month);
     }
 
     @GetMapping("/export")
