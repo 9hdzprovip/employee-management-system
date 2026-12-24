@@ -28,6 +28,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -74,12 +75,17 @@ class DataIntegrityTests {
         binh = saveEmployee("Bình", "0900000002");
     }
 
+    // Cùng số chữ số thập phân với database, để so sánh được bằng assertEquals
+    private static BigDecimal money(long amount) {
+        return BigDecimal.valueOf(amount).setScale(2);
+    }
+
     private Long saveEmployee(String name, String phone) {
         Long id = employeeRepo.save(Employee.builder()
                 .name(name).gender("Nam").phone(phone).position("Nhân viên")
                 .birthDate(LocalDate.of(2000, 1, 1)).hireDate(LocalDate.of(2024, 1, 1))
                 .build()).getId();
-        baseSalaryService.save(id, new BaseSalaryDTO("2024-01", 26_000_000.0));
+        baseSalaryService.save(id, new BaseSalaryDTO("2024-01", money(26_000_000)));
         return id;
     }
 
@@ -141,8 +147,8 @@ class DataIntegrityTests {
 
         assertEquals(2.5, attendanceRepo.findByMonth(MONTH).get(0).getOvertimeHours());
         SalaryMonthly salary = salaryRepo.findByMonth(MONTH).get(0);
-        assertEquals(125_000.0, salary.getOvertimeSalary());
-        assertEquals(1_000_000 + 125_000 + 500_000, salary.getFinalSalary());
+        assertEquals(money(125_000), salary.getOvertimeSalary());
+        assertEquals(money(1_000_000 + 125_000 + 500_000), salary.getFinalSalary());
     }
 
     @Test
@@ -151,38 +157,38 @@ class DataIntegrityTests {
             attendanceService.processAttendance(
                     List.of(new DailyRecord(an, LocalDate.parse(month + "-02"), "WORK", 0.0)), month);
         }
-        baseSalaryService.save(an, new BaseSalaryDTO("2026-12", 52_000_000.0));
+        baseSalaryService.save(an, new BaseSalaryDTO("2026-12", money(52_000_000)));
         salaryService.calculateSalaryMonthly("2026-11");
         salaryService.calculateSalaryMonthly("2026-12");
 
-        assertEquals(1_500_000, salaryRepo.findByMonth("2026-11").get(0).getFinalSalary());
-        assertEquals(2_500_000, salaryRepo.findByMonth("2026-12").get(0).getFinalSalary());
-        assertEquals(26_000_000.0, baseSalaryService.amountFor(an, "2020-01"));
+        assertEquals(money(1_500_000), salaryRepo.findByMonth("2026-11").get(0).getFinalSalary());
+        assertEquals(money(2_500_000), salaryRepo.findByMonth("2026-12").get(0).getFinalSalary());
+        assertEquals(money(26_000_000), baseSalaryService.amountFor(an, "2020-01"));
     }
 
     @Test
     void savingTheSameMonthReplacesTheLevelAndTheLastOneStays() {
-        baseSalaryService.save(an, new BaseSalaryDTO("2024-01", 30_000_000.0));
+        baseSalaryService.save(an, new BaseSalaryDTO("2024-01", money(30_000_000)));
         assertEquals(1, baseSalaryService.getHistory(an).size());
-        assertEquals(30_000_000.0, baseSalaryService.amountFor(an, MONTH));
+        assertEquals(money(30_000_000), baseSalaryService.amountFor(an, MONTH));
         assertThrows(BadRequestException.class, () -> baseSalaryService.delete(an, "2024-01"));
 
-        baseSalaryService.save(an, new BaseSalaryDTO("2025-01", 40_000_000.0));
+        baseSalaryService.save(an, new BaseSalaryDTO("2025-01", money(40_000_000)));
         baseSalaryService.delete(an, "2025-01");
-        assertEquals(30_000_000.0, baseSalaryService.amountFor(an, MONTH));
+        assertEquals(money(30_000_000), baseSalaryService.amountFor(an, MONTH));
     }
 
     private PayrollMonth close() {
         return salaryService.close(MONTH, salaryRepo.findByMonth(MONTH).stream()
-                .mapToDouble(SalaryMonthly::getFinalSalary).sum(), "hr");
+                .map(SalaryMonthly::getFinalSalary).reduce(BigDecimal.ZERO, BigDecimal::add), "hr");
     }
 
     @Test
     void closingNeedsTheTotalTheUserSaw() {
         attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 0.0)), MONTH);
         salaryService.calculateSalaryMonthly(MONTH);
-        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, 1_400_000, "hr"));
-        assertTrue(salaryService.close(MONTH, 1_500_000, "hr").isClosed());
+        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, money(1_400_000), "hr"));
+        assertTrue(salaryService.close(MONTH, money(1_500_000), "hr").isClosed());
     }
 
     @Test
@@ -191,17 +197,17 @@ class DataIntegrityTests {
         salaryService.calculateSalaryMonthly(MONTH);
         close();
 
-        assertThrows(BadRequestException.class, () -> baseSalaryService.save(an, new BaseSalaryDTO("2024-01", 1.0)));
-        assertThrows(BadRequestException.class, () -> baseSalaryService.save(an, new BaseSalaryDTO(MONTH, 1.0)));
-        assertEquals(26_000_000.0, baseSalaryService.amountFor(an, MONTH));
+        assertThrows(BadRequestException.class, () -> baseSalaryService.save(an, new BaseSalaryDTO("2024-01", money(1))));
+        assertThrows(BadRequestException.class, () -> baseSalaryService.save(an, new BaseSalaryDTO(MONTH, money(1))));
+        assertEquals(money(26_000_000), baseSalaryService.amountFor(an, MONTH));
         // Tháng sau, và người không có trong bảng lương đã chốt, thì vẫn đổi được
-        baseSalaryService.save(an, new BaseSalaryDTO("2026-12", 30_000_000.0));
-        baseSalaryService.save(binh, new BaseSalaryDTO("2024-01", 30_000_000.0));
+        baseSalaryService.save(an, new BaseSalaryDTO("2026-12", money(30_000_000)));
+        baseSalaryService.save(binh, new BaseSalaryDTO("2024-01", money(30_000_000)));
     }
 
     @Test
     void deletingLevelsAtTheSameTimeKeepsOne() throws Exception {
-        baseSalaryService.save(an, new BaseSalaryDTO("2025-01", 30_000_000.0));
+        baseSalaryService.save(an, new BaseSalaryDTO("2025-01", money(30_000_000)));
         ExecutorService pool = Executors.newFixedThreadPool(2);
         for (String month : List.of("2024-01", "2025-01")) {
             pool.submit(() -> baseSalaryService.delete(an, month));
@@ -223,9 +229,9 @@ class DataIntegrityTests {
     @Test
     void updatingRejectsAChangedBaseSalaryInsteadOfIgnoringIt() {
         assertThrows(BadRequestException.class, () -> employeeService.updateEmployee(an,
-                EmployeeUpdateDTO.builder().position("Quản lý").baseSalary(1.0).build()));
+                EmployeeUpdateDTO.builder().position("Quản lý").baseSalary(money(1)).build()));
         assertEquals("Nhân viên", employeeRepo.findById(an).orElseThrow().getPosition());
-        employeeService.updateEmployee(an, EmployeeUpdateDTO.builder().position("Quản lý").baseSalary(26_000_000.0).build());
+        employeeService.updateEmployee(an, EmployeeUpdateDTO.builder().position("Quản lý").baseSalary(money(26_000_000)).build());
     }
 
     @Test
@@ -250,10 +256,10 @@ class DataIntegrityTests {
     void anOutdatedPayrollCannotBeClosed() {
         attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 0.0)), MONTH);
         // Số lẻ, để chắc chắn việc làm tròn trong database không bị coi là thay đổi
-        baseSalaryService.save(an, new BaseSalaryDTO("2024-01", 10_000_000.0));
+        baseSalaryService.save(an, new BaseSalaryDTO("2024-01", money(10_000_000)));
         salaryService.calculateSalaryMonthly(MONTH);
 
-        baseSalaryService.save(an, new BaseSalaryDTO(MONTH, 11_000_000.0));
+        baseSalaryService.save(an, new BaseSalaryDTO(MONTH, money(11_000_000)));
         assertThrows(BadRequestException.class, () -> close());
         baseSalaryService.delete(an, MONTH);
 

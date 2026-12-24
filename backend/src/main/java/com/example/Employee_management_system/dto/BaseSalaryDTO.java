@@ -1,5 +1,6 @@
 package com.example.Employee_management_system.dto;
 
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -7,6 +8,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -19,5 +22,6 @@ public class BaseSalaryDTO {
 
     @NotNull(message = "Lương cơ bản không được để trống")
     @Positive(message = "Lương phải lớn hơn 0")
-    private Double amount;
+    @Digits(integer = 10, fraction = 2, message = "Lương tối đa 10 chữ số và 2 chữ số thập phân")
+    private BigDecimal amount;
 }

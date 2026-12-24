@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,16 +26,16 @@ public class BaseSalaryService {
     private final PayrollMonthRepository payrollMonthRepo;
 
     /** Lương cơ bản của mọi nhân viên trong một tháng. Tháng trước mức đầu tiên thì dùng mức đầu tiên. */
-    public Map<Long, Double> amountsFor(String month) {
+    public Map<Long, BigDecimal> amountsFor(String month) {
         return amounts(baseSalaryRepo.findAllByOrderByEffectiveMonthAsc(), month);
     }
 
-    public Double amountFor(Long employeeId, String month) {
+    public BigDecimal amountFor(Long employeeId, String month) {
         return amounts(baseSalaryRepo.findByEmployeeIdOrderByEffectiveMonthAsc(employeeId), month).get(employeeId);
     }
 
-    private Map<Long, Double> amounts(List<BaseSalary> oldestFirst, String month) {
-        Map<Long, Double> amounts = new HashMap<>();
+    private Map<Long, BigDecimal> amounts(List<BaseSalary> oldestFirst, String month) {
+        Map<Long, BigDecimal> amounts = new HashMap<>();
         for (BaseSalary level : oldestFirst) {
             // Tháng dạng yyyy-MM nên so sánh chuỗi cũng là so sánh thời gian
             if (level.getEffectiveMonth().compareTo(month) <= 0 || !amounts.containsKey(level.getEmployeeId())) {
@@ -53,7 +54,7 @@ public class BaseSalaryService {
     @Transactional
     public BaseSalary save(Long employeeId, BaseSalaryDTO dto) {
         lockEmployee(employeeId);
-        Map<String, Double> closedBefore = amountsInClosedMonths(employeeId);
+        Map<String, BigDecimal> closedBefore = amountsInClosedMonths(employeeId);
         BaseSalary level = baseSalaryRepo.findByEmployeeIdAndEffectiveMonth(employeeId, dto.getEffectiveMonth())
                 .orElseGet(() -> BaseSalary.builder()
                         .employeeId(employeeId).effectiveMonth(dto.getEffectiveMonth()).build());
@@ -66,7 +67,7 @@ public class BaseSalaryService {
     @Transactional
     public void delete(Long employeeId, String effectiveMonth) {
         lockEmployee(employeeId);
-        Map<String, Double> closedBefore = amountsInClosedMonths(employeeId);
+        Map<String, BigDecimal> closedBefore = amountsInClosedMonths(employeeId);
         BaseSalary level = baseSalaryRepo.findByEmployeeIdAndEffectiveMonth(employeeId, effectiveMonth)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy mức lương này!"));
         if (baseSalaryRepo.countByEmployeeId(employeeId) == 1) {
@@ -77,8 +78,8 @@ public class BaseSalaryService {
         requireClosedMonthsUnchanged(employeeId, closedBefore);
     }
 
-    private Map<String, Double> amountsInClosedMonths(Long employeeId) {
-        Map<String, Double> amounts = new TreeMap<>();
+    private Map<String, BigDecimal> amountsInClosedMonths(Long employeeId) {
+        Map<String, BigDecimal> amounts = new TreeMap<>();
         for (String month : payrollMonthRepo.findClosedMonthsOf(employeeId)) {
             amounts.put(month, amountFor(employeeId, month));
         }
@@ -86,9 +87,9 @@ public class BaseSalaryService {
     }
 
     // Nếu không, mở lại một tháng đã trả lương rồi tính lại sẽ ra số khác
-    private void requireClosedMonthsUnchanged(Long employeeId, Map<String, Double> before) {
+    private void requireClosedMonthsUnchanged(Long employeeId, Map<String, BigDecimal> before) {
         before.forEach((month, amount) -> {
-            if (!amount.equals(amountFor(employeeId, month))) {
+            if (amount.compareTo(amountFor(employeeId, month)) != 0) {
                 throw new BadRequestException("Thay đổi này làm khác lương cơ bản của tháng " + month
                         + " đã chốt. Hãy chọn tháng áp dụng muộn hơn, hoặc nhờ quản trị viên mở lại tháng đó.");
             }
