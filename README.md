@@ -216,7 +216,7 @@ Dữ liệu nằm ở sheet đầu tiên. Dòng đầu là tiêu đề, các c�
 - **Ngày**: ô kiểu ngày của Excel, hoặc văn bản dạng `YYYY-MM-DD`. Mọi ngày phải thuộc tháng đã chọn.
 - **Mỗi nhân viên chỉ có một dòng cho mỗi ngày.** Giờ tăng ca từ 0 đến 24; nhiều hơn số giờ được duyệt thì phải xác nhận ngày đó trước khi chốt lương.
 - **Trạng thái**: `WORK` (đi làm), `LEAVE` (nghỉ có phép) hoặc `ABSENT` (nghỉ không phép).
-- **Mã nhân viên**: phải có sẵn trong hệ thống. Người đã nghỉ việc không được có dòng sau ngày làm việc cuối cùng.
+- **Mã nhân viên**: phải có sẵn trong hệ thống. Không được có dòng trước ngày vào làm hoặc sau ngày làm việc cuối cùng.
 
 ### Công thức tính lương
 
