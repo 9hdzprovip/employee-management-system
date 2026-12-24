@@ -9,10 +9,13 @@ import { useToast } from "./Toast.jsx";
 
 const MONTH_INPUT = { type: "month", pattern: "[0-9]{4}-(0[1-9]|1[0-2])", title: "Dạng năm-tháng, ví dụ 2026-12" };
 
-function period(item) {
+export function period(item) {
     if (item.startMonth === item.endMonth) return `Chỉ ${monthName(item.startMonth)}`;
     return `Mỗi tháng, từ ${monthName(item.startMonth)}${item.endMonth ? ` đến hết ${monthName(item.endMonth)}` : ""}`;
 }
+
+/** Dữ liệu của ItemFields: ô không được chọn thì không có trong form */
+export const itemFrom = (data) => ({ ...data, taxable: Boolean(data.taxable), partOfWage: Boolean(data.partOfWage) });
 
 /** Xem, thêm, sửa, xóa phụ cấp, thưởng và khấu trừ của một nhân viên. month: tháng điền sẵn khi thêm */
 export function PayItemsDialog({ employee, month = today().slice(0, 7), onClose }) {
@@ -49,7 +52,7 @@ export function PayItemsDialog({ employee, month = today().slice(0, 7), onClose 
             submitLabel={editing ? "Lưu thay đổi" : "Thêm khoản này"}
             onClose={onClose}
             onSubmit={async (data) => {
-                const dto = { ...data, amount: Number(data.amount), taxable: Boolean(data.taxable), partOfWage: Boolean(data.partOfWage) };
+                const dto = { ...itemFrom(data), amount: Number(data.amount) };
                 if (editing) await updatePayItem(employee.id, editing.id, dto);
                 else await createPayItem(employee.id, dto);
                 await refresh();
@@ -95,14 +98,17 @@ export function PayItemsDialog({ employee, month = today().slice(0, 7), onClose 
             {error && <p className="form-error" role="alert">{error}</p>}
             <h3>{editing ? `Sửa ${editing.name}` : "Thêm một khoản"}</h3>
             {/* key: đổi khoản đang sửa thì các ô nhận lại giá trị ban đầu */}
-            <ItemFields key={editing?.id ?? "new"} item={editing} month={month} />
+            <ItemFields key={editing?.id ?? "new"} item={editing} month={month}>
+                <Field label="Số tiền (₫)"><input name="amount" type="number" min="1" max="999999999" step="1" required defaultValue={editing?.amount} /></Field>
+            </ItemFields>
             {editing && <button type="button" className="button" onClick={() => setEditing(null)}>Thôi sửa, thêm khoản mới</button>}
         </Dialog>
     );
 }
 
-function ItemFields({ item, month }) {
-    const [kind, setKind] = useState(item?.kind ?? "ALLOWANCE");
+/** Các ô của một khoản. children: ô nhập số tiền. month, endMonth: tháng điền sẵn khi thêm */
+export function ItemFields({ item, month, endMonth = "", initialKind = "ALLOWANCE", children }) {
+    const [kind, setKind] = useState(item?.kind ?? initialKind);
     return (
         <>
             <div className="field-row">
@@ -111,12 +117,12 @@ function ItemFields({ item, month }) {
                         {Object.entries(PAY_ITEM_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>
                 </Field>
-                <Field label="Số tiền (₫)"><input name="amount" type="number" min="1" max="999999999" step="1" required defaultValue={item?.amount} /></Field>
+                {children}
             </div>
             <Field label="Tên khoản" hint="Hiện trên phiếu lương của nhân viên."><input name="name" maxLength={100} required autoComplete="off" defaultValue={item?.name} /></Field>
             <div className="field-row months">
                 <Field label="Từ tháng"><input name="startMonth" {...MONTH_INPUT} placeholder="2026-12" required defaultValue={item?.startMonth ?? month} /></Field>
-                <Field label="Đến hết tháng" hint="Để trống nếu trả hằng tháng, chưa biết khi nào dừng."><input name="endMonth" {...MONTH_INPUT} defaultValue={item ? item.endMonth ?? "" : ""} /></Field>
+                <Field label="Đến hết tháng" hint="Để trống nếu trả hằng tháng, chưa biết khi nào dừng."><input name="endMonth" {...MONTH_INPUT} defaultValue={item ? item.endMonth ?? "" : endMonth} /></Field>
             </div>
             {kind === "DEDUCTION" ? (
                 <p className="muted">Trừ vào tiền thực nhận sau khi đã tính bảo hiểm và thuế, ví dụ tiền tạm ứng.</p>

@@ -13,7 +13,7 @@
 - **Nghỉ phép**: nhân viên gửi đơn, trưởng phòng hoặc nhân sự duyệt, số phép còn lại tự tính. Đơn đã duyệt tự vào chấm công.
 - **Tăng ca**: nhân viên gửi đơn theo ngày, trưởng phòng hoặc nhân sự duyệt. Chỉ trả tiền cho giờ được duyệt và thực sự có làm, cảnh báo khi vượt mức giờ làm thêm của luật.
 - **Chấm công**: nhập file xuất từ máy chấm công, hệ thống tự ghép giờ vào, giờ ra và chỉ để lại các ngày bất thường cần kiểm tra. Cũng nhập được file Excel đã tổng hợp sẵn.
-- **Bảng lương**: tính lương tháng từ chấm công, lương cơ bản, phụ cấp, thưởng và khấu trừ; trừ bảo hiểm bắt buộc và thuế thu nhập cá nhân; xem từng khoản, chốt lương, xuất bảng lương Excel và phiếu lương PDF.
+- **Bảng lương**: tính lương tháng từ chấm công, lương cơ bản, phụ cấp, thưởng và khấu trừ; trừ bảo hiểm bắt buộc và thuế thu nhập cá nhân; xem từng khoản, thêm một khoản thưởng hay phụ cấp cho nhiều người cùng lúc, chốt lương, xuất bảng lương Excel và phiếu lương PDF.
 - **Cấu hình lương**: số ngày công chuẩn, hệ số tăng ca, phụ cấp đi lại, mức trần bảo hiểm và mức giảm trừ thuế, đổi theo tháng.
 - **Tài khoản**: tạo, khóa, phân quyền, đặt lại mật khẩu.
 - **Phòng tôi quản lý**: trưởng phòng xem ngày công của người trong phòng mình.
@@ -272,6 +272,9 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | PUT, DELETE | `/employees/{id}/dependents/{dependentId}` | Sửa, xóa người phụ thuộc |
 | GET, POST | `/employees/{id}/pay-items` | Danh sách, thêm phụ cấp, thưởng hoặc khấu trừ (`kind`: `ALLOWANCE`, `BONUS`, `DEDUCTION`) |
 | PUT, DELETE | `/employees/{id}/pay-items/{itemId}` | Sửa, xóa một khoản |
+| GET | `/employees/pay-items?month=` | Các khoản được tính trong một tháng, của mọi người |
+| POST | `/employees/pay-items` | Thêm khoản cho nhiều người: `{items: [{employeeId, kind, name, amount, …}]}`. Có một người không thêm được thì không lưu gì |
+| POST | `/employees/pay-items/delete` | Xóa nhiều khoản: `{ids: […]}` |
 | GET, POST | `/contracts` | Danh sách, thêm hợp đồng |
 | PUT, DELETE | `/contracts/{id}` | Sửa, xóa hợp đồng |
 | GET | `/contracts/expiring?days=` | Hợp đồng sắp hoặc đã hết hạn mà chưa ký mới (mặc định 30 ngày) |

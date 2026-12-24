@@ -84,7 +84,7 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 - [x] **3.5 Thuế TNCN:** biểu lũy tiến, giảm trừ bản thân và người phụ thuộc. Hợp đồng thử việc hoặc dưới 3 tháng khấu trừ 10%.
   - Làm tiếp: thuế của giờ tăng ca vượt mức luật cho phép, bản cam kết không khấu trừ 10%, quyết toán cuối năm.
 - [x] **3.6 Phụ cấp, thưởng, khấu trừ:** lưu thành từng dòng của bảng lương (`salary_lines`), khai theo tháng cho từng người (`pay_items`).
-  - Làm tiếp: nhập một khoản cho nhiều người cùng lúc, như thưởng Tết.
+  - [x] Nhập một khoản cho nhiều người cùng lúc, như thưởng Tết: bằng nhau, theo phần trăm lương cơ bản, hoặc sửa riêng từng người.
 - [x] **3.7 Đổi kiểu tiền:** dùng `BigDecimal` thay cho `Double`.
 - [x] **3.8 Xuất dữ liệu:** phiếu lương PDF cho nhân viên, bảng lương Excel cho HR.
 
@@ -157,3 +157,5 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Mỗi người chỉ có một yêu cầu sửa thông tin đang chờ. `HR` và `ADMIN` duyệt, không ai tự duyệt yêu cầu của mình. Trưởng phòng không thấy, vì yêu cầu có giấy tờ và số tài khoản.
 - 2026-12-24: Yêu cầu chỉ lưu những thông tin khác với hồ sơ. Khi duyệt thì ghép vào hồ sơ hiện tại, nên không ghi đè phần nhân sự đã sửa trong lúc chờ. Xử lý xong thì số giấy tờ và số tài khoản trong yêu cầu chỉ còn 4 số cuối.
 - 2026-12-24: Số CCCD hoặc mã số thuế trùng với người khác chỉ báo cho nhân sự lúc duyệt, để nhân viên không dò được số nào đã có trong hệ thống. Người phụ thuộc chưa xin sửa qua yêu cầu được, chỉ ghi vào lời nhắn.
+- 2026-12-24: Thêm một khoản cho nhiều người thì lưu tất cả hoặc không lưu gì. Ai đã có khoản cùng loại, cùng tên trong thời gian đó thì cả lần gửi bị từ chối, để bấm hai lần không thành trả hai lần. Khai cho từng người thì không chặn, vì có thể cố ý trả hai khoản giống nhau.
+- 2026-12-24: Phần trăm lương cơ bản chỉ là cách điền nhanh trên giao diện. Hệ thống lưu số tiền đã hiện cho nhân sự xem, nên đổi lương cơ bản về sau không làm khoản đó đổi theo.
