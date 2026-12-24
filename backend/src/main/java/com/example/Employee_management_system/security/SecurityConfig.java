@@ -47,7 +47,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/auth/**", "/me/**").authenticated()
                         .requestMatchers("/accounts/**", "/salary/reopen").hasRole("ADMIN")
-                        .requestMatchers("/employees/**", "/departments/**", "/holidays/**", "/attendance/**", "/salary/**", "/stats/**")
+                        .requestMatchers("/employees/**", "/departments/**", "/holidays/**", "/contracts/**",
+                                        "/attendance/**", "/salary/**", "/stats/**")
                                 .hasAnyRole("ADMIN", "HR")
                         .requestMatchers(HttpMethod.GET, "/payroll-settings/**").hasAnyRole("ADMIN", "HR")
                         .requestMatchers("/payroll-settings/**").hasRole("ADMIN")

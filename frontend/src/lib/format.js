@@ -56,3 +56,8 @@ export const STATUS_LABELS = { ACTIVE: "Chính thức", PROBATION: "Thử việc
 export const isWorking = (employee) => employee.status !== "RESIGNED";
 
 export const RELATIONSHIP_LABELS = { CHILD: "Con", SPOUSE: "Vợ hoặc chồng", PARENT: "Cha hoặc mẹ", OTHER: "Người thân khác" };
+
+export const CONTRACT_LABELS = { PROBATION: "Thử việc", FIXED_TERM: "Xác định thời hạn", INDEFINITE: "Không xác định thời hạn" };
+
+// Số ngày từ hôm nay đến một ngày "yyyy-MM-dd", âm nếu đã qua
+export const daysUntil = (iso) => (Date.parse(iso) - Date.parse(today())) / 86_400_000;
