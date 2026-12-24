@@ -25,3 +25,22 @@ export const saveBaseSalary = (id, effectiveMonth, amount) =>
 
 export const deleteBaseSalary = (id, effectiveMonth) =>
     request(`/employees/${id}/base-salaries/${effectiveMonth}`, { method: "DELETE", fallback: "Không thể xóa mức lương" });
+
+export const getEmployeeProfile = (id) =>
+    request(`/employees/${id}/profile`, { fallback: "Không thể tải hồ sơ" });
+
+/** Thay toàn bộ hồ sơ: trường bỏ trống hoặc không gửi sẽ bị xóa trắng */
+export const replaceEmployeeProfile = (id, profile) =>
+    request(`/employees/${id}/profile`, { method: "PUT", json: profile, fallback: "Không thể lưu hồ sơ" });
+
+export const getDependents = (id) =>
+    request(`/employees/${id}/dependents`, { fallback: "Không thể tải người phụ thuộc" });
+
+export const createDependent = (id, dependent) =>
+    request(`/employees/${id}/dependents`, { method: "POST", json: dependent, fallback: "Không thể thêm người phụ thuộc" });
+
+export const updateDependent = (id, dependentId, dependent) =>
+    request(`/employees/${id}/dependents/${dependentId}`, { method: "PUT", json: dependent, fallback: "Không thể sửa người phụ thuộc" });
+
+export const deleteDependent = (id, dependentId) =>
+    request(`/employees/${id}/dependents/${dependentId}`, { method: "DELETE", fallback: "Không thể xóa người phụ thuộc" });

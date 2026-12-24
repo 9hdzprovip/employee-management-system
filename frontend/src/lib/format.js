@@ -54,3 +54,5 @@ export const sum = (rows, key) => rows.reduce((total, row) => total + (row[key] 
 
 export const STATUS_LABELS = { ACTIVE: "Chính thức", PROBATION: "Thử việc", RESIGNED: "Đã nghỉ" };
 export const isWorking = (employee) => employee.status !== "RESIGNED";
+
+export const RELATIONSHIP_LABELS = { CHILD: "Con", SPOUSE: "Vợ hoặc chồng", PARENT: "Cha hoặc mẹ", OTHER: "Người thân khác" };

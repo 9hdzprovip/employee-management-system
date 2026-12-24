@@ -5,3 +5,5 @@ export const getMyAttendance = () => request("/me/attendance", { fallback: "Khô
 export const getMyAttendanceDays = (month) =>
     request(`/me/attendance/days?month=${encodeURIComponent(month)}`, { fallback: "Không thể tải chấm công từng ngày" });
 export const getMySalary = () => request("/me/salary", { fallback: "Không thể tải dữ liệu lương" });
+export const getMyPersonalInfo = () => request("/me/personal-info", { fallback: "Không thể tải giấy tờ và tài khoản" });
+export const getMyDependents = () => request("/me/dependents", { fallback: "Không thể tải người phụ thuộc" });

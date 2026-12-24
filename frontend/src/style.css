@@ -1290,6 +1290,55 @@ dialog h2 {
     }
 }
 
+/* Giấy tờ và người phụ thuộc */
+.personal {
+    display: grid;
+    gap: 2.25rem;
+    margin-top: 2.75rem;
+}
+
+.personal dd {
+    overflow-wrap: anywhere;
+}
+
+.personal-form {
+    display: grid;
+    gap: 1rem;
+}
+
+/* Ô chọn tháng có bề rộng tối thiểu lớn, nên hộp thoại rộng hơn và hai ô tự xuống dòng khi hẹp */
+dialog:has(.months) {
+    width: min(35rem, calc(100vw - 2rem));
+}
+
+.months {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.dependents {
+    max-height: 15rem;
+    overflow-y: auto;
+}
+
+.dependents td {
+    white-space: normal;
+}
+
+.dependents small {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+}
+
+.dependents .row-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.dependents .row-actions .icon-button {
+    margin: 0;
+}
+
 /* Đăng nhập */
 .login {
     display: grid;
