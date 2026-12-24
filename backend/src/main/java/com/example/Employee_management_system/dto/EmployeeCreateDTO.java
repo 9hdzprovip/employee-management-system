@@ -18,6 +18,7 @@ public class EmployeeCreateDTO {
     private String gender;
 
     @NotNull(message = "Ngày sinh không được để trống")
+    @Past(message = "Ngày sinh phải ở trong quá khứ")
     private LocalDate birthDate;
 
     @NotBlank(message = "Số điện thoại không được để trống")

@@ -92,6 +92,14 @@ export function EmployeesPage() {
           <input class="input" id="baseSalary" type="number" min="1" step="1000" placeholder="VD: 10000000" />
         </div>
       </div>
+        <div class="form-group">
+          <label for="birthDate">Ngày sinh *</label>
+          <input class="input" id="birthDate" type="date" />
+        </div>
+        <div class="form-group">
+          <label for="hireDate">Ngày vào làm *</label>
+          <input class="input" id="hireDate" type="date" />
+        </div>
       <div class="form-actions">
         <button class="btn btn-success" id="btnAdd">Tạo mới</button>
       </div>
@@ -144,6 +152,14 @@ export function EmployeesPage() {
           <input class="input" id="u_baseSalary" type="number" min="1" step="1000" />
         </div>
       </div>
+        <div class="form-group">
+          <label for="u_birthDate">Ngày sinh *</label>
+          <input class="input" id="u_birthDate" type="date" />
+        </div>
+        <div class="form-group">
+          <label for="u_hireDate">Ngày vào làm *</label>
+          <input class="input" id="u_hireDate" type="date" />
+        </div>
       <div class="form-actions">
         <button class="btn btn-warning" id="btnUpdate">Lưu thay đổi</button>
       </div>
@@ -229,6 +245,8 @@ export function EmployeesPage() {
                     phone: emp.phone || "",
                     baseSalary: emp.baseSalary || "",
                 };
+                    birthDate: emp.birthDate || "",
+                    hireDate: emp.hireDate || "",
 
                 root.querySelector("#u_employeeCode").value = emp.employeeCode;
                 root.querySelector("#u_name").value = originalEditData.name;
@@ -237,6 +255,8 @@ export function EmployeesPage() {
                 root.querySelector("#u_phone").value = originalEditData.phone;
                 root.querySelector("#u_baseSalary").value = originalEditData.baseSalary;
             });
+                root.querySelector("#u_birthDate").value = originalEditData.birthDate;
+                root.querySelector("#u_hireDate").value = originalEditData.hireDate;
         });
 
         // Attach delete event listeners
@@ -297,6 +317,8 @@ export function EmployeesPage() {
         const phone = root.querySelector("#phone").value.trim();
         const baseSalary = Number(root.querySelector("#baseSalary").value);
 
+        const birthDate = root.querySelector("#birthDate").value;
+        const hireDate = root.querySelector("#hireDate").value;
         // Validation
         if (!name) {
             alert("Vui lòng nhập tên nhân viên.");
@@ -320,16 +342,22 @@ export function EmployeesPage() {
             return;
         }
 
-        // Set default dates (today) for required backend fields
-        const today = new Date().toISOString().split('T')[0];
+        if (!birthDate) {
+            alert("Vui lòng nhập ngày sinh.");
+            return;
+        }
+        if (!hireDate) {
+            alert("Vui lòng nhập ngày vào làm.");
+            return;
+        }
         const dto = { 
             name, 
             gender, 
             position, 
             phone, 
             baseSalary,
-            birthDate: today,  // Required by backend, default to today
-            hireDate: today    // Required by backend, default to today
+            birthDate,
+            hireDate
         };
 
         try {
@@ -345,6 +373,8 @@ export function EmployeesPage() {
             root.querySelector("#phone").value = "";
             root.querySelector("#baseSalary").value = "";
             alert("Tạo nhân viên thành công!");
+            root.querySelector("#birthDate").value = "";
+            root.querySelector("#hireDate").value = "";
         } catch (e) {
             alert("Lỗi: " + e.message);
         } finally {
@@ -367,6 +397,8 @@ export function EmployeesPage() {
         const phone = root.querySelector("#u_phone").value.trim();
         const baseSalary = Number(root.querySelector("#u_baseSalary").value);
 
+        const birthDate = root.querySelector("#u_birthDate").value;
+        const hireDate = root.querySelector("#u_hireDate").value;
         // Validation
         if (!name) {
             alert("Vui lòng nhập tên nhân viên.");
@@ -390,28 +422,38 @@ export function EmployeesPage() {
             return;
         }
 
+        if (!birthDate) {
+            alert("Vui lòng nhập ngày sinh.");
+            return;
+        }
+        if (!hireDate) {
+            alert("Vui lòng nhập ngày vào làm.");
+            return;
+        }
         // Check if anything changed
-        const newData = { name, gender, position, phone, baseSalary };
+        const newData = { name, gender, position, phone, baseSalary, birthDate, hireDate };
         const hasChanges =
             newData.name !== originalEditData.name ||
             newData.gender !== originalEditData.gender ||
             newData.position !== originalEditData.position ||
             newData.phone !== originalEditData.phone ||
-            newData.baseSalary !== originalEditData.baseSalary;
+            newData.baseSalary !== originalEditData.baseSalary ||
+            newData.birthDate !== originalEditData.birthDate ||
+            newData.hireDate !== originalEditData.hireDate;
 
         if (!hasChanges) {
             alert("Không có thay đổi nào để lưu.");
             return;
         }
 
-        // Update DTO - only include fields that can be changed (birthDate and hireDate are omitted to keep existing values)
         const dto = { 
             name, 
             gender, 
             position, 
             phone, 
-            baseSalary
-            // birthDate and hireDate are omitted - backend will keep existing values
+            baseSalary,
+            birthDate,
+            hireDate
         };
 
         try {
