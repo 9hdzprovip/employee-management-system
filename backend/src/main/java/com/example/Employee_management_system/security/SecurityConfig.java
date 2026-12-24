@@ -47,6 +47,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/auth/**", "/me/**").authenticated()
                         .requestMatchers("/accounts/**", "/salary/reopen").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/audit-logs").hasRole("ADMIN")
                         .requestMatchers("/employees/**", "/departments/**", "/holidays/**", "/contracts/**",
                                         "/attendance/**", "/salary/**", "/stats/**")
                                 .hasAnyRole("ADMIN", "HR")
