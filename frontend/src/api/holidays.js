@@ -11,6 +11,6 @@ export const updateHoliday = (id, dto) =>
 export const deleteHoliday = (id) =>
     request(`/holidays/${id}`, { method: "DELETE", fallback: "Không thể xóa ngày lễ" });
 
-// Chép 1/1, 30/4, 1/5 và 2/9 từ năm trước sang năm year; trả về các ngày vừa thêm
+// Chép 1/1, 30/4, 1/5, 2/9 và 24/11 (từ năm 2026) từ năm trước sang năm year; trả về các ngày vừa thêm
 export const copyFixedHolidays = (year) =>
     request(`/holidays/copy-fixed?year=${year}`, { method: "POST", fallback: "Không thể chép ngày lễ" });

@@ -27,7 +27,7 @@ public class HolidayController {
         return holidayService.create(dto);
     }
 
-    /** Chép 1/1, 30/4, 1/5 và 2/9 từ năm trước sang năm year */
+    /** Chép 1/1, 30/4, 1/5, 2/9 và 24/11 (từ năm 2026) từ năm trước sang năm year */
     @PostMapping("/copy-fixed")
     public List<Holiday> copyFixedDays(@RequestParam int year) {
         return holidayService.copyFixedDays(year);

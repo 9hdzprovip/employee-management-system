@@ -174,6 +174,20 @@ class HolidayTests {
     }
 
     @Test
+    void cultureDayIsCopiedOnlyFrom2026() {
+        add("2026-11-24", "Ngày Văn hóa Việt Nam");
+        holidayService.copyFixedDays(2027);
+        assertEquals(List.of("2027-11-24"), datesOf(2027));
+
+        // Nhập nhầm cho năm 2024 thì không được lan sang 2025
+        add("2024-11-24", "Nhập nhầm");
+        assertThrows(BadRequestException.class, () -> holidayService.copyFixedDays(2025));
+        add("2024-09-02", "Quốc khánh");
+        holidayService.copyFixedDays(2025);
+        assertEquals(List.of("2025-09-02"), datesOf(2025));
+    }
+
+    @Test
     void copyingIntoAClosedMonthAddsNothing() {
         add("2026-01-01", "Tết Dương lịch");
         add("2026-09-02", "Quốc khánh");

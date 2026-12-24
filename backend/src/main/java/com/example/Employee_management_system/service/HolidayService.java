@@ -31,12 +31,16 @@ public class HolidayService {
     private static final int MIN_YEAR = 2000;
     private static final int MAX_YEAR = 2100;
 
+    // Ngày Văn hóa Việt Nam: nghỉ hưởng nguyên lương từ năm 2026, theo khoản 1 Điều 2 Nghị quyết 28/2026/QH16
+    private static final MonthDay CULTURE_DAY = MonthDay.of(11, 24);
+    private static final int CULTURE_DAY_FROM_YEAR = 2026;
+
     /**
      * Các ngày lễ không đổi theo dương lịch. Tết Nguyên đán và Giỗ Tổ theo âm lịch, còn ngày nghỉ thứ hai
      * của Quốc khánh do Nhà nước công bố hằng năm, nên người dùng phải tự nhập.
      */
     private static final List<MonthDay> FIXED_DAYS = List.of(
-            MonthDay.of(1, 1), MonthDay.of(4, 30), MonthDay.of(5, 1), MonthDay.of(9, 2));
+            MonthDay.of(1, 1), MonthDay.of(4, 30), MonthDay.of(5, 1), MonthDay.of(9, 2), CULTURE_DAY);
 
     private final HolidayRepository holidayRepo;
     private final PayrollMonthService payrollMonths;
@@ -81,6 +85,10 @@ public class HolidayService {
         List<Holiday> added = new ArrayList<>();
         boolean hasSource = false;
         for (MonthDay day : FIXED_DAYS) {
+            // Năm trước có thể bị nhập nhầm ngày này
+            if (day.equals(CULTURE_DAY) && year < CULTURE_DAY_FROM_YEAR) {
+                continue;
+            }
             Optional<Holiday> source = holidayRepo.findByDate(day.atYear(year - 1));
             if (source.isEmpty()) {
                 continue;
