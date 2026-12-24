@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 public class PayItemDTO {
-    private static final String MONTH = "^[0-9]{4}-(0[1-9]|1[0-2])$";
+    public static final String MONTH = "^[0-9]{4}-(0[1-9]|1[0-2])$";
 
     @NotNull(message = "Loại khoản không được để trống")
     private PayItemKind kind;
