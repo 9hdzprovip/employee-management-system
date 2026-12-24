@@ -173,7 +173,7 @@ class PayrollExportTests {
             assertEquals(24, totals.getCell(4).getNumericCellValue());
             assertEquals(5.5, totals.getCell(7).getNumericCellValue());
             assertEquals(-100_000, totals.getCell(12).getNumericCellValue());
-            assertEquals(total(), totals.getCell(13).getNumericCellValue(), 0.001);
+            assertEquals(total().doubleValue(), totals.getCell(13).getNumericCellValue(), 0.001);
             assertNull(sheet.getRow(FIRST_ROW + 3));
         }
     }

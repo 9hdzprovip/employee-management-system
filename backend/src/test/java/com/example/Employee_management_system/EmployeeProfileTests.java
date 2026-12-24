@@ -80,7 +80,7 @@ class EmployeeProfileTests {
     private Long hire(String name, String phone) {
         return employeeService.createEmployee(EmployeeCreateDTO.builder().name(name).gender("Nam").phone(phone)
                 .birthDate(LocalDate.of(1999, 1, 1)).hireDate(LocalDate.of(2024, 1, 1)).position("Nhân viên")
-                .baseSalary(1000.0).build()).getId();
+                .baseSalary(new java.math.BigDecimal("1000")).build()).getId();
     }
 
     private AccountPrincipal account(String username, Role role, Long employeeId) {
