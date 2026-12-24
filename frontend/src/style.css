@@ -872,6 +872,70 @@ tfoot td {
     }
 }
 
+/* Lịch từng ngày của một người */
+.calendar {
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 2px 0;
+}
+
+.calendar th {
+    border-bottom: 0;
+}
+
+.calendar :is(th, td) {
+    padding: 0.25rem 0.125rem;
+    text-align: center;
+}
+
+.calendar abbr {
+    text-decoration: none;
+}
+
+.calendar tbody tr,
+.calendar tbody tr:hover {
+    border: 0;
+    background: none;
+}
+
+.calendar td {
+    height: 4rem;
+    border-top: 3px solid transparent;
+    vertical-align: top;
+}
+
+.calendar td > span {
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+
+.calendar .calendar-date {
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+}
+
+.calendar .is-work {
+    border-top-color: var(--green-600);
+}
+
+.calendar .is-leave {
+    border-top-color: var(--green-300);
+}
+
+.calendar .is-absent {
+    border-top-color: var(--red);
+}
+
+.calendar .is-absent .calendar-status {
+    color: var(--red);
+    font-weight: 600;
+}
+
+.calendar .calendar-overtime {
+    color: var(--ink-soft);
+}
+
 .is-stale {
     opacity: 0.5;
     transition: opacity 150ms 100ms;

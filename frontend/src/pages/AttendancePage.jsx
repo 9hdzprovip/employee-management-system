@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileSpreadsheet, Lock, Upload } from "lucide-react";
 import { useState } from "react";
-import { getAttendanceByMonth, uploadAttendanceExcel } from "../api/attendance.js";
+import { getAttendanceByMonth, getAttendanceDays, uploadAttendanceExcel } from "../api/attendance.js";
 import { getEmployees } from "../api/employees.js";
 import { getPayrollStatus } from "../api/salary.js";
-import { Panel } from "../components/Form.jsx";
+import { DayCalendar } from "../components/DayCalendar.jsx";
+import { Panel, ViewPanel } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
@@ -61,7 +62,8 @@ function DaysBar({ row }) {
 
 export function AttendancePage() {
     const [month] = useMonth();
-    const [uploading, setUploading] = useState(false);
+    // null: đóng; "upload": tải file; số: mã nhân viên đang xem từng ngày
+    const [open, setOpen] = useState(null);
     const queryClient = useQueryClient();
     const toast = useToast();
     const query = useQuery({ queryKey: ["attendance", month], queryFn: () => getAttendanceByMonth(month) });
@@ -71,9 +73,11 @@ export function AttendancePage() {
     const names = new Map(employeesQuery.data?.map((e) => [e.id, e.name]));
     const name = (r) => names.get(r.employeeId) ?? "Không rõ";
 
+    const viewing = rows.find((r) => r.employeeId === open);
+
     const columns = [
         { label: "Mã", minor: true, sort: (r) => r.employeeId, cell: (r) => employeeCode(r.employeeId) },
-        { label: "Họ tên", sort: (r) => nameSortKey(name(r)), cell: (r) => <strong>{name(r)}</strong> },
+        { label: "Họ tên", sort: (r) => nameSortKey(name(r)), cell: (r) => <button type="button" className="row-link" onClick={() => setOpen(r.employeeId)}>{name(r)}</button> },
         { label: "Phân bổ ngày công", minor: true, cell: (r) => <DaysBar row={r} /> },
         { label: "Đi làm", num: true, swatch: "key", sort: (r) => r.workDays, cell: (r) => r.workDays },
         { label: "Có phép", num: true, swatch: "key key-leave", sort: (r) => r.leaveDays, cell: (r) => r.leaveDays },
@@ -96,25 +100,29 @@ export function AttendancePage() {
             actions={status?.closed ? (
                 <span className="closed-note"><Lock aria-hidden />Đã chốt lương</span>
             ) : (
-                <button type="button" className="button button-primary" onClick={() => setUploading(true)}><Upload aria-hidden />Nhập từ Excel</button>
+                <button type="button" className="button button-primary" onClick={() => setOpen("upload")}><Upload aria-hidden />Nhập từ Excel</button>
             )}
-            panel={uploading && !status?.closed && (
+            panel={viewing ? (
+                <ViewPanel key={open} title={name(viewing)} onClose={() => setOpen(null)}>
+                    <DayCalendar month={month} queryKey={["attendance", month, open]} load={() => getAttendanceDays(open, month)} />
+                </ViewPanel>
+            ) : open === "upload" && !status?.closed && (
                 <UploadPanel
                     key={month}
                     month={month}
                     hasData={rows.length > 0}
-                    onClose={() => setUploading(false)}
+                    onClose={() => setOpen(null)}
                     onUploaded={() => {
                         queryClient.invalidateQueries({ queryKey: ["attendance"] });
                         toast(`Đã nhập chấm công ${monthName(month)}. Nhớ tính lại lương.`);
-                        setUploading(false);
+                        setOpen(null);
                     }}
                 />
             )}
         >
             <Loaded queries={[query, employeesQuery]}>
                 {() => rows.length ? (
-                    <Table caption={`Chấm công ${monthName(month)}`} columns={columns} rows={rows} />
+                    <Table caption={`Chấm công ${monthName(month)}`} columns={columns} rows={rows} rowKey={(r) => r.employeeId} selected={open} />
                 ) : (
                     <Empty title={`Chưa có chấm công ${monthName(month)}`}>Tải lên file Excel ghi ngày công của từng người. Mẫu file hiện ra khi bấm “Nhập từ Excel”.</Empty>
                 )}

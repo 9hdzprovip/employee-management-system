@@ -68,6 +68,27 @@ export function Panel({ title, submitLabel, onSubmit, onClose, extra, children }
     );
 }
 
+/** Cột bên phải chỉ để xem. Đóng thì trả con trỏ về nút đã mở. */
+export function ViewPanel({ title, onClose, children }) {
+    const ref = useRef(null);
+
+    useEffect(() => {
+        const opener = document.activeElement;
+        ref.current.querySelector("button").focus();
+        return () => opener?.isConnected && opener.focus();
+    }, []);
+
+    return (
+        <aside className="panel" ref={ref} aria-label={title} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+            <header>
+                <h2>{title}</h2>
+                <button type="button" className="icon-button" aria-label="Đóng" onClick={onClose}><X aria-hidden /></button>
+            </header>
+            <div className="panel-body">{children}</div>
+        </aside>
+    );
+}
+
 /** Hộp thoại chặn: chỉ dùng cho xác nhận và đổi mật khẩu */
 export function Dialog({ title, submitLabel, danger = false, onSubmit, onClose, children }) {
     const ref = useRef(null);
