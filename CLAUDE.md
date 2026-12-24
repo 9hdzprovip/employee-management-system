@@ -2,12 +2,14 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Monorepo for an employee management system: employees, monthly attendance imported from Excel, and monthly payroll.
+Monorepo for an employee management system: employees, monthly attendance imported from Excel, monthly payroll, and role-based accounts.
 
-- `backend/`: Spring Boot 3.5, Java 17, Spring Data JPA, PostgreSQL
-- `frontend/`: vanilla JavaScript SPA built with Vite, no framework
+- `backend/`: Spring Boot 3.5, Java 17, Spring Security, Spring Data JPA, Flyway, PostgreSQL
+- `frontend/`: React 19 SPA (plain JSX, no TypeScript) built with Vite, React Router and TanStack Query
 
-UI text, API messages and code comments are in Vietnamese. Keep new ones in Vietnamese too.
+UI text, API messages and code comments are in Vietnamese. Keep new ones in Vietnamese too. Read `DESIGN.md` before changing the UI and `PRODUCT.md` for who uses it.
+
+The development plan is in `ROADMAP.md`. Read it before starting a new feature, and tick items off there when they are done. Where it disagrees with this file about the current state (React frontend, login, Flyway), `ROADMAP.md` is newer.
 
 ## Commands
 
@@ -22,7 +24,7 @@ Backend (run from `backend/`; on Linux/macOS use `sh mvnw`, since the script is 
 
 Lombok's version is set explicitly through `lombok.version` in `pom.xml`; each new JDK needs a recent enough release.
 
-Tests need no PostgreSQL: `src/test/resources/application.properties` points to in-memory H2 and builds the tables from the real `QuanLyNhanVien.sql`, so keep that script valid in both databases. `DataIntegrityTests` is deliberately not `@Transactional`, because it checks real rollbacks.
+Tests need no PostgreSQL: `src/test/resources/application.properties` points to in-memory H2 and runs the real Flyway migrations, so keep them valid in both databases. `DataIntegrityTests` is deliberately not `@Transactional`, because it checks real rollbacks. `SecurityTests` covers login, roles and CSRF.
 
 Frontend (run from `frontend/`):
 
@@ -34,19 +36,15 @@ npm run build
 
 There is no linter or frontend test setup.
 
-Full stack in Docker (run from the root): `docker compose up -d --build`, then http://localhost:3000. Only the frontend port is published, and only on 127.0.0.1, because the app has no login. nginx (`frontend/nginx.conf`) serves the build and proxies the API. The schema script runs only when the `db-data` volume is empty; `docker compose down -v` deletes the data.
+Full stack in Docker (run from the root): `docker compose up -d --build`, then http://localhost:3000. The frontend (3000) and the database (5434, for pgAdmin) are published on 127.0.0.1 only; the backend is not published. nginx (`frontend/nginx.conf`) serves the build and proxies the API. `docker compose down -v` deletes the data.
 
 ### Database
 
-Create a local PostgreSQL database named `employee_management`, then load the schema:
+Create an empty local PostgreSQL database named `employee_management`. Flyway creates or upgrades the tables when the backend starts.
 
-```bash
-psql -U postgres -d employee_management -f backend/QuanLyNhanVien.sql
-```
+Connection settings are in `backend/src/main/resources/application.properties`. Override them per machine with `SPRING_DATASOURCE_PASSWORD`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_URL` instead of editing the file. `ddl-auto=none`, so Hibernate never changes the schema: any entity change also needs a new `V<n>__*.sql` file in `backend/src/main/resources/db/migration/`. Never edit a migration that has been released. `baseline-on-migrate` treats a pre-Flyway database as being at V1.
 
-On Windows set `PGCLIENTENCODING=UTF8` first, otherwise the Vietnamese comments can make the script fail.
-
-Connection settings are in `backend/src/main/resources/application.properties`. Override them per machine with `SPRING_DATASOURCE_PASSWORD`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_URL` instead of editing the file. `ddl-auto=none`, so Hibernate never changes the schema: any entity change also needs a change to `QuanLyNhanVien.sql`, plus a script in `backend/migrations/` for existing databases (run by hand, there is no migration tool).
+On first start `AdminInitializer` creates the `admin` account with `APP_ADMIN_PASSWORD` (`ADMIN_PASSWORD` in Docker's `.env`), or with a random password that is logged once.
 
 ## Architecture
 
@@ -62,6 +60,12 @@ Steps 1 and 2 replace all existing rows for the month. Re-uploading attendance d
 
 The payroll formula and its constants (26 working days, 50,000 per overtime hour, 100,000 penalty per absent day, 500,000 travel allowance) are hardcoded in `SalaryService.calculateSalaryMonthly`. The travel allowance is included in `finalSalary` but has no column of its own.
 
+### Security
+
+- Session cookie login; `SecurityConfig` maps paths to roles: `ADMIN` everything, `HR` everything except `/accounts`, `EMPLOYEE` only `/me/**`. A new controller path must be added there.
+- CSRF uses the `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header. Logout clears the cookie, so `src/api/http.js` first calls `GET /auth/me` when it is missing.
+- `AccountCheckFilter` rereads the account on every request, so locking, demoting or resetting a password ends open sessions at once.
+
 ### Backend conventions
 
 - `AttendanceMonthly` and `SalaryMonthly` hold a plain `employeeId`, not a JPA relation. API responses for them contain no employee name; the frontend looks names up from `/employees`.
@@ -70,11 +74,10 @@ The payroll formula and its constants (26 working days, 50,000 per overtime hour
 
 ### Frontend conventions
 
-- `src/main.js` does hash routing. A new page has to be added to `MENU_ITEMS`, `MENU_ICONS`, the `switch` in `renderPage`, and both hash whitelists in `bootstrap`.
-- Each file in `src/pages/` exports a function that builds and returns a DOM element, with its state in closures. It is called again on every navigation, so in-memory state is lost.
-- `src/api/` wraps `fetch` with one file per backend controller. Failed responses go through `readError` in `src/api/http.js`, which extracts the backend's `error` field.
-- Pages render with `innerHTML`: pass anything users can enter through `escapeHtml` (`src/utils/html.js`).
-- The employee API wrappers add `employeeCode`, a copy of the backend `id`, which the pages use as the identifier.
-- The attendance, salary and stats pages cache months and results in `localStorage`. The attendance and salary pages show cached data without an error message when a load fails, so a filled table does not prove the backend responded.
+- Routes use the hash (`#/luong`), because paths such as `/salary` belong to the API. A new page is one entry in `PAGES` in `src/App.jsx`; its `allowed` only hides the page, the backend enforces access.
+- `src/api/` wraps `fetch` with one file per backend controller. `http.js` throws an `Error` with the backend's `error` text and a `status`, and fires the window event `session-expired` on a 401.
+- Pages load data with TanStack Query and render it through `<Loaded>`, which handles loading, error and stale states. Query keys: `employees`, `accounts`, `["attendance", month]`, `["salary", month]`, `["salary-total", month]`, `["me", ...]`. Invalidate them after a change. Never store payroll data in `localStorage`; signing out clears the query cache.
+- The selected month is shared by all pages through `useMonth()` and is changed with the calendar leaf that `<Page monthly>` shows.
+- Forms are uncontrolled: `Panel` (side panel for entering data) and `Dialog` (confirmations and passwords) pass the `FormData` as an object to `onSubmit`, and show whatever error it throws.
+- `Table` hides columns marked `minor` when its container is narrow. Digits in tables come from Figtree, because those in Be Vietnam Pro are not tabular.
 - API calls use relative URLs, and the backend has no CORS configuration. They work through a proxy, so a new top-level backend path must be added in both `frontend/vite.config.js` and `frontend/nginx.conf`.
-- Chart.js is loaded from a CDN in `index.html` as the global `Chart`, not from npm.
