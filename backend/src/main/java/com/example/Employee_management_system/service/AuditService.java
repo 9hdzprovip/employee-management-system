@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -51,9 +52,10 @@ public class AuditService {
                 .targetId(targetId.toString())
                 .target(target)
                 .description(description);
-        // Không có người đăng nhập khi hệ thống tự làm, ví dụ tạo tài khoản quản trị lúc khởi động
+        // Không có người đăng nhập khi hệ thống tự làm, ví dụ tạo tài khoản quản trị lúc khởi động,
+        // hoặc khi đặt lại mật khẩu bằng link trong email
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null) {
+        if (auth != null && !(auth instanceof AnonymousAuthenticationToken)) {
             log.actorUsername(auth.getName());
             if (auth.getPrincipal() instanceof AccountPrincipal principal) {
                 log.actorId(principal.getId());

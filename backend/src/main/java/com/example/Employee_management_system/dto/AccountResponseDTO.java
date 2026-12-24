@@ -12,4 +12,5 @@ public class AccountResponseDTO {
     private boolean enabled;
     private Long employeeId;
     private String employeeName;
+    private String email;
 }

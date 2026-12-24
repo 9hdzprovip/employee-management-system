@@ -45,6 +45,8 @@ public class SecurityConfig {
                         .csrfTokenRequestHandler(csrfHandler))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        // Dùng khi chưa đăng nhập được
+                        .requestMatchers("/auth/mail", "/auth/forgot-password", "/auth/reset-password").permitAll()
                         .requestMatchers("/auth/**", "/me/**").authenticated()
                         // Ai đăng nhập cũng gọi được, TeamAccessService kiểm tra có phải trưởng phòng không
                         .requestMatchers("/team/**").authenticated()

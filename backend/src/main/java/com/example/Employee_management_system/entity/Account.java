@@ -20,4 +20,6 @@ public class Account {
     private Role role;
     private boolean enabled;
     private Long employeeId;
+    /** Nơi nhận link đặt lại mật khẩu và thông báo, có thể khác email trong hồ sơ nhân viên */
+    private String email;
 }

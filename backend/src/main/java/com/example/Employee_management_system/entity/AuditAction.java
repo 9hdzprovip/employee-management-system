@@ -54,6 +54,9 @@ public enum AuditAction {
     ACCOUNT_PASSWORD_RESET(Group.ACCESS),
     /** Chủ tài khoản tự đổi */
     ACCOUNT_PASSWORD_CHANGED(Group.ACCESS),
+    /** Chủ tài khoản đặt lại bằng link gửi qua email */
+    ACCOUNT_PASSWORD_RECOVERED(Group.ACCESS),
+    ACCOUNT_EMAIL_CHANGED(Group.ACCESS),
     ACCOUNT_DELETED(Group.ACCESS),
     DEPARTMENT_MANAGER_CHANGED(Group.ACCESS);
 
