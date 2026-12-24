@@ -75,7 +75,7 @@ export function ProfileRequestsPage() {
 
     return (
         <Page
-            title="Yêu cầu sửa thông tin"
+            title="Yêu cầu sửa hồ sơ"
             panel={request && (
                 <RequestPanel
                     key={open}
