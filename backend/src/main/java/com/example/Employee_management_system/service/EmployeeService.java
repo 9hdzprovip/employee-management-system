@@ -5,15 +5,19 @@ import com.example.Employee_management_system.dto.EmployeeCreateDTO;
 import com.example.Employee_management_system.dto.EmployeeResponseDTO;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
 import com.example.Employee_management_system.entity.Employee;
+import com.example.Employee_management_system.entity.EmployeeStatus;
 import com.example.Employee_management_system.entity.Role;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.NotFoundException;
 import com.example.Employee_management_system.repository.AccountRepository;
+import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
+import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,6 +27,9 @@ public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
     private final AccountRepository accountRepository;
+    private final AttendanceMonthlyRepository attendanceRepository;
+    private final SalaryMonthlyRepository salaryRepository;
+
     // Mapping method
     private EmployeeResponseDTO mapToResponse(Employee e) {
         return EmployeeResponseDTO.builder()
@@ -34,6 +41,8 @@ public class EmployeeService {
                 .position(e.getPosition())
                 .baseSalary(e.getBaseSalary())
                 .hireDate(e.getHireDate())
+                .status(e.getStatus())
+                .lastWorkDate(e.getLastWorkDate())
                 .build();
     }
     // CREATE
@@ -41,6 +50,10 @@ public class EmployeeService {
         // Không cho trùng số điện thoại
         if (employeeRepository.existsByPhone(dto.getPhone())) {
             throw new RuntimeException("Số điện thoại đã tồn tại: " + dto.getPhone());
+        }
+        EmployeeStatus status = dto.getStatus() == null ? EmployeeStatus.ACTIVE : dto.getStatus();
+        if (status == EmployeeStatus.RESIGNED) {
+            throw new BadRequestException("Không thể thêm nhân viên đã nghỉ việc");
         }
         Employee employee = Employee.builder()
                 .name(dto.getName())
@@ -50,6 +63,7 @@ public class EmployeeService {
                 .position(dto.getPosition())
                 .baseSalary(dto.getBaseSalary())
                 .hireDate(dto.getHireDate())
+                .status(status)
                 .build();
 
         Employee saved = employeeRepository.save(employee);
@@ -58,8 +72,7 @@ public class EmployeeService {
 
     // UPDATE
     public EmployeeResponseDTO updateEmployee(Long id, EmployeeUpdateDTO dto) {
-        Employee emp = employeeRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
+        Employee emp = find(id);
         boolean changed = false;
         if (dto.getName() != null && !dto.getName().equals(emp.getName())) {
             emp.setName(dto.getName());
@@ -88,7 +101,17 @@ public class EmployeeService {
             emp.setBaseSalary(dto.getBaseSalary());
             changed = true;
         }
+        if (dto.getStatus() != null && dto.getStatus() != emp.getStatus()) {
+            if (dto.getStatus() == EmployeeStatus.RESIGNED || emp.getStatus() == EmployeeStatus.RESIGNED) {
+                throw new BadRequestException("Dùng chức năng cho nghỉ việc hoặc nhận lại làm việc");
+            }
+            emp.setStatus(dto.getStatus());
+            changed = true;
+        }
         if (dto.getHireDate() != null && !dto.getHireDate().equals(emp.getHireDate())) {
+            if (emp.getLastWorkDate() != null && dto.getHireDate().isAfter(emp.getLastWorkDate())) {
+                throw new BadRequestException("Ngày vào làm không được sau ngày làm việc cuối cùng");
+            }
             emp.setHireDate(dto.getHireDate());
             changed = true;
         }
@@ -98,11 +121,51 @@ public class EmployeeService {
         Employee saved = employeeRepository.save(emp);
         return mapToResponse(saved);
     }
-    // DELETE
+
+    /** Hồ sơ, chấm công và lương được giữ lại, chỉ tài khoản nhân viên bị khóa. */
+    @Transactional
+    public EmployeeResponseDTO resign(Long id, LocalDate lastWorkDate) {
+        Employee emp = find(id);
+        if (emp.getStatus() == EmployeeStatus.RESIGNED) {
+            throw new BadRequestException("Nhân viên này đã nghỉ việc");
+        }
+        if (lastWorkDate.isBefore(emp.getHireDate())) {
+            throw new BadRequestException("Ngày làm việc cuối cùng không được trước ngày vào làm");
+        }
+        emp.setStatus(EmployeeStatus.RESIGNED);
+        emp.setLastWorkDate(lastWorkDate);
+        // Tài khoản ADMIN/HR do quản trị viên tự khóa, để hệ thống luôn còn người quản trị
+        accountRepository.findByEmployeeId(id)
+                .filter(account -> account.getRole() == Role.EMPLOYEE)
+                .ifPresent(account -> account.setEnabled(false));
+        return mapToResponse(emp);
+    }
+
+    /** Tài khoản không tự mở lại, quản trị viên mở ở trang Tài khoản. */
+    @Transactional
+    public EmployeeResponseDTO reinstate(Long id) {
+        Employee emp = find(id);
+        if (emp.getStatus() != EmployeeStatus.RESIGNED) {
+            throw new BadRequestException("Nhân viên này đang làm việc");
+        }
+        emp.setStatus(EmployeeStatus.ACTIVE);
+        emp.setLastWorkDate(null);
+        return mapToResponse(emp);
+    }
+
+    private Employee find(Long id) {
+        return employeeRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
+    }
+
+    /** Chỉ dùng cho hồ sơ nhập nhầm. Người đã có chấm công hoặc lương thì phải cho nghỉ việc. */
     @Transactional
     public void deleteEmployee(Long id) {
         if (!employeeRepository.existsById(id)) {
-            throw new RuntimeException("Nhân viên không tồn tại!");
+            throw new NotFoundException("Không tìm thấy nhân viên!");
+        }
+        if (attendanceRepository.existsByEmployeeId(id) || salaryRepository.existsByEmployeeId(id)) {
+            throw new BadRequestException("Nhân viên đã có chấm công hoặc lương nên không xóa được. Hãy cho nghỉ việc.");
         }
         // Tài khoản ADMIN/HR vẫn giữ lại, database tự gỡ liên kết với nhân viên
         accountRepository.findByEmployeeId(id)
@@ -121,9 +184,7 @@ public class EmployeeService {
 
     // GET BY ID
     public EmployeeResponseDTO getEmployeeById(Long id) {
-        Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
-        return mapToResponse(employee);
+        return mapToResponse(find(id));
     }
 
     public List<Employee> searchByName(String name) {

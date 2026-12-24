@@ -1,6 +1,7 @@
 package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.entity.AttendanceMonthly;
+import com.example.Employee_management_system.entity.EmployeeStatus;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
@@ -17,9 +18,9 @@ public class StatsService {
     private final AttendanceMonthlyRepository attendanceRepository;
     private final SalaryMonthlyRepository salaryRepository;
 
-    // 1) Tổng số nhân viên
+    // 1) Tổng số nhân viên đang làm việc
     public long getTotalEmployees() {
-        return employeeRepository.count();
+        return employeeRepository.countByStatusNot(EmployeeStatus.RESIGNED);
     }
 
     // 2) Top tăng ca

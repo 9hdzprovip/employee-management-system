@@ -22,4 +22,8 @@ public class Employee {
     private String position;
     private Double baseSalary;
     private LocalDate hireDate;
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private EmployeeStatus status = EmployeeStatus.ACTIVE;
+    private LocalDate lastWorkDate;
 }
