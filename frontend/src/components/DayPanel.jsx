@@ -24,6 +24,7 @@ function suggest(day, schedule) {
     if (day?.issue === "MISSING_PUNCH") return { ...full, note: () => (day.checkIn ? "Quên chấm ra" : "Quên chấm vào") };
     if (day?.issue === "NO_PUNCH") return { ...full, status: "LEAVE", note: (status) => NO_PUNCH_NOTES[status] };
     if (day?.issue === "OVERTIME") return { ...saved, overtimeHours: hoursAfterEnd(day, schedule), note: () => "Tăng ca đã duyệt" };
+    if (day?.holiday && day.source === "MACHINE") return { ...saved, note: (status) => (status === "WORK" ? "Đi làm ngày lễ" : `Nghỉ lễ: ${day.holiday}`) };
     if (day?.issue === "REST_DAY") return { ...saved, note: () => "Đi làm ngày nghỉ" };
     return saved;
 }
@@ -31,7 +32,7 @@ function suggest(day, schedule) {
 const EXPLAIN = {
     MISSING_PUNCH: (d) => `Chỉ chấm một lần lúc ${formatTime(d.checkIn ?? d.checkOut)}. Đang tính là đi làm.`,
     NO_PUNCH: () => "Không chấm công lần nào. Đang tính là nghỉ không phép.",
-    REST_DAY: (d) => `Đi làm vào ngày nghỉ, ${formatTime(d.checkIn)} – ${formatTime(d.checkOut)}. Đang tính là một ngày công.`,
+    REST_DAY: (d) => `Đi làm vào ${d.holiday ? `ngày lễ (${d.holiday})` : "ngày nghỉ"}, ${formatTime(d.checkIn)} – ${formatTime(d.checkOut)}. Đang tính là một ngày công.`,
     OVERTIME: (d, schedule) => `Về lúc ${formatTime(d.checkOut)}, sau giờ làm ${formatNumber(hoursAfterEnd(d, schedule))} giờ. Chưa tính tăng ca.`,
 };
 

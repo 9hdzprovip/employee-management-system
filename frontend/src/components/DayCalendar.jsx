@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
-import { formatNumber, formatTime, monthName, WEEKDAYS } from "../lib/format.js";
+import { formatDay, formatNumber, formatTime, monthName, WEEKDAYS } from "../lib/format.js";
 import { Loaded } from "./Page.jsx";
 
 const STATUS = { WORK: "Làm", LEAVE: "Phép", ABSENT: "Vắng" };
@@ -18,7 +18,8 @@ function DayCell({ date, day }) {
     return (
         <>
             <span className="calendar-date">{date}{day?.issue && <TriangleAlert className="calendar-issue" role="img" aria-label="cần kiểm tra" />}</span>
-            {day && <span className="calendar-status">{STATUS[day.status]}</span>}
+            {day && <span className="calendar-status">{day.holiday && day.status === "LEAVE" ? "Lễ" : STATUS[day.status]}</span>}
+            {day?.holiday && day.status !== "LEAVE" && <span className="calendar-extra">Ngày lễ</span>}
             {(day?.checkIn || day?.checkOut) && (
                 <>
                     <span><span className="sr-only">vào </span>{formatTime(day.checkIn)}</span>
@@ -72,6 +73,7 @@ export function DayCalendar({ month, queryKey, load, onPick, isNew = false }) {
                         </table>
                         <div className="calendar-notes">
                             {days.some((d) => d.issue) && <p><TriangleAlert className="calendar-issue" aria-hidden />Ngày cần nhân sự kiểm tra</p>}
+                            {days.filter((d) => d.holiday).map((d) => <p key={d.workDate}>{formatDay(d.workDate)}: {d.holiday}</p>)}
                             {days.some((d) => d.lateMinutes || d.earlyMinutes) && <p>Đi muộn, về sớm tính bằng phút, không trừ lương.</p>}
                             {onPick && <p>Bấm vào một ngày để sửa.</p>}
                         </div>
