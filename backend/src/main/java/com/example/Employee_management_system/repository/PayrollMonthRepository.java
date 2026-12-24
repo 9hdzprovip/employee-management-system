@@ -7,7 +7,14 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
+
 public interface PayrollMonthRepository extends JpaRepository<PayrollMonth, String> {
+    /** Các tháng đã chốt mà nhân viên này có trong bảng lương */
+    @Query("SELECT p.month FROM PayrollMonth p WHERE p.closedAt IS NOT NULL AND EXISTS "
+            + "(SELECT 1 FROM SalaryMonthly s WHERE s.month = p.month AND s.employeeId = :employeeId) ORDER BY p.month")
+    List<String> findClosedMonthsOf(Long employeeId);
+
     @Modifying
     @Query(value = "INSERT INTO payroll_months (month) VALUES (:month) ON CONFLICT DO NOTHING", nativeQuery = true)
     void createIfMissing(String month);
