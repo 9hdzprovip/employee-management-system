@@ -1,6 +1,7 @@
 package com.example.Employee_management_system.controller;
 
 import com.example.Employee_management_system.dto.DailyRecord;
+import com.example.Employee_management_system.entity.AttendanceDay;
 import com.example.Employee_management_system.service.AttendanceService;
 import com.example.Employee_management_system.util.ExcelReader;
 import lombok.RequiredArgsConstructor;
@@ -36,5 +37,8 @@ public class AttendanceController {
         return ResponseEntity.ok(attendanceService.getAttendanceByMonth(month));
     }
 
-
+    @GetMapping("/days")
+    public List<AttendanceDay> getDays(@RequestParam Long employeeId, @RequestParam String month) {
+        return attendanceService.getDays(employeeId, month);
+    }
 }

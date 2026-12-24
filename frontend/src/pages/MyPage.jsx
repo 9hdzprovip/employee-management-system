@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { getMyAttendance, getMyProfile, getMySalary } from "../api/me.js";
+import { useState } from "react";
+import { getMyAttendance, getMyAttendanceDays, getMyProfile, getMySalary } from "../api/me.js";
+import { DayCalendar } from "../components/DayCalendar.jsx";
+import { ViewPanel } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
-import { employeeCode, formatDate, formatMoney, formatNumber } from "../lib/format.js";
+import { employeeCode, formatDate, formatMoney, formatNumber, monthName } from "../lib/format.js";
 
 const money = (value) => (value == null ? "—" : formatNumber(value, 0));
 
@@ -13,8 +16,8 @@ function byMonth(attendance, salary) {
     return [...months.values()].sort((a, b) => b.month.localeCompare(a.month));
 }
 
-const columns = [
-    { label: "Tháng", cell: (r) => <strong>{Number(r.month.slice(5))}/{r.month.slice(0, 4)}</strong> },
+const columns = (onOpen) => [
+    { label: "Tháng", cell: (r) => <button type="button" className="row-link" aria-label={`Xem từng ngày của ${monthName(r.month)}`} onClick={() => onOpen(r.month)}>{Number(r.month.slice(5))}/{r.month.slice(0, 4)}</button> },
     { label: "Đi làm", num: true, cell: (r) => r.workDays ?? "—" },
     { label: "Có phép", num: true, minor: true, cell: (r) => r.leaveDays ?? "—" },
     { label: "Không phép", num: true, minor: true, cell: (r) => <span className={r.absentDays ? "bad" : undefined}>{r.absentDays ?? "—"}</span> },
@@ -28,6 +31,7 @@ export function MyPage() {
     const profileQuery = useQuery({ queryKey: ["me", "profile"], queryFn: getMyProfile });
     const attendanceQuery = useQuery({ queryKey: ["me", "attendance"], queryFn: getMyAttendance });
     const salaryQuery = useQuery({ queryKey: ["me", "salary"], queryFn: getMySalary });
+    const [openMonth, setOpenMonth] = useState(null);
     const me = profileQuery.data;
 
     return (
@@ -43,14 +47,19 @@ export function MyPage() {
                     ["Lương cơ bản", formatMoney(me.baseSalary)],
                 ]} />
             )}
+            panel={openMonth && (
+                <ViewPanel key={openMonth} title={`Ngày công ${monthName(openMonth)}`} onClose={() => setOpenMonth(null)}>
+                    <DayCalendar month={openMonth} queryKey={["me", "attendance", openMonth]} load={() => getMyAttendanceDays(openMonth)} />
+                </ViewPanel>
+            )}
         >
             <Loaded queries={[profileQuery, attendanceQuery, salaryQuery]}>
                 {(_, attendance, salary) => {
                     const rows = byMonth(attendance, salary);
                     return rows.length ? (
                         <>
-                            <Table caption="Ngày công và lương theo tháng" columns={columns} rows={rows} rowKey={(r) => r.month} />
-                            <p className="table-note">Thông tin chưa đúng? Báo cho bộ phận nhân sự để sửa.</p>
+                            <Table caption="Ngày công và lương theo tháng" columns={columns(setOpenMonth)} rows={rows} rowKey={(r) => r.month} selected={openMonth} />
+                            <p className="table-note">Bấm vào tháng để xem từng ngày. Thông tin chưa đúng? Báo cho bộ phận nhân sự để sửa.</p>
                         </>
                     ) : <Empty title="Chưa có ngày công nào">Ngày công và lương hiện ở đây sau khi bộ phận nhân sự nhập và tính xong.</Empty>;
                 }}

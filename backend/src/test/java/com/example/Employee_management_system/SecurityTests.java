@@ -2,6 +2,7 @@ package com.example.Employee_management_system;
 
 import com.example.Employee_management_system.dto.AccountCreateDTO;
 import com.example.Employee_management_system.dto.AccountUpdateDTO;
+import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.entity.Employee;
 import com.example.Employee_management_system.entity.Role;
 import com.example.Employee_management_system.entity.SalaryMonthly;
@@ -10,6 +11,7 @@ import com.example.Employee_management_system.repository.AccountRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import com.example.Employee_management_system.service.AccountService;
+import com.example.Employee_management_system.service.AttendanceService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,6 +26,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -44,6 +47,7 @@ class SecurityTests {
     @Autowired private AccountRepository accountRepo;
     @Autowired private EmployeeRepository employeeRepo;
     @Autowired private SalaryMonthlyRepository salaryRepo;
+    @Autowired private AttendanceService attendanceService;
 
     private Long an;
     private Long binh;
@@ -132,10 +136,16 @@ class SecurityTests {
     void employeesSeeOnlyTheirOwnData() throws Exception {
         MockHttpSession session = login("an");
         for (String url : new String[]{"/employees", "/employees/" + binh, "/employees/" + an + "/base-salaries", "/salary?month=2026-11",
-                "/attendance?month=2026-11", "/stats/salary/total?month=2026-11", "/departments", "/accounts"}) {
+                "/attendance?month=2026-11", "/attendance/days?month=2026-11&employeeId=" + an, "/stats/salary/total?month=2026-11", "/departments", "/accounts"}) {
             mockMvc.perform(get(url).session(session)).andExpect(status().isForbidden());
         }
         mockMvc.perform(get("/me/profile").session(session)).andExpect(jsonPath("$.name").value("An"));
+        attendanceService.processAttendance(List.of(
+                new DailyRecord(an, LocalDate.of(2026, 11, 2), "WORK", 0.0),
+                new DailyRecord(binh, LocalDate.of(2026, 11, 3), "ABSENT", 0.0)), "2026-11");
+        mockMvc.perform(get("/me/attendance/days?month=2026-11").session(session).param("employeeId", binh.toString()))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].workDate").value("2026-11-02"));
         mockMvc.perform(get("/me/salary").session(session).param("employeeId", binh.toString()))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].employeeId").value(an));

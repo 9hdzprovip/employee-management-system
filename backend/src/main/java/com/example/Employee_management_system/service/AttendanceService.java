@@ -1,9 +1,12 @@
 package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.dto.DailyRecord;
+import com.example.Employee_management_system.entity.AttendanceDay;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
+import com.example.Employee_management_system.entity.AttendanceStatus;
 import com.example.Employee_management_system.entity.Employee;
 import com.example.Employee_management_system.exception.BadRequestException;
+import com.example.Employee_management_system.repository.AttendanceDayRepository;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -20,6 +24,7 @@ import java.util.stream.Collectors;
 public class AttendanceService {
 
     private final AttendanceMonthlyRepository attendanceRepo;
+    private final AttendanceDayRepository dayRepo;
     private final EmployeeRepository employeeRepo;
     private final PayrollMonthService payrollMonths;
 
@@ -31,17 +36,27 @@ public class AttendanceService {
         return attendanceRepo.findByEmployeeIdOrderByMonthDesc(employeeId);
     }
 
+    /** Từng ngày của một người. Rỗng nếu tháng đó được nhập từ khi hệ thống chỉ lưu số tổng. */
+    public List<AttendanceDay> getDays(Long employeeId, String month) {
+        YearMonth range = parseMonth(month);
+        return dayRepo.findByEmployeeIdAndWorkDateBetweenOrderByWorkDateAsc(
+                employeeId, range.atDay(1), range.atEndOfMonth());
+    }
+
+    private YearMonth parseMonth(String month) {
+        try {
+            return YearMonth.parse(month);
+        } catch (DateTimeParseException e) {
+            throw new BadRequestException("Tháng phải có dạng yyyy-MM!");
+        }
+    }
+
     // Lỗi giữa chừng thì hoàn tác toàn bộ, không làm mất dữ liệu cũ của tháng
     @Transactional
     public void processAttendance(List<DailyRecord> records, String month) {
 
         // 1) Validate tháng
-        YearMonth expectedMonth;
-        try {
-            expectedMonth = YearMonth.parse(month);
-        } catch (Exception e) {
-            throw new RuntimeException("Tháng phải có dạng yyyy-MM!");
-        }
+        YearMonth expectedMonth = parseMonth(month);
 
         payrollMonths.lockOpenMonth(month);
 
@@ -83,44 +98,48 @@ public class AttendanceService {
             }
         }
 
-        // 5) Group theo employeeId
-        Map<Long, List<DailyRecord>> grouped =
-                records.stream().collect(Collectors.groupingBy(DailyRecord::getEmployeeId));
-
-        // 6) Xóa dữ liệu cũ của tháng này (nếu upload lại)
+        // 5) Thay toàn bộ dữ liệu cũ của tháng này (nếu upload lại)
+        List<AttendanceDay> days = records.stream().map(this::toDay).toList();
+        dayRepo.deleteBetween(expectedMonth.atDay(1), expectedMonth.atEndOfMonth());
         attendanceRepo.deleteByMonth(month);
+        dayRepo.saveAll(days);
 
-        // 7) Tổng hợp từng nhân viên
-        for (Map.Entry<Long, List<DailyRecord>> entry : grouped.entrySet()) {
-            Long empId = entry.getKey();
-            List<DailyRecord> list = entry.getValue();
+        // 6) Số tổng của tháng luôn tính từ dữ liệu từng ngày
+        Map<Long, List<AttendanceDay>> grouped =
+                days.stream().collect(Collectors.groupingBy(AttendanceDay::getEmployeeId));
+        grouped.forEach((employeeId, own) -> attendanceRepo.save(total(employeeId, month, own)));
+    }
 
-            int workDays = 0;
-            int leaveDays = 0;
-            int absentDays = 0;
-            double totalOvertime = 0;
+    private AttendanceDay toDay(DailyRecord r) {
+        return AttendanceDay.builder()
+                .employeeId(r.getEmployeeId())
+                .workDate(r.getDate())
+                .status(parseStatus(r.getStatus()))
+                // Làm tròn như trong database, để số tổng khớp với tổng của các ngày
+                .overtimeHours(Math.round(r.getOvertimeHours() * 100) / 100.0)
+                .build();
+    }
 
-            for (DailyRecord r : list) {
-                switch (r.getStatus().toUpperCase()) {
-                    case "WORK" -> workDays++;
-                    case "LEAVE" -> leaveDays++;
-                    case "ABSENT" -> absentDays++;
-                    default -> throw new RuntimeException("Trạng thái không hợp lệ: " + r.getStatus() + " (chỉ nhận WORK, LEAVE, ABSENT)");
-                }
-
-                totalOvertime += r.getOvertimeHours();
-            }
-
-            AttendanceMonthly am = AttendanceMonthly.builder()
-                    .employeeId(empId)
-                    .month(month)
-                    .workDays(workDays)
-                    .leaveDays(leaveDays)
-                    .absentDays(absentDays)
-                    .overtimeHours(totalOvertime)
-                    .build();
-            attendanceRepo.save(am);
-
+    private AttendanceStatus parseStatus(String status) {
+        try {
+            return AttendanceStatus.valueOf(status.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Trạng thái không hợp lệ: " + status + " (chỉ nhận WORK, LEAVE, ABSENT)");
         }
+    }
+
+    private AttendanceMonthly total(Long employeeId, String month, List<AttendanceDay> days) {
+        return AttendanceMonthly.builder()
+                .employeeId(employeeId)
+                .month(month)
+                .workDays(count(days, AttendanceStatus.WORK))
+                .leaveDays(count(days, AttendanceStatus.LEAVE))
+                .absentDays(count(days, AttendanceStatus.ABSENT))
+                .overtimeHours(days.stream().mapToDouble(AttendanceDay::getOvertimeHours).sum())
+                .build();
+    }
+
+    private int count(List<AttendanceDay> days, AttendanceStatus status) {
+        return (int) days.stream().filter(d -> d.getStatus() == status).count();
     }
 }

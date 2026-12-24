@@ -3,7 +3,9 @@ package com.example.Employee_management_system;
 import com.example.Employee_management_system.dto.BaseSalaryDTO;
 import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
+import com.example.Employee_management_system.entity.AttendanceDay;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
+import com.example.Employee_management_system.entity.AttendanceStatus;
 import com.example.Employee_management_system.entity.Employee;
 import com.example.Employee_management_system.entity.PayrollMonth;
 import com.example.Employee_management_system.entity.SalaryMonthly;
@@ -96,6 +98,36 @@ class DataIntegrityTests {
         List<AttendanceMonthly> rows = attendanceRepo.findByMonth(MONTH);
         assertEquals(2, rows.size());
         assertEquals(2, rows.stream().mapToInt(AttendanceMonthly::getWorkDays).sum());
+        assertEquals(AttendanceStatus.WORK, attendanceService.getDays(an, MONTH).get(0).getStatus());
+    }
+
+    @Test
+    void monthlyTotalsComeFromTheSavedDays() {
+        attendanceService.processAttendance(List.of(
+                new DailyRecord(an, DAY.plusDays(2), "work", 0.333),
+                new DailyRecord(an, DAY, "WORK", 0.333),
+                new DailyRecord(an, DAY.plusDays(1), "LEAVE", 0.0)), MONTH);
+
+        List<AttendanceDay> days = attendanceService.getDays(an, MONTH);
+        assertEquals(List.of(DAY, DAY.plusDays(1), DAY.plusDays(2)), days.stream().map(AttendanceDay::getWorkDate).toList());
+        assertEquals(0.33, days.get(0).getOvertimeHours());
+        AttendanceMonthly total = attendanceRepo.findByMonth(MONTH).get(0);
+        assertEquals(List.of(2, 1, 0), List.of(total.getWorkDays(), total.getLeaveDays(), total.getAbsentDays()));
+        assertEquals(0.66, total.getOvertimeHours());
+    }
+
+    @Test
+    void uploadingAMonthLeavesTheDaysOfOtherMonths() {
+        for (String month : List.of("2026-10", "2026-11", "2026-12")) {
+            attendanceService.processAttendance(
+                    List.of(new DailyRecord(an, LocalDate.parse(month + "-01"), "WORK", 0.0)), month);
+        }
+        attendanceService.processAttendance(List.of(new DailyRecord(binh, DAY, "WORK", 0.0)), MONTH);
+
+        assertEquals(1, attendanceService.getDays(an, "2026-10").size());
+        assertEquals(0, attendanceService.getDays(an, MONTH).size());
+        assertEquals(1, attendanceService.getDays(an, "2026-12").size());
+        assertThrows(BadRequestException.class, () -> attendanceService.getDays(an, "2026"));
     }
 
     @Test

@@ -52,7 +52,7 @@ On first start `AdminInitializer` creates the `admin` account with `APP_ADMIN_PA
 
 The modules form a pipeline keyed by a `month` string in `YYYY-MM` format:
 
-1. `POST /attendance/upload` takes an Excel file and a month. `ExcelReader` reads the first sheet, skips the header row, and maps columns by position: employee ID, date, status (`WORK` / `LEAVE` / `ABSENT`), overtime hours. `AttendanceService` checks that every date falls in the month and every employee exists, then stores one `attendance_monthly` row per employee. Daily records are not saved.
+1. `POST /attendance/upload` takes an Excel file and a month. `ExcelReader` reads the first sheet, skips the header row, and maps columns by position: employee ID, date, status (`WORK` / `LEAVE` / `ABSENT`), overtime hours. `AttendanceService` checks that every date falls in the month and every employee exists, then stores one `attendance_days` row per person and day, and one `attendance_monthly` row per employee with the totals of those days. Months imported before V8 have totals only, so everything that needs a month's attendance must read `attendance_monthly`.
 2. `POST /salary/calculate?month=` reads those attendance rows plus the base salary in force that month (`BaseSalaryService.amountsFor`) and writes `salary_monthly`. It fails if the month has no attendance.
 3. `/stats/*` reads the aggregated tables.
 
@@ -78,8 +78,8 @@ The payroll formula and its constants (26 working days, 50,000 per overtime hour
 
 - Routes use the hash (`#/luong`), because paths such as `/salary` belong to the API. A new page is one entry in `PAGES` in `src/App.jsx`; its `allowed` only hides the page, the backend enforces access.
 - `src/api/` wraps `fetch` with one file per backend controller. `http.js` throws an `Error` with the backend's `error` text and a `status`, and fires the window event `session-expired` on a 401.
-- Pages load data with TanStack Query and render it through `<Loaded>`, which handles loading, error and stale states. Query keys: `employees`, `departments`, `["base-salaries", id]`, `accounts`, `["attendance", month]`, `["salary", month]`, `["salary-status", month]`, `["salary-total", month]`, `["me", ...]`. Invalidate them after a change. Never store payroll data in `localStorage`; signing out clears the query cache.
+- Pages load data with TanStack Query and render it through `<Loaded>`, which handles loading, error and stale states. Query keys: `employees`, `departments`, `["base-salaries", id]`, `accounts`, `["attendance", month]`, `["attendance", month, employeeId]` (days), `["salary", month]`, `["salary-status", month]`, `["salary-total", month]`, `["me", ...]`. Invalidate them after a change. Never store payroll data in `localStorage`; signing out clears the query cache.
 - The selected month is shared by all pages through `useMonth()` and is changed with the `MonthPicker` that `<Page monthly>` shows.
-- Forms are uncontrolled: `Panel` (side panel for entering data) and `Dialog` (confirmations and passwords) pass the `FormData` as an object to `onSubmit`, and show whatever error it throws.
+- Forms are uncontrolled: `Panel` (side panel for entering data) and `Dialog` (confirmations and passwords) pass the `FormData` as an object to `onSubmit`, and show whatever error it throws. `ViewPanel` is the read-only side panel.
 - `Table` hides columns marked `minor` when its container is narrow. Digits in tables come from Figtree, because those in Be Vietnam Pro are not tabular.
 - API calls use relative URLs, and the backend has no CORS configuration. They work through a proxy, so a new top-level backend path must be added in both `frontend/vite.config.js` and `frontend/nginx.conf`.
