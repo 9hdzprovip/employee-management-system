@@ -1,175 +1,140 @@
 // src/main.js
+import "@fontsource-variable/inter";
 import "./style.css";
-import { EmployeesPage } from "./pages/EmployeesPage.js";
+import { changePassword, getCurrentUser, logout } from "./api/auth.js";
+import { AccountsPage } from "./pages/AccountsPage.js";
 import { AttendancePage } from "./pages/AttendancePage.js";
+import { DashboardPage } from "./pages/DashboardPage.js";
+import { EmployeesPage } from "./pages/EmployeesPage.js";
+import { LoginPage } from "./pages/LoginPage.js";
+import { MyPage } from "./pages/MyPage.js";
 import { SalaryPage } from "./pages/SalaryPage.js";
-import { StatsPage } from "./pages/StatsPage.js";
+import { avatar, emptyState, field } from "./ui/components.js";
+import { openForm } from "./ui/dialog.js";
+import { icon } from "./ui/icons.js";
+import { toastError } from "./ui/toast.js";
+import { ROLE_LABELS } from "./utils/format.js";
+import { element, html } from "./utils/html.js";
 
-const BRAND_LOGO = `
-    <img src="/logo.png"
-         alt="Employee Logo"
-         style="width:120px; height:100px; border-radius:12px;" />
-`;
+const isManager = (user) => user.role === "ADMIN" || user.role === "HR";
 
-const MENU_ITEMS = [
-    { page: "employees", label: "Nhân viên" },
-    { page: "attendance", label: "Chấm công" },
-    { page: "salary", label: "Lương" },
-    { page: "stats", label: "Thống kê" },
+// Thêm trang mới: thêm một dòng ở đây. Quyền thật sự do backend kiểm tra (SecurityConfig).
+const PAGES = [
+    { id: "dashboard", label: "Tổng quan", icon: "dashboard", render: DashboardPage, allowed: isManager },
+    { id: "employees", label: "Nhân viên", icon: "users", render: EmployeesPage, allowed: isManager },
+    { id: "attendance", label: "Chấm công", icon: "calendar", render: AttendancePage, allowed: isManager },
+    { id: "salary", label: "Bảng lương", icon: "wallet", render: SalaryPage, allowed: isManager },
+    { id: "accounts", label: "Tài khoản", icon: "shield", render: AccountsPage, allowed: (user) => user.role === "ADMIN" },
+    { id: "me", label: "Hồ sơ của tôi", icon: "user", render: MyPage, allowed: (user) => user.employeeId != null },
 ];
 
-const MENU_ICONS = {
-    employees: `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
-    `,
-    attendance: `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="18" rx="2" />
-            <path d="M16 2v4" />
-            <path d="M8 2v4" />
-            <path d="M3 10h18" />
-            <path d="m9 16 2 2 4-4" />
-        </svg>
-    `,
-    salary: `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="7" width="20" height="14" rx="2" />
-            <path d="M16 7V5a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v2" />
-            <circle cx="12" cy="14" r="2" />
-            <path d="M12 12v4" />
-        </svg>
-    `,
-    stats: `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 3v18h18" />
-            <path d="m7 14 4-4 3 3 5-5" />
-            <circle cx="7" cy="14" r="1" />
-            <circle cx="11" cy="10" r="1" />
-            <circle cx="14" cy="13" r="1" />
-            <circle cx="19" cy="8" r="1" />
-        </svg>
-    `,
-};
+const app = document.querySelector("#app");
+let user = null;
+let pages = [];
 
-let currentPage = "employees";
-let layoutInitialized = false;
-let mainContentEl = null;
-
-function createNavigation() {
-    const nav = document.createElement("aside");
-    nav.className = "sidebar";
-    nav.innerHTML = `
-        <div class="sidebar-brand">
-            <div class="brand-icon" aria-hidden="true">${BRAND_LOGO}</div>
-            <div>
-                <p class="brand-subtitle">Employee</p>
-                <p class="brand-subtitle">Management</p>
-            </div>
-        </div>
-        <div class="nav-links">
-            ${MENU_ITEMS.map(
-                (item) => `
-                    <button class="nav-link" data-page="${item.page}">
-                        <span class="nav-icon">${MENU_ICONS[item.page]}</span>
-                        <span class="nav-label">${item.label}</span>
-                    </button>
-                `
-            ).join("")}
-        </div>
-    `;
-    return nav;
+function showLogin(message) {
+    user = null;
+    sessionStorage.clear();
+    document.querySelectorAll("dialog").forEach((d) => d.close());
+    app.replaceChildren(LoginPage({ message, onLogin: showApp }));
 }
 
-function updateActiveLink(app) {
-    app.querySelectorAll(".nav-link").forEach((link) => {
-        if (link.getAttribute("data-page") === currentPage) {
-            link.classList.add("active");
-        } else {
-            link.classList.remove("active");
-        }
+function openPasswordForm() {
+    const input = (name, autocomplete) =>
+        html`<input class="input" name="${name}" type="password" autocomplete="${autocomplete}" required minlength="${name === "current" ? 1 : 8}" />`;
+    openForm({
+        title: "Đổi mật khẩu",
+        submitLabel: "Đổi mật khẩu",
+        body: html`
+            ${field("Mật khẩu hiện tại", input("current", "current-password"))}
+            ${field("Mật khẩu mới", input("next", "new-password"), "Ít nhất 8 ký tự")}
+            ${field("Nhập lại mật khẩu mới", input("repeat", "new-password"))}
+        `,
+        async onSubmit({ current, next, repeat }) {
+            if (next !== repeat) throw new Error("Hai lần nhập mật khẩu mới không giống nhau");
+            await changePassword(current, next);
+            showLogin("Đã đổi mật khẩu. Vui lòng đăng nhập lại.");
+        },
     });
 }
 
-function mountLayout() {
-    const app = document.querySelector("#app");
-    if (!layoutInitialized) {
-        app.innerHTML = "";
-        app.classList.add("app-layout");
+function showApp(currentUser) {
+    user = currentUser;
+    pages = PAGES.filter((p) => p.allowed(user));
+    const name = user.employeeName ?? user.username;
 
-        const nav = createNavigation();
-        app.appendChild(nav);
+    const layout = element(html`
+        <div class="layout">
+            <header class="topbar">
+                <button type="button" class="icon-btn" data-menu aria-label="Mở menu" aria-expanded="false">${icon("menu")}</button>
+                <strong>Quản lý nhân viên</strong>
+            </header>
+            <aside class="sidebar">
+                <div class="brand"><img src="/logo.png" alt="" /><span>Quản lý nhân viên</span></div>
+                <nav aria-label="Menu chính">
+                    ${pages.map((p) => html`<a class="nav-link" href="#${p.id}">${icon(p.icon)}${p.label}</a>`)}
+                </nav>
+                <div class="sidebar-user">
+                    <div class="person">${avatar(name)}<div><div class="person-name">${name}</div><div class="person-sub">${ROLE_LABELS[user.role]}</div></div></div>
+                    <button type="button" class="nav-link" data-password>${icon("key")}Đổi mật khẩu</button>
+                    <button type="button" class="nav-link" data-logout>${icon("logout")}Đăng xuất</button>
+                </div>
+            </aside>
+            <div class="backdrop" data-menu></div>
+            <main class="main"></main>
+        </div>
+    `);
+    layout.querySelectorAll("[data-menu]").forEach((b) => b.addEventListener("click", () => toggleMenu()));
+    layout.querySelector("[data-password]").addEventListener("click", openPasswordForm);
+    layout.querySelector("[data-logout]").addEventListener("click", async () => {
+        try {
+            await logout();
+            showLogin("Bạn đã đăng xuất.");
+        } catch (e) {
+            toastError(e);
+        }
+    });
+    app.replaceChildren(layout);
+    renderPage();
+}
 
-        mainContentEl = document.createElement("div");
-        mainContentEl.className = "main-content";
-        app.appendChild(mainContentEl);
-
-        app.querySelectorAll(".nav-link").forEach((link) => {
-            link.addEventListener("click", (e) => {
-                const pageName = e.currentTarget.getAttribute("data-page");
-                if (pageName && pageName !== currentPage) {
-                    currentPage = pageName;
-                    window.location.hash = pageName;
-                    renderPage();
-                }
-            });
-        });
-
-        layoutInitialized = true;
-    }
-
-    updateActiveLink(app);
-    return mainContentEl;
+function toggleMenu(open) {
+    const isOpen = app.querySelector(".layout").classList.toggle("menu-open", open);
+    app.querySelector(".topbar [data-menu]").setAttribute("aria-expanded", isOpen);
 }
 
 function renderPage() {
-    const contentRoot = mountLayout();
-    if (!contentRoot) return;
-    contentRoot.innerHTML = "";
-
-    let page;
-    switch (currentPage) {
-        case "employees":
-            page = EmployeesPage();
-            break;
-        case "attendance":
-            page = AttendancePage();
-            break;
-        case "salary":
-            page = SalaryPage();
-            break;
-        case "stats":
-            page = StatsPage();
-            break;
-        default:
-            page = EmployeesPage();
+    if (!user) return;
+    const main = app.querySelector(".main");
+    const page = pages.find((p) => p.id === location.hash.slice(1)) ?? pages[0];
+    toggleMenu(false);
+    if (!page) {
+        main.innerHTML = html`<div class="card">${emptyState("user", "Tài khoản chưa gắn với nhân viên", "Liên hệ quản trị viên để được cập nhật.")}</div>`;
+        return;
     }
-
-    contentRoot.appendChild(page);
-    updateActiveLink(document.querySelector("#app"));
-}
-
-function bootstrap() {
-    // Handle initial route
-    const hash = window.location.hash.slice(1) || "employees";
-    if (["employees", "attendance", "salary", "stats"].includes(hash)) {
-        currentPage = hash;
-    }
-    
-    renderPage();
-    
-    // Handle browser back/forward
-    window.addEventListener("hashchange", () => {
-        const hash = window.location.hash.slice(1) || "employees";
-        if (["employees", "attendance", "salary", "stats"].includes(hash)) {
-            currentPage = hash;
-            renderPage();
-        }
+    app.querySelectorAll("a.nav-link").forEach((link) => {
+        if (link.hash === `#${page.id}`) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
     });
+    document.title = `${page.label} – Quản lý nhân viên`;
+    main.replaceChildren(page.render({ user }));
+    window.scrollTo(0, 0);
 }
 
-bootstrap();
+window.addEventListener("hashchange", renderPage);
+window.addEventListener("session-expired", () => {
+    if (user) showLogin("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+});
+
+// Phiên bản cũ lưu dữ liệu lương và chấm công trong localStorage; xóa để người dùng sau không đọc được
+Object.keys(localStorage)
+    .filter((key) => /^(att|salary|stats)_/.test(key))
+    .forEach((key) => localStorage.removeItem(key));
+
+try {
+    const currentUser = await getCurrentUser();
+    if (currentUser) showApp(currentUser);
+    else showLogin();
+} catch (e) {
+    app.innerHTML = html`<main class="login"><div class="card">${emptyState("alert", "Không kết nối được máy chủ", "Kiểm tra backend đang chạy rồi tải lại trang.")}</div></main>`;
+}
