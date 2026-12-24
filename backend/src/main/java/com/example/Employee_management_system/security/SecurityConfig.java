@@ -46,7 +46,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/auth/**", "/me/**").authenticated()
                         .requestMatchers("/accounts/**", "/salary/reopen").hasRole("ADMIN")
-                        .requestMatchers("/employees/**", "/departments/**", "/attendance/**", "/salary/**", "/stats/**")
+                        .requestMatchers("/employees/**", "/departments/**", "/attendance/**", "/salary/**", "/stats/**", "/contracts/**")
                                 .hasAnyRole("ADMIN", "HR")
                         // Đường dẫn mới phải được khai báo quyền ở trên thì mới dùng được
                         .anyRequest().denyAll())
