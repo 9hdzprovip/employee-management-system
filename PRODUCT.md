@@ -12,8 +12,8 @@ Suy ra từ mã nguồn và yêu cầu của chủ dự án, chưa phỏng vấn
 
 - **Nhân sự / kế toán:** ngồi máy tính ở văn phòng. Mỗi tuần hoặc mỗi tháng nhập file từ máy chấm công, xử lý các ngày bất thường, tính lương và kiểm tra lại từng người.
 - **Quản trị viên:** làm như nhân sự, thêm việc cấp tài khoản và đặt lại mật khẩu.
-- **Trưởng phòng:** xem ngày công của người trong phòng mình.
-- **Nhân viên:** thỉnh thoảng mở, thường bằng điện thoại, để xem ngày công và lương của mình.
+- **Trưởng phòng:** xem ngày công, duyệt đơn nghỉ phép và tăng ca của người trong phòng mình.
+- **Nhân viên:** thỉnh thoảng mở, thường bằng điện thoại, để xem ngày công, lương và gửi đơn nghỉ phép, tăng ca.
 
 ## Product Purpose
 
@@ -26,7 +26,7 @@ Mọi việc xoay quanh tháng: nhập file chấm công, kiểm tra các ngày 
 ## Capabilities and Constraints
 
 - Ba quyền: Quản trị viên, Nhân sự, Nhân viên. Nhân viên chỉ xem được dữ liệu của mình. Trưởng phòng, dù có quyền nào, xem thêm được ngày công của phòng mình nhưng không xem được lương.
-- Công thức lương: lương cơ bản ÷ 26 × (ngày làm + nghỉ có phép) + 50.000 ₫/giờ tăng ca − 100.000 ₫/ngày nghỉ không phép + 500.000 ₫ phụ cấp đi lại. Các con số này là mức ban đầu, đổi được theo tháng ở trang Cấu hình lương.
+- Công thức lương: lương cơ bản ÷ 26 × số ngày được trả lương + tăng ca theo hệ số (150%, 200%, 300%) + phụ cấp, thưởng − bảo hiểm bắt buộc − thuế thu nhập cá nhân − khấu trừ. Các tháng trả lương trước khi có cách tính này giữ công thức cũ. Các con số đổi được theo tháng ở trang Cấu hình lương.
 - Lưu chấm công từng ngày. Các tháng cũ chỉ có số tổng.
 - Đồ án môn học Project I.
 

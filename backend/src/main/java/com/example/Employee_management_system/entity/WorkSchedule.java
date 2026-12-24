@@ -41,6 +41,10 @@ public class WorkSchedule {
     private String workingDays;
 
     public boolean isWorkingDay(LocalDate date) {
+        return isWorkingDay(workingDays, date);
+    }
+
+    public static boolean isWorkingDay(String workingDays, LocalDate date) {
         return workingDays.contains(String.valueOf(date.getDayOfWeek().getValue()));
     }
 

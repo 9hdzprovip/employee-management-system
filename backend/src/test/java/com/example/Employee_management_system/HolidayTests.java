@@ -58,7 +58,7 @@ class HolidayTests {
     }
 
     private void close(String month) {
-        payrollMonthRepo.save(new PayrollMonth(month, "boss", Instant.now()));
+        payrollMonthRepo.save(PayrollMonth.builder().month(month).closedBy("boss").closedAt(Instant.now()).build());
     }
 
     private List<String> datesOf(int year) {

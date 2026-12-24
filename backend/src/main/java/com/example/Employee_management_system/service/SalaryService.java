@@ -1,26 +1,28 @@
 package com.example.Employee_management_system.service;
 
-import com.example.Employee_management_system.entity.AttendanceMonthly;
-import com.example.Employee_management_system.entity.AuditAction;
-import com.example.Employee_management_system.entity.PayrollMonth;
-import com.example.Employee_management_system.entity.PayrollSetting;
-import com.example.Employee_management_system.entity.SalaryMonthly;
+import com.example.Employee_management_system.dto.ContractTerms;
+import com.example.Employee_management_system.dto.PayInput;
+import com.example.Employee_management_system.entity.*;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.AttendanceDayRepository;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
+import com.example.Employee_management_system.repository.WorkScheduleRepository;
+import com.example.Employee_management_system.util.PayCalculator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Service
 @RequiredArgsConstructor
@@ -32,13 +34,18 @@ public class SalaryService {
     private final BaseSalaryService baseSalaryService;
     private final PayrollMonthService payrollMonths;
     private final PayrollSettingService payrollSettings;
+    private final PayItemService payItems;
+    private final ContractService contractService;
+    private final DependentService dependentService;
+    private final HolidayService holidayService;
+    private final WorkScheduleRepository scheduleRepo;
     private final AuditService audit;
 
     // Lỗi giữa chừng thì hoàn tác toàn bộ, không làm mất bảng lương cũ của tháng
     @Transactional
     public void calculateSalaryMonthly(String month) {
-        payrollMonths.lockOpenMonth(month);
-        List<SalaryMonthly> salaries = compute(month);
+        PayrollMonth row = payrollMonths.lockOpenMonth(month);
+        List<SalaryMonthly> salaries = compute(month, workingDaysOf(row));
         if (salaries.isEmpty()) {
             throw new RuntimeException("Không có dữ liệu chấm công của tháng " + month);
         }
@@ -73,11 +80,13 @@ public class SalaryService {
             throw new BadRequestException("Bảng lương vừa được người khác tính lại. Hãy xem lại số liệu rồi chốt.");
         }
         payrollSettings.lock();
-        if (!sameAmounts(saved, compute(month))) {
+        String workingDays = workingDaysOf(row);
+        if (!sameAmounts(saved, compute(month, workingDays))) {
             throw new BadRequestException(
-                    "Chấm công, lương cơ bản hoặc cấu hình lương đã thay đổi sau lần tính gần nhất. "
+                    "Chấm công, lương cơ bản, phụ cấp, hợp đồng, ngày lễ hoặc cấu hình lương đã thay đổi sau lần tính gần nhất. "
                             + "Hãy tính lại lương trước khi chốt.");
         }
+        row.setWorkingDays(workingDays);
         row.setClosedBy(username);
         row.setClosedAt(Instant.now());
         audit.record(AuditAction.PAYROLL_CLOSED, month, "Bảng lương " + AuditService.month(month), describe(saved));
@@ -96,48 +105,70 @@ public class SalaryService {
         return saved.size() == computed.size() && saved.stream().allMatch(old -> {
             SalaryMonthly now = byEmployee.get(old.getEmployeeId());
             return now != null
-                    && sameMoney(old.getBaseSalary(), now.getBaseSalary())
-                    && sameMoney(old.getOvertimeSalary(), now.getOvertimeSalary())
-                    && sameMoney(old.getAbsentPenalty(), now.getAbsentPenalty())
-                    && sameMoney(old.getFinalSalary(), now.getFinalSalary());
+                    && old.getBaseSalary().compareTo(now.getBaseSalary()) == 0
+                    && old.getFinalSalary().compareTo(now.getFinalSalary()) == 0
+                    && sameLines(old.getLines(), now.getLines());
         });
     }
 
-    // equals coi 1.0 và 1.00 là khác nhau
-    private boolean sameMoney(BigDecimal a, BigDecimal b) {
-        return a.compareTo(b) == 0;
+    private boolean sameLines(List<SalaryLine> a, List<SalaryLine> b) {
+        return a.size() == b.size() && IntStream.range(0, a.size()).allMatch(i -> a.get(i).isSameAs(b.get(i)));
     }
 
-    // Khớp với các cột NUMERIC(12,2) trong database
-    private BigDecimal roundMoney(BigDecimal amount) {
-        return amount.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private List<SalaryMonthly> compute(String month) {
-        // Mức lương và cấu hình của đúng tháng đang tính, để tính lại tháng cũ vẫn ra số cũ
-        Map<Long, BigDecimal> baseSalaries = baseSalaryService.amountsFor(month);
+    /** workingDays: các thứ làm việc, xem WorkSchedule */
+    private List<SalaryMonthly> compute(String month, String workingDays) {
+        YearMonth range = YearMonth.parse(month);
+        // Mức lương, cấu hình và các khoản của đúng tháng đang tính, để tính lại tháng cũ vẫn ra số cũ
         PayrollSetting setting = payrollSettings.settingFor(month);
-        return attendanceRepo.findByMonth(month).stream()
-                .map(att -> compute(att, baseSalaries.get(att.getEmployeeId()), setting))
-                .toList();
+        Map<Long, BigDecimal> baseSalaries = baseSalaryService.amountsFor(month);
+        Map<Long, List<PayItem>> items = payItems.itemsFor(month);
+        Map<Long, ContractTerms> contracts = contractService.termsFor(range);
+        Map<Long, Long> dependents = dependentService.countsFor(month);
+        // Ngày nghỉ bù có trong danh sách ngày lễ nhưng tăng ca tính như ngày nghỉ
+        Map<LocalDate, Boolean> compensatory = holidayService.getIn(range).stream()
+                .collect(Collectors.toMap(Holiday::getDate, Holiday::isCompensatory));
+        Map<Long, List<AttendanceDay>> overtimeDays = dayRepo.findByWorkDateBetween(range.atDay(1), range.atEndOfMonth()).stream()
+                .filter(day -> day.getOvertimeHours() > 0)
+                .collect(Collectors.groupingBy(AttendanceDay::getEmployeeId));
+
+        List<SalaryMonthly> salaries = new ArrayList<>();
+        for (AttendanceMonthly att : attendanceRepo.findByMonth(month)) {
+            Long id = att.getEmployeeId();
+            int paidRestDays = 0;
+            BigDecimal restDayHours = BigDecimal.ZERO;
+            BigDecimal holidayHours = BigDecimal.ZERO;
+            if (setting.isStatutory()) {
+                for (AttendanceDay day : overtimeDays.getOrDefault(id, List.of())) {
+                    boolean workingDay = WorkSchedule.isWorkingDay(workingDays, day.getWorkDate());
+                    BigDecimal hours = BigDecimal.valueOf(day.getOvertimeHours());
+                    if (Boolean.FALSE.equals(compensatory.get(day.getWorkDate()))) {
+                        holidayHours = holidayHours.add(hours);
+                    } else if (!workingDay || compensatory.containsKey(day.getWorkDate())) {
+                        restDayHours = restDayHours.add(hours);
+                    }
+                    // Lương tháng không gồm ngày nghỉ trong tuần, nên ngày này chỉ được trả theo giờ. Ngày nghỉ không có
+                    // giờ tăng ca là đi làm bù, vẫn tính một ngày công
+                    if (!workingDay && day.getStatus() == AttendanceStatus.WORK) paidRestDays++;
+                }
+            }
+            ContractTerms contract = contracts.getOrDefault(id, ContractTerms.ordinary(range));
+            salaries.add(PayCalculator.compute(new PayInput(att, baseSalaries.get(id), setting, items.getOrDefault(id, List.of()),
+                    paidRestDays, restDayHours, holidayHours,
+                    countWorkingDays(workingDays, range.atDay(1), range),
+                    contract.insuredFrom() == null ? 0 : countWorkingDays(workingDays, contract.insuredFrom(), range),
+                    contract.flatTax(), dependents.getOrDefault(id, 0L))));
+        }
+        return salaries;
     }
 
-    private SalaryMonthly compute(AttendanceMonthly att, BigDecimal baseSalary, PayrollSetting setting) {
-        BigDecimal paidDays = BigDecimal.valueOf(att.getWorkDays() + att.getLeaveDays());
-        // Nhân trước, chia sau, để chỉ làm tròn một lần
-        BigDecimal workSalary = baseSalary.multiply(paidDays)
-                .divide(setting.getStandardWorkDays(), 2, RoundingMode.HALF_UP);
-        BigDecimal overtimeSalary = roundMoney(setting.getOvertimeRate().multiply(BigDecimal.valueOf(att.getOvertimeHours())));
-        BigDecimal absentPenalty = roundMoney(setting.getAbsentPenalty().multiply(BigDecimal.valueOf(att.getAbsentDays())));
+    private static int countWorkingDays(String workingDays, LocalDate from, YearMonth month) {
+        return (int) from.datesUntil(month.atEndOfMonth().plusDays(1)).filter(date -> WorkSchedule.isWorkingDay(workingDays, date)).count();
+    }
 
-        return SalaryMonthly.builder()
-                .employeeId(att.getEmployeeId())
-                .month(att.getMonth())
-                .baseSalary(baseSalary)
-                .overtimeSalary(overtimeSalary)
-                .absentPenalty(absentPenalty)
-                .finalSalary(workSalary.add(overtimeSalary).subtract(absentPenalty).add(setting.getTravelAllowance()))
-                .build();
+    /** Tháng đã từng chốt thì dùng lịch làm việc lúc chốt, để tính lại vẫn ra đúng số đã trả. */
+    private String workingDaysOf(PayrollMonth month) {
+        return month.getWorkingDays() != null ? month.getWorkingDays()
+                : scheduleRepo.findById(WorkSchedule.ID).orElseThrow().getWorkingDays();
     }
 
     public List<SalaryMonthly> getSalaryByMonth(String month) {

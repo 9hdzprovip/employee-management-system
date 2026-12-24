@@ -1,20 +1,42 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calculator, Lock, LockOpen } from "lucide-react";
+import { Calculator, Coins, Lock, LockOpen } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { getEmployees } from "../api/employees.js";
 import { getPayrollSettingFor } from "../api/payrollSettings.js";
 import { calculateSalary, closePayroll, downloadPayroll, downloadPayslip, getPayrollStatus, getSalaryByMonth, reopenPayroll } from "../api/salary.js";
 import { DownloadButton } from "../components/DownloadButton.jsx";
-import { Dialog } from "../components/Form.jsx";
+import { Dialog, ViewPanel } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
+import { Money, PayLines, sumLines } from "../components/PayLines.jsx";
+import { PayItemsDialog } from "../components/PayItemsDialog.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { employeeCode, formatDateTime, formatMoney, formatNumber, monthName, nameSortKey, sum } from "../lib/format.js";
 import { useMonth, useUser } from "../lib/session.jsx";
 
 const money = (value) => formatNumber(value, 0);
-const Penalty = ({ value }) => (value ? <span className="bad">−{money(value)}</span> : "0");
+
+/** Cách tính của tháng, ghi dưới bảng */
+function Formula({ setting, penalty }) {
+    const work = `Thực nhận = lương cơ bản ÷ ${formatNumber(setting.standardWorkDays)} × số ngày được trả lương + tăng ca`;
+    const allowances = `${formatNumber(setting.travelAllowance)} ₫ phụ cấp đi lại + phụ cấp và thưởng riêng`;
+    if (!setting.statutory) {
+        return <p className="table-note">{work}{penalty && " − phạt"} + {allowances} − khấu trừ. Tăng ca {formatNumber(setting.overtimeRate)} ₫/giờ. Ngày nghỉ không phép không được trả lương.</p>;
+    }
+    return (
+        <>
+            <p className="table-note">
+                {work} + {allowances} − bảo hiểm − thuế − khấu trừ. Tăng ca bằng {formatNumber(setting.weekdayOvertimePercent)}% lương giờ vào ngày thường, {formatNumber(setting.restDayOvertimePercent)}% vào
+                ngày nghỉ, {formatNumber(setting.holidayOvertimePercent)}% vào ngày lễ. Ngày nghỉ không phép không được trả lương.
+            </p>
+            <p className="table-note">
+                Không trừ bảo hiểm với hợp đồng thử việc riêng, hợp đồng dưới 1 tháng và người nghỉ không lương từ 14 ngày làm việc trong tháng. Hợp đồng thử việc hoặc dưới 3 tháng
+                nộp thuế 10% thay cho biểu lũy tiến. Người chưa có hợp đồng trong hệ thống được tính như hợp đồng dài hạn.
+            </p>
+        </>
+    );
+}
 
 export function SalaryPage() {
     const [month] = useMonth();
@@ -22,6 +44,9 @@ export function SalaryPage() {
     // "recalculate" | "close" | "reopen"
     const [confirming, setConfirming] = useState(null);
     const [pending, setPending] = useState(false);
+    // Mã nhân viên đang xem từng khoản
+    const [open, setOpen] = useState(null);
+    const [editingItems, setEditingItems] = useState(false);
     const queryClient = useQueryClient();
     const toast = useToast();
     const query = useQuery({ queryKey: ["salary", month], queryFn: () => getSalaryByMonth(month) });
@@ -57,12 +82,18 @@ export function SalaryPage() {
         }
     }
 
+    const penalty = sum(rows, "absentPenalty");
+    const opened = rows.find((r) => r.employeeId === open);
+    const total = (...kinds) => rows.reduce((all, r) => all + sumLines(r, ...kinds), 0);
+    // Cột chỉ hiện khi trong tháng có người có khoản đó
+    const optional = [["Bảo hiểm, thuế", "INSURANCE", "TAX"], ["Phạt", "PENALTY"], ["Khấu trừ", "DEDUCTION"]].filter(([, ...kinds]) => total(...kinds));
     const columns = [
         { label: "Mã", minor: true, sort: (r) => r.employeeId, cell: (r) => employeeCode(r.employeeId) },
-        { label: "Họ tên", sort: (r) => nameSortKey(name(r)), cell: (r) => <strong>{name(r)}</strong> },
+        { label: "Họ tên", sort: (r) => nameSortKey(name(r)), cell: (r) => <button type="button" className="row-link" onClick={() => setOpen(r.employeeId)}>{name(r)}</button> },
         { label: "Lương cơ bản", num: true, minor: true, sort: (r) => r.baseSalary, cell: (r) => money(r.baseSalary) },
         { label: "Tăng ca", num: true, minor: true, sort: (r) => r.overtimeSalary, cell: (r) => money(r.overtimeSalary) },
-        { label: "Phạt", num: true, sort: (r) => r.absentPenalty, cell: (r) => <Penalty value={r.absentPenalty} /> },
+        { label: "Phụ cấp, thưởng", num: true, minor: true, sort: (r) => sumLines(r, "ALLOWANCE", "BONUS"), cell: (r) => money(sumLines(r, "ALLOWANCE", "BONUS")) },
+        ...optional.map(([label, ...kinds]) => ({ label, num: true, minor: true, sort: (r) => -sumLines(r, ...kinds), cell: (r) => <Money value={sumLines(r, ...kinds)} bad={label === "Phạt"} /> })),
         { label: "Thực nhận (₫)", num: true, sort: (r) => r.finalSalary, cell: (r) => <strong>{money(r.finalSalary)}</strong> },
         { label: "Phiếu", num: true, cell: (r) => <DownloadButton label={`Tải phiếu lương của ${name(r)}`} load={() => downloadPayslip(r.month, r.employeeId)} /> },
     ];
@@ -76,8 +107,15 @@ export function SalaryPage() {
                     ["Quỹ lương", formatMoney(sum(rows, "finalSalary"))],
                     ["Số người", formatNumber(rows.length)],
                     ["Tăng ca", formatMoney(sum(rows, "overtimeSalary"))],
-                    ["Phạt", formatMoney(-sum(rows, "absentPenalty")), sum(rows, "absentPenalty") ? "bad" : undefined],
+                    ...[["Bảo hiểm", "INSURANCE"], ["Thuế TNCN", "TAX"], ["Phạt", "PENALTY", "bad"]].filter(([, kind]) => total(kind)).map(([label, kind, className]) => [label, formatMoney(-total(kind)), className]),
                 ]} />
+            )}
+            panel={opened && (
+                <ViewPanel key={open} title={name(opened)} onClose={() => setOpen(null)}>
+                    <PayLines salary={opened} />
+                    <button type="button" className="button" onClick={() => setEditingItems(true)}><Coins aria-hidden />Phụ cấp, thưởng, khấu trừ</button>
+                    {status && !status.closed && <p className="muted">Sửa các khoản này xong thì bấm Tính lại lương.</p>}
+                </ViewPanel>
             )}
             actions={status && !query.isPlaceholderData && (
                 rows.length ? (
@@ -109,9 +147,10 @@ export function SalaryPage() {
                             caption={`Bảng lương ${monthName(month)}`}
                             columns={columns}
                             rows={rows}
-                            footer={["", "Tổng cộng", "", money(sum(rows, "overtimeSalary")), <Penalty value={sum(rows, "absentPenalty")} />, money(sum(rows, "finalSalary"))]}
+                            selected={open}
+                            footer={["", "Tổng cộng", "", money(sum(rows, "overtimeSalary")), money(total("ALLOWANCE", "BONUS")), ...optional.map(([label, ...kinds]) => <Money key={label} value={total(...kinds)} bad={label === "Phạt"} />), money(sum(rows, "finalSalary"))]}
                         />
-                        {setting && <p className="table-note">Thực nhận = lương cơ bản ÷ {formatNumber(setting.standardWorkDays)} × (ngày làm + nghỉ có phép) + tăng ca − phạt + {formatNumber(setting.travelAllowance)} ₫ phụ cấp đi lại. Tăng ca {formatNumber(setting.overtimeRate)} ₫/giờ, phạt {formatNumber(setting.absentPenalty)} ₫/ngày nghỉ không phép.</p>}
+                        {setting && <Formula setting={setting} penalty={penalty > 0} />}
                     </>
                 ) : (
                     <Empty title={`Chưa tính lương ${monthName(month)}`} action={<Link to="/cham-cong">Xem chấm công {monthName(month)}</Link>}>
@@ -119,9 +158,12 @@ export function SalaryPage() {
                     </Empty>
                 )}
             </Loaded>
+            {editingItems && opened && (
+                <PayItemsDialog employee={{ id: opened.employeeId, name: name(opened) }} month={month} onClose={() => setEditingItems(false)} />
+            )}
             {confirming === "recalculate" && (
                 <Dialog title={`Tính lại lương ${monthName(month)}?`} submitLabel="Tính lại lương" onClose={() => setConfirming(null)} onSubmit={calculate}>
-                    <p>Bảng lương hiện có được thay bằng kết quả mới, theo chấm công mới nhất, lương cơ bản và cấu hình lương áp dụng cho tháng này.</p>
+                    <p>Bảng lương hiện có được thay bằng kết quả mới, theo chấm công mới nhất, lương cơ bản, phụ cấp, hợp đồng, người phụ thuộc và cấu hình lương áp dụng cho tháng này.</p>
                 </Dialog>
             )}
             {confirming === "close" && (

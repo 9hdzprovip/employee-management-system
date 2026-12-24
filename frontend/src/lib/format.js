@@ -79,8 +79,10 @@ export const ISSUES = {
     OVERTIME: { label: "Về muộn", confirm: "Không tăng ca" },
     LEAVE_CONFLICT: { label: "Đi làm dù có đơn nghỉ", confirm: "Tính đi làm" },
     LEAVE_NO_REQUEST: { label: "Nghỉ phép không có đơn", confirm: "Vẫn tính có phép" },
+    OVERTIME_NO_REQUEST: { label: "Tăng ca không có đơn", confirm: "Tính đủ giờ" },
 };
 
+// Tình trạng đơn nghỉ phép và đơn tăng ca
 export const LEAVE_LABELS = { PENDING: "Chờ duyệt", APPROVED: "Đã duyệt", REJECTED: "Từ chối", CANCELLED: "Đã hủy" };
 
 export const REQUEST_LABELS = { PENDING: "Chờ duyệt", APPROVED: "Đã duyệt", REJECTED: "Từ chối", CANCELLED: "Đã rút" };
@@ -102,6 +104,8 @@ export const PROFILE_FIELD_LABELS = {
 export const profileValue = (field, value) => (value && field.endsWith("_DATE") ? formatDate(value) : value);
 
 export const RELATIONSHIP_LABELS = { CHILD: "Con", SPOUSE: "Vợ hoặc chồng", PARENT: "Cha hoặc mẹ", OTHER: "Người thân khác" };
+
+export const PAY_ITEM_LABELS = { ALLOWANCE: "Phụ cấp", BONUS: "Thưởng", DEDUCTION: "Khấu trừ" };
 
 export const CONTRACT_LABELS = { PROBATION: "Thử việc", FIXED_TERM: "Xác định thời hạn", INDEFINITE: "Không xác định thời hạn" };
 

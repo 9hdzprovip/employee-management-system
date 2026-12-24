@@ -14,8 +14,8 @@ const shortDate = (iso) => `${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`;
 const weekday = (iso) => new Date(`${iso}T00:00`).toLocaleDateString("vi-VN", { weekday: "long" });
 
 function HolidayPanel({ holiday, onClose, onSaved, onDelete }) {
-    async function save({ date, name }) {
-        const dto = { date, name };
+    async function save({ date, name, compensatory }) {
+        const dto = { date, name, compensatory: Boolean(compensatory) };
         if (holiday) await updateHoliday(holiday.id, dto);
         else await createHoliday(dto);
         onSaved(holiday ? "Đã lưu thay đổi" : `Đã thêm ${name}`, yearOf(date));
@@ -33,6 +33,8 @@ function HolidayPanel({ holiday, onClose, onSaved, onDelete }) {
                 <input name="date" type="date" min={`${MIN_YEAR}-01-01`} max={`${MAX_YEAR}-12-31`} required defaultValue={holiday?.date} />
             </Field>
             <Field label="Tên ngày lễ"><input name="name" maxLength={100} required defaultValue={holiday?.name} /></Field>
+            <label className="check"><input type="checkbox" name="compensatory" defaultChecked={holiday?.compensatory} />Là ngày nghỉ bù</label>
+            <p className="muted">Nghỉ bù cho ngày lễ trùng ngày nghỉ trong tuần. Vẫn nghỉ có lương, nhưng làm thêm ngày này tính theo hệ số ngày nghỉ, không phải ngày lễ.</p>
         </Panel>
     );
 }
@@ -79,6 +81,7 @@ export function HolidaysPage() {
         { label: "Ngày", sort: (h) => h.date, cell: (h) => formatDate(h.date) },
         { label: "Thứ", cell: (h) => weekday(h.date) },
         { label: "Tên ngày lễ", sort: (h) => h.name, cell: (h) => <button type="button" className="row-link" onClick={() => setOpen(h.id)}>{h.name}</button> },
+        { label: "Tăng ca tính như", minor: true, cell: (h) => (h.compensatory ? "Ngày nghỉ (nghỉ bù)" : "Ngày lễ") },
     ];
 
     return (

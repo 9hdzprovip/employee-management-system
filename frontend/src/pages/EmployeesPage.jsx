@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { IdCard, Pencil, Plus, Trash2, UserCheck, Users, UserX } from "lucide-react";
+import { Coins, IdCard, Pencil, Plus, Trash2, UserCheck, Users, UserX } from "lucide-react";
 import { useState } from "react";
 import { getDepartments } from "../api/departments.js";
 import { createEmployee, deleteEmployee, getEmployees, reinstateEmployee, resignEmployee, updateEmployee } from "../api/employees.js";
@@ -7,6 +7,7 @@ import { BaseSalaryDialog } from "../components/BaseSalaryDialog.jsx";
 import { DependentsDialog } from "../components/DependentsDialog.jsx";
 import { Dialog, Field, Panel } from "../components/Form.jsx";
 import { Empty, Loaded, Page } from "../components/Page.jsx";
+import { PayItemsDialog } from "../components/PayItemsDialog.jsx";
 import { ProfileDialog } from "../components/ProfileDialog.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
@@ -40,6 +41,7 @@ function EmployeePanel({ employee, departments, onClose, onSaved, onAction }) {
                 <>
                     <button type="button" className="button button-text" onClick={() => onAction("profile", employee)}><IdCard aria-hidden />Giấy tờ và tài khoản ngân hàng</button>
                     <button type="button" className="button button-text" onClick={() => onAction("dependents", employee)}><Users aria-hidden />Người phụ thuộc</button>
+                    <button type="button" className="button button-text" onClick={() => onAction("pay-items", employee)}><Coins aria-hidden />Phụ cấp, thưởng, khấu trừ</button>
                     {working ? (
                         <button type="button" className="button button-text" onClick={() => onAction("resign", employee)}><UserX aria-hidden />Cho nghỉ việc</button>
                     ) : (
@@ -103,6 +105,7 @@ function ActionDialog({ type, employee, onClose, onDone }) {
     if (type === "salary") return <BaseSalaryDialog employee={employee} onClose={onClose} />;
     if (type === "profile") return <ProfileDialog employee={employee} onClose={onClose} />;
     if (type === "dependents") return <DependentsDialog employee={employee} onClose={onClose} />;
+    if (type === "pay-items") return <PayItemsDialog employee={employee} onClose={onClose} />;
     if (type === "resign") {
         return (
             <Dialog
@@ -164,7 +167,7 @@ export function EmployeesPage() {
     const toast = useToast();
     // null: đóng; "new": thêm mới; số: mã nhân viên đang sửa
     const [open, setOpen] = useState(null);
-    // { type: "salary" | "profile" | "dependents" | "resign" | "reinstate" | "delete", employee }
+    // { type: "salary" | "profile" | "dependents" | "pay-items" | "resign" | "reinstate" | "delete", employee }
     const [dialog, setDialog] = useState(null);
     const [text, setText] = useState("");
     const [position, setPosition] = useState("");

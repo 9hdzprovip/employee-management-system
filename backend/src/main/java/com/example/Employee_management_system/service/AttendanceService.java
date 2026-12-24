@@ -43,6 +43,7 @@ public class AttendanceService {
     private final PayrollMonthService payrollMonths;
     private final HolidayService holidays;
     private final LeaveAttendance leave;
+    private final OvertimeAttendance overtime;
     private final AuditService audit;
 
     public List<AttendanceMonthly> getAttendanceByMonth(String month) {
@@ -60,13 +61,15 @@ public class AttendanceService {
                 employeeId, range.atDay(1), range.atEndOfMonth()));
     }
 
-    /** Thêm tên ngày lễ và đơn nghỉ phép đã duyệt */
+    /** Thêm tên ngày lễ, đơn nghỉ phép và đơn tăng ca đã duyệt */
     private List<AttendanceDay> withContext(YearMonth month, List<AttendanceDay> days) {
         Map<LocalDate, String> names = holidays.namesIn(month);
         Map<Long, Set<LocalDate>> approved = leave.approvedIn(month);
+        Map<Long, Map<LocalDate, Double>> approvedOvertime = overtime.approvedIn(month);
         days.forEach(day -> {
             day.setHoliday(names.get(day.getWorkDate()));
             day.setApprovedLeave(LeaveAttendance.covers(approved, day));
+            day.setApprovedOvertime(OvertimeAttendance.hoursFor(approvedOvertime, day));
         });
         return days;
     }
@@ -261,7 +264,7 @@ public class AttendanceService {
         }
 
         // 5) Thay toàn bộ dữ liệu cũ của tháng này (nếu upload lại)
-        List<AttendanceDay> days = withLeave(expectedMonth, records.stream().map(this::toDay).toList());
+        List<AttendanceDay> days = withRequests(expectedMonth, records.stream().map(this::toDay).toList());
         boolean replacing = !attendanceRepo.findByMonth(month).isEmpty();
         dayRepo.deleteBetween(expectedMonth.atDay(1), expectedMonth.atEndOfMonth());
         attendanceRepo.deleteByMonth(month);
@@ -276,11 +279,19 @@ public class AttendanceService {
                 grouped.size() + " người, " + days.size() + " dòng" + (replacing ? ", thay dữ liệu cũ của tháng" : ""));
     }
 
-    /** Đơn đã duyệt được ưu tiên hơn file, trừ khi file ghi có đi làm. Nghỉ có phép mà không có đơn thì phải kiểm tra. */
-    private List<AttendanceDay> withLeave(YearMonth month, List<AttendanceDay> days) {
+    /**
+     * Đơn nghỉ phép đã duyệt được ưu tiên hơn file, trừ khi file ghi có đi làm. Nghỉ có phép mà không có đơn,
+     * hoặc giờ tăng ca nhiều hơn số được duyệt, thì phải kiểm tra.
+     */
+    private List<AttendanceDay> withRequests(YearMonth month, List<AttendanceDay> days) {
         Map<Long, Set<LocalDate>> approved = leave.approvedIn(month);
+        Map<Long, Map<LocalDate, Double>> approvedOvertime = overtime.approvedIn(month);
         Set<LocalDate> holidayDates = holidays.datesIn(month);
         for (AttendanceDay day : days) {
+            Double hours = OvertimeAttendance.hoursFor(approvedOvertime, day);
+            if (day.getOvertimeHours() > (hours == null ? 0 : hours)) {
+                day.setIssue(DayIssue.OVERTIME_NO_REQUEST);
+            }
             if (LeaveAttendance.covers(approved, day)) {
                 LeaveAttendance.apply(day);
             } else if (day.getStatus() == AttendanceStatus.LEAVE && !holidayDates.contains(day.getWorkDate())) {

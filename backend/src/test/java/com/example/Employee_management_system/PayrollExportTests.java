@@ -5,6 +5,7 @@ import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.dto.EmployeeCreateDTO;
 import com.example.Employee_management_system.dto.PayrollSettingDTO;
 import com.example.Employee_management_system.entity.Department;
+import com.example.Employee_management_system.entity.PayrollSetting;
 import com.example.Employee_management_system.entity.Role;
 import com.example.Employee_management_system.entity.SalaryMonthly;
 import com.example.Employee_management_system.repository.AccountRepository;
@@ -29,6 +30,7 @@ import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,6 +91,35 @@ class PayrollExportTests {
         nguyen = hire("Nguyễn Thị Diễm Quỳnh", "0900000001", 10_000_000, department);
         formula = hire(FORMULA_NAME, "0900000002", 7_800_000, null);
         hr = login("hr", Role.HR, null);
+        // Như một tháng đã trả trước khi bỏ tiền phạt
+        PayrollRules.useOld(settingRepo);
+        setOldPenalty(100_000);
+    }
+
+    // Các lớp test khác dùng chung database
+    @AfterEach
+    void restoreRules() {
+        PayrollRules.useNew(settingRepo);
+    }
+
+    private void setOldPenalty(long amount) {
+        PayrollSetting level = settingRepo.findAllByOrderByEffectiveMonthAsc().get(0);
+        level.setAbsentPenalty(BigDecimal.valueOf(amount));
+        settingRepo.save(level);
+    }
+
+    @Test
+    void thePenaltyColumnIsHiddenWhenNobodyIsFined() throws Exception {
+        calculateSalaries();
+        try (XSSFWorkbook workbook = workbook()) {
+            assertFalse(workbook.getSheetAt(0).isColumnHidden(13));
+        }
+        setOldPenalty(0);
+        salaryService.calculateSalaryMonthly(MONTH);
+        try (XSSFWorkbook workbook = workbook()) {
+            assertTrue(workbook.getSheetAt(0).isColumnHidden(13));
+        }
+        assertFalse(payslipText("/salary/payslip?month=" + MONTH + "&employeeId=" + nguyen, hr).contains("Phạt"));
     }
 
     private Long hire(String name, String phone, double baseSalary, Long departmentId) {
@@ -112,7 +143,8 @@ class PayrollExportTests {
         records.add(new DailyRecord(formula, LocalDate.of(2026, 11, 2), "WORK", 0.0));
         records.add(new DailyRecord(formula, LocalDate.of(2026, 11, 3), "WORK", 0.0));
         attendanceService.processAttendance(records, MONTH);
-        // Nghỉ có phép mà không có đơn thì phải xác nhận mới chốt được lương
+        // Tăng ca và nghỉ có phép mà không có đơn thì phải xác nhận mới chốt được lương
+        attendanceService.confirmDay(nguyen, LocalDate.of(2026, 11, 1), "ke-toan");
         attendanceService.confirmDay(nguyen, LocalDate.of(2026, 11, 23), "ke-toan");
         salaryService.calculateSalaryMonthly(MONTH);
     }
@@ -164,18 +196,18 @@ class PayrollExportTests {
             assertEquals("NV%03d".formatted(nguyen), first.getCell(0).getStringCellValue());
             assertEquals("Nguyễn Thị Diễm Quỳnh", first.getCell(1).getStringCellValue());
             assertEquals("Kỹ thuật phần mềm", first.getCell(2).getStringCellValue());
-            assertNumbers(first, 22, 1, 1, 5.5, 10_000_000, 8_846_153.85, 275_000, 500_000, -100_000, 9_521_153.85);
-            assertNumbers(sheet.getRow(FIRST_ROW + 1), 2, 0, 0, 0, 7_800_000, 600_000, 0, 500_000, 0, 1_100_000);
-            assertEquals("#,##0", first.getCell(13).getCellStyle().getDataFormatString());
+            assertNumbers(first, 22, 1, 1, 5.5, 10_000_000, 8_846_153.85, 275_000, 500_000, 0, -100_000, 0, 0, 0, 9_521_153.85);
+            assertNumbers(sheet.getRow(FIRST_ROW + 1), 2, 0, 0, 0, 7_800_000, 600_000, 0, 500_000, 0, 0, 0, 0, 0, 1_100_000);
+            assertEquals("#,##0", first.getCell(17).getCellStyle().getDataFormatString());
 
             Row totals = sheet.getRow(FIRST_ROW + 2);
             assertEquals("Tổng cộng", totals.getCell(1).getStringCellValue());
-            assertEquals("SUM(N5:N6)", totals.getCell(13).getCellFormula());
+            assertEquals("SUM(R5:R6)", totals.getCell(17).getCellFormula());
             // Kết quả đã tính sẵn trong file, không cần Excel tính lại
             assertEquals(24, totals.getCell(4).getNumericCellValue());
             assertEquals(5.5, totals.getCell(7).getNumericCellValue());
-            assertEquals(-100_000, totals.getCell(12).getNumericCellValue());
-            assertEquals(total().doubleValue(), totals.getCell(13).getNumericCellValue(), 0.001);
+            assertEquals(-100_000, totals.getCell(13).getNumericCellValue());
+            assertEquals(total().doubleValue(), totals.getCell(17).getNumericCellValue(), 0.001);
             assertNull(sheet.getRow(FIRST_ROW + 3));
         }
     }
@@ -210,8 +242,8 @@ class PayrollExportTests {
 
     @Test
     void payslipUsesTheSettingsOfItsMonth() throws Exception {
-        settingService.save(new PayrollSettingDTO(MONTH, new BigDecimal("22.5"), new BigDecimal(60000),
-                BigDecimal.ZERO, new BigDecimal(700000)));
+        settingService.save(PayrollSettingDTO.builder().effectiveMonth(MONTH).standardWorkDays(new BigDecimal("22.5"))
+                .overtimeRate(new BigDecimal(60_000)).travelAllowance(new BigDecimal(700_000)).build());
         try {
             calculateSalaries();
             String text = payslipText("/salary/payslip?month=" + MONTH + "&employeeId=" + nguyen, hr);
@@ -251,16 +283,17 @@ class PayrollExportTests {
     }
 
     @Test
-    void amountsAreNotSplitWithoutAttendance() throws Exception {
+    void amountsStaySplitWithoutAttendance() throws Exception {
         calculateSalaries();
         attendanceRepo.deleteAll();
         String text = payslipText("/salary/payslip?month=" + MONTH + "&employeeId=" + nguyen, hr);
-        assertTrue(text.contains("Lương theo ngày công và phụ cấp"), text);
-        assertTrue(text.contains("9.346.154"), text);
+        assertTrue(text.contains("÷ 26 × 23 ngày"), text);
+        assertTrue(text.contains("8.846.154"), text);
         try (XSSFWorkbook workbook = workbook()) {
             Row row = workbook.getSheetAt(0).getRow(FIRST_ROW);
-            assertEquals(9_346_153.85, row.getCell(9).getNumericCellValue(), 0.001);
-            assertEquals(CellType.BLANK, row.getCell(11).getCellType());
+            assertEquals(8_846_153.85, row.getCell(9).getNumericCellValue(), 0.001);
+            assertEquals(500_000, row.getCell(11).getNumericCellValue());
+            assertNull(row.getCell(4));
         }
     }
 

@@ -57,7 +57,7 @@ class PayrollSettingTests {
     private static final String OLD = "2026-11";
     private static final String NEW = "2026-12";
     private static final String BODY = """
-            {"effectiveMonth":"%s","standardWorkDays":%s,"overtimeRate":%s,"absentPenalty":%s,"travelAllowance":%s}""";
+            {"effectiveMonth":"%s","standardWorkDays":%s,"overtimeRate":%s,"travelAllowance":%s}""";
 
     @Autowired private MockMvc mockMvc;
     @Autowired private PayrollSettingService payrollSettings;
@@ -74,6 +74,7 @@ class PayrollSettingTests {
     @BeforeEach
     void setUp() {
         cleanUp();
+        PayrollRules.useOld(settingRepo);
         Long an = employeeRepo.save(Employee.builder().name("An").gender("Nam").phone("0900000001").position("Nhân viên")
                 .birthDate(LocalDate.of(2000, 1, 1)).hireDate(LocalDate.of(2024, 1, 1)).build()).getId();
         baseSalaryService.save(an, new BaseSalaryDTO("2024-01", BigDecimal.valueOf(26_000_000)));
@@ -90,17 +91,23 @@ class PayrollSettingTests {
         attendanceRepo.deleteAll();
         employeeRepo.deleteAll();
         payrollMonthRepo.deleteAll();
-        settingRepo.deleteAll(settingRepo.findAll().stream().filter(s -> !s.getEffectiveMonth().equals(FIRST)).toList());
-        payrollSettings.save(setting(FIRST, "26", 50_000, 100_000, 500_000));
+        PayrollRules.useNew(settingRepo);
     }
 
-    private static PayrollSettingDTO setting(String month, String days, long overtime, long penalty, long travel) {
-        return new PayrollSettingDTO(month, new BigDecimal(days),
-                BigDecimal.valueOf(overtime), BigDecimal.valueOf(penalty), BigDecimal.valueOf(travel));
+    private static PayrollSettingDTO setting(String month, String days, long overtime, long travel) {
+        return PayrollSettingDTO.builder().effectiveMonth(month).standardWorkDays(new BigDecimal(days))
+                .overtimeRate(BigDecimal.valueOf(overtime)).travelAllowance(BigDecimal.valueOf(travel)).build();
+    }
+
+    /** Mức phạt còn lại từ trước V16, API không đặt được nữa */
+    private void setOldPenalty(String month, long penalty) {
+        PayrollSetting level = settingRepo.findByEffectiveMonth(month).orElseThrow();
+        level.setAbsentPenalty(BigDecimal.valueOf(penalty));
+        settingRepo.save(level);
     }
 
     private void change(String month) {
-        payrollSettings.save(setting(month, "24", 80_000, 0, 700_000));
+        payrollSettings.save(setting(month, "24", 80_000, 700_000));
     }
 
     private SalaryMonthly calculate(String month) {
@@ -119,32 +126,48 @@ class PayrollSettingTests {
     }
 
     @Test
-    void theFirstLevelKeepsTheOldConstantsForEveryPastMonth() {
+    void theFirstLevelAppliesToEveryPastMonth() {
         for (String month : List.of("0001-01", "1999-12", FIRST, OLD)) {
             PayrollSetting setting = payrollSettings.settingFor(month);
             assertEquals(new BigDecimal("26.00"), setting.getStandardWorkDays());
             assertEquals(new BigDecimal("50000.00"), setting.getOvertimeRate());
-            assertEquals(new BigDecimal("100000.00"), setting.getAbsentPenalty());
+            assertEquals(new BigDecimal("0.00"), setting.getAbsentPenalty());
             assertEquals(new BigDecimal("500000.00"), setting.getTravelAllowance());
         }
     }
 
     @Test
     void recalculatingAnOldMonthIgnoresNewSettings() {
-        // 26 triệu / 26 * 12 + 2,5 * 50.000 - 100.000 + 500.000
-        assertPaid(calculate(OLD), "125000.00", "100000.00", "12525000.00");
+        // 26 triệu / 26 * 12 + 2,5 * 50.000 + 500.000
+        assertPaid(calculate(OLD), "125000.00", "0.00", "12625000.00");
         change(NEW);
-        assertPaid(calculate(OLD), "125000.00", "100000.00", "12525000.00");
-        // 26 triệu / 24 * 12 + 2,5 * 80.000 - 0 + 700.000
+        assertPaid(calculate(OLD), "125000.00", "0.00", "12625000.00");
+        // 26 triệu / 24 * 12 + 2,5 * 80.000 + 700.000
         assertPaid(calculate(NEW), "200000.00", "0.00", "13900000.00");
 
         payrollSettings.delete(NEW);
-        assertPaid(calculate(NEW), "125000.00", "100000.00", "12525000.00");
+        assertPaid(calculate(NEW), "125000.00", "0.00", "12625000.00");
+    }
+
+    @Test
+    void oldPenaltiesStayInTheirMonthsOnly() {
+        setOldPenalty(FIRST, 100_000);
+        change(NEW);
+        // Sửa con số khác của mức cũ không làm mất tiền phạt đã áp dụng
+        payrollSettings.save(setting(FIRST, "26", 60_000, 500_000));
+        assertPaid(calculate(OLD), "150000.00", "100000.00", "12550000.00");
+        assertPaid(calculate(NEW), "200000.00", "0.00", "13900000.00");
+
+        BadRequestException error = assertThrows(BadRequestException.class, () -> payrollSettings.delete(NEW));
+        assertTrue(error.getMessage().contains("không còn phạt"), error.getMessage());
+        change("2027-01");
+        payrollSettings.delete("2027-01");
+        assertEquals(2, payrollSettings.getHistory().size());
     }
 
     @Test
     void fractionalWorkDaysAreRoundedHalfUp() {
-        payrollSettings.save(setting(NEW, "22.5", 33_333, 0, 0));
+        payrollSettings.save(setting(NEW, "22.5", 33_333, 0));
         // 26 triệu * 12 / 22,5 = 13.866.666,666... và 2,5 * 33.333 = 83.332,5
         assertPaid(calculate(NEW), "83332.50", "0.00", "13949999.17");
     }
@@ -152,7 +175,7 @@ class PayrollSettingTests {
     @Test
     void savingTheSameMonthReplacesTheLevel() {
         change(NEW);
-        payrollSettings.save(setting(NEW, "25", 60_000, 0, 0));
+        payrollSettings.save(setting(NEW, "25", 60_000, 0));
         assertEquals(2, payrollSettings.getHistory().size());
         assertEquals(new BigDecimal("25.00"), payrollSettings.settingFor("2030-01").getStandardWorkDays());
     }
@@ -175,7 +198,7 @@ class PayrollSettingTests {
 
         for (String month : List.of("2026-10", OLD)) {
             BadRequestException error = assertThrows(BadRequestException.class,
-                    () -> payrollSettings.save(setting(month, "26", 1, 1, 1)));
+                    () -> payrollSettings.save(setting(month, "26", 1, 1)));
             assertTrue(error.getMessage().contains(OLD));
         }
         assertThrows(BadRequestException.class, () -> payrollSettings.delete("2026-10"));
@@ -183,8 +206,8 @@ class PayrollSettingTests {
         assertEquals(new BigDecimal("80000.00"), payrollSettings.settingFor(OLD).getOvertimeRate());
 
         // Không làm đổi tháng đã chốt thì vẫn được: mức cũ hơn đã bị thay, và mức từ tháng sau
-        payrollSettings.save(setting(FIRST, "26", 1, 1, 1));
-        payrollSettings.save(setting(NEW, "26", 1, 1, 1));
+        payrollSettings.save(setting(FIRST, "26", 1, 1));
+        payrollSettings.save(setting(NEW, "26", 1, 1));
 
         payrollMonths.reopen(OLD);
         payrollSettings.delete("2026-10");
@@ -215,15 +238,15 @@ class PayrollSettingTests {
         assertEquals(1, payrollSettings.getHistory().size());
     }
 
-    private MockHttpServletRequestBuilder save(String month, String days, String overtime, String penalty, String travel) {
+    private MockHttpServletRequestBuilder save(String month, String days, String overtime, String travel) {
         return put("/payroll-settings").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content(BODY.formatted(month, days, overtime, penalty, travel));
+                .content(BODY.formatted(month, days, overtime, travel));
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
     void adminsManageSettings() throws Exception {
-        mockMvc.perform(save(NEW, "24", "80000", "0", "700000")).andExpect(status().isOk())
+        mockMvc.perform(save(NEW, "24", "80000", "700000")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.effectiveMonth").value(NEW));
         mockMvc.perform(get("/payroll-settings")).andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].effectiveMonth").value(FIRST));
@@ -241,7 +264,7 @@ class PayrollSettingTests {
     void hrOnlyReadsSettings() throws Exception {
         mockMvc.perform(get("/payroll-settings")).andExpect(status().isOk());
         mockMvc.perform(get("/payroll-settings/effective?month=" + OLD)).andExpect(status().isOk());
-        mockMvc.perform(save(NEW, "24", "1", "1", "1")).andExpect(status().isForbidden());
+        mockMvc.perform(save(NEW, "24", "1", "1")).andExpect(status().isForbidden());
         mockMvc.perform(delete("/payroll-settings/" + FIRST).with(csrf())).andExpect(status().isForbidden());
         assertEquals(1, payrollSettings.getHistory().size());
     }
@@ -251,7 +274,7 @@ class PayrollSettingTests {
     void employeesSeeNoSettings() throws Exception {
         mockMvc.perform(get("/payroll-settings")).andExpect(status().isForbidden());
         mockMvc.perform(get("/payroll-settings/effective?month=" + OLD)).andExpect(status().isForbidden());
-        mockMvc.perform(save(NEW, "24", "1", "1", "1")).andExpect(status().isForbidden());
+        mockMvc.perform(save(NEW, "24", "1", "1")).andExpect(status().isForbidden());
     }
 
     @ParameterizedTest
@@ -262,14 +285,14 @@ class PayrollSettingTests {
 
     @ParameterizedTest
     @CsvSource({
-            "2026-13, 26, 1, 1, 1", "12/2026, 26, 1, 1, 1",
-            "2026-12, 0, 1, 1, 1", "2026-12, -1, 1, 1, 1", "2026-12, 32, 1, 1, 1", "2026-12, 0.001, 1, 1, 1", "2026-12, null, 1, 1, 1",
-            "2026-12, 26, -1, 1, 1", "2026-12, 26, 1, -0.01, 1", "2026-12, 26, 1, 1, -1", "2026-12, 26, 1, 1, null",
-            "2026-12, 26, 10000000000, 1, 1", "2026-12, 26, 1, 0.005, 1", "2026-12, 26, 1, 1, 1e999999999",
+            "2026-13, 26, 1, 1", "12/2026, 26, 1, 1",
+            "2026-12, 0, 1, 1", "2026-12, -1, 1, 1", "2026-12, 32, 1, 1", "2026-12, 0.001, 1, 1", "2026-12, null, 1, 1",
+            "2026-12, 26, -1, 1", "2026-12, 26, 1, -0.01", "2026-12, 26, 1, null",
+            "2026-12, 26, 10000000000, 1", "2026-12, 26, 0.005, 1", "2026-12, 26, 1, 1e999999999",
     })
     @WithMockUser(roles = "ADMIN")
-    void rejectsInvalidSettings(String month, String days, String overtime, String penalty, String travel) throws Exception {
-        mockMvc.perform(save(month, days, overtime, penalty, travel)).andExpect(status().isBadRequest())
+    void rejectsInvalidSettings(String month, String days, String overtime, String travel) throws Exception {
+        mockMvc.perform(save(month, days, overtime, travel)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").exists());
         assertEquals(1, payrollSettings.getHistory().size());
     }

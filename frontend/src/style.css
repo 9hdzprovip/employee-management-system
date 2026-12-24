@@ -1482,6 +1482,39 @@ dialog:has(.months) {
     margin: 0;
 }
 
+/* Từng khoản của phiếu lương */
+.pay-lines td {
+    white-space: normal;
+}
+
+.pay-lines .num {
+    white-space: nowrap;
+}
+
+.pay-lines small {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+}
+
+/* Nhóm ô nhập có tên chung trong khung nhập liệu */
+.field-group {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+    border: 0;
+}
+
+.field-group legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+    font-weight: 600;
+}
+
+.field-group > small {
+    color: var(--ink-soft);
+}
+
 /* Ngày lễ: thanh chọn năm, dùng chung khung với thanh chọn tháng */
 .year-current {
     display: grid;

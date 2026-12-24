@@ -44,3 +44,16 @@ export const updateDependent = (id, dependentId, dependent) =>
 
 export const deleteDependent = (id, dependentId) =>
     request(`/employees/${id}/dependents/${dependentId}`, { method: "DELETE", fallback: "Không thể xóa người phụ thuộc" });
+
+// [{ id, kind, name, amount, startMonth, endMonth, taxable, partOfWage }], mới nhất trước
+export const getPayItems = (id) =>
+    request(`/employees/${id}/pay-items`, { fallback: "Không thể tải phụ cấp, thưởng và khấu trừ" });
+
+export const createPayItem = (id, item) =>
+    request(`/employees/${id}/pay-items`, { method: "POST", json: item, fallback: "Không thể thêm khoản này" });
+
+export const updatePayItem = (id, itemId, item) =>
+    request(`/employees/${id}/pay-items/${itemId}`, { method: "PUT", json: item, fallback: "Không thể sửa khoản này" });
+
+export const deletePayItem = (id, itemId) =>
+    request(`/employees/${id}/pay-items/${itemId}`, { method: "DELETE", fallback: "Không thể xóa khoản này" });

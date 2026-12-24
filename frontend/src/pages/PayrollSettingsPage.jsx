@@ -11,9 +11,25 @@ import { useUser } from "../lib/session.jsx";
 
 const thisMonth = () => today().slice(0, 7);
 
+const millions = (value) => formatNumber(value / 1e6, 6);
+
+// [tên trường, nhãn, giá trị nhỏ nhất, gợi ý]
+const OVERTIME_FIELDS = [
+    ["weekdayOvertimePercent", "Ngày thường (%)", 150],
+    ["restDayOvertimePercent", "Ngày nghỉ (%)", 200],
+    ["holidayOvertimePercent", "Ngày lễ (%)", 300],
+];
+const LEGAL_FIELDS = [
+    ["insuranceCeiling", "Trần lương đóng BHXH, BHYT (₫)", 1, "20 lần mức tham chiếu"],
+    ["unemploymentCeiling", "Trần lương đóng BHTN (₫)", 1, "20 lần lương tối thiểu tháng của vùng nơi công ty hoạt động"],
+    ["personalDeduction", "Giảm trừ bản thân (₫/tháng)", 0],
+    ["dependentDeduction", "Giảm trừ mỗi người phụ thuộc (₫/tháng)", 0],
+];
+
 /** level: mức đang sửa, bỏ trống là thêm mới. current: mức đang áp dụng, để điền sẵn khi thêm. */
 function SettingPanel({ level, current, levels, isFirst, onClose, onSaved, onDelete }) {
-    const values = level ?? current;
+    // Mức mới luôn theo cách tính có bảo hiểm và thuế, kể cả khi cách đó đến tháng sau mới áp dụng
+    const values = level ?? (current.statutory ? current : levels.find((l) => l.statutory) ?? current);
 
     async function save({ month, ...numbers }) {
         const effectiveMonth = level?.effectiveMonth ?? month;
@@ -41,9 +57,23 @@ function SettingPanel({ level, current, levels, isFirst, onClose, onSaved, onDel
             <Field label="Số ngày công chuẩn" hint="Lương một ngày = lương cơ bản ÷ số này">
                 <input name="standardWorkDays" type="number" min="0.01" max="31" step="0.01" defaultValue={values.standardWorkDays} required />
             </Field>
-            <Field label="Tăng ca (₫/giờ)"><input name="overtimeRate" type="number" min="0" step="0.01" defaultValue={values.overtimeRate} required /></Field>
-            <Field label="Phạt nghỉ không phép (₫/ngày)"><input name="absentPenalty" type="number" min="0" step="0.01" defaultValue={values.absentPenalty} required /></Field>
+            {!values.statutory && <Field label="Tăng ca (₫/giờ)"><input name="overtimeRate" type="number" min="0" step="0.01" defaultValue={values.overtimeRate} required /></Field>}
             <Field label="Phụ cấp đi lại (₫/tháng)"><input name="travelAllowance" type="number" min="0" step="0.01" defaultValue={values.travelAllowance} required /></Field>
+            {values.statutory && (
+                <>
+                    <fieldset className="field-group">
+                        <legend>Tăng ca, so với lương giờ</legend>
+                        <div className="field-row">
+                            {OVERTIME_FIELDS.map(([key, text, min]) => <Field key={key} label={text}><input name={key} type="number" min={min} max="1000" step="0.01" defaultValue={values[key]} required /></Field>)}
+                        </div>
+                        <small>Luật quy định ít nhất 150%, 200% và 300%.</small>
+                    </fieldset>
+                    <fieldset className="field-group">
+                        <legend>Bảo hiểm và thuế</legend>
+                        {LEGAL_FIELDS.map(([key, text, min, hint]) => <Field key={key} label={text} hint={hint}><input name={key} type="number" min={min} step="1" defaultValue={values[key]} required /></Field>)}
+                    </fieldset>
+                </>
+            )}
         </Panel>
     );
 }
@@ -68,6 +98,7 @@ export function PayrollSettingsPage() {
     }
 
     const label = (l) => (l === first ? "Ban đầu" : `${Number(l.effectiveMonth.slice(5))}/${l.effectiveMonth.slice(0, 4)}`);
+    const hadPenalty = levels.some((l) => l.absentPenalty > 0);
     const columns = [
         {
             label: "Áp dụng từ",
@@ -78,10 +109,13 @@ export function PayrollSettingsPage() {
                 </>
             ),
         },
-        { label: "Ngày công", num: true, cell: (l) => formatNumber(l.standardWorkDays) },
-        { label: "Tăng ca (₫/giờ)", num: true, cell: (l) => formatNumber(l.overtimeRate) },
-        { label: "Phạt (₫/ngày)", num: true, cell: (l) => formatNumber(l.absentPenalty) },
+        { label: "Ngày công", num: true, minor: true, cell: (l) => formatNumber(l.standardWorkDays) },
+        { label: "Tăng ca", num: true, cell: (l) => (l.statutory ? OVERTIME_FIELDS.map(([key]) => `${formatNumber(l[key])}%`).join(" / ") : `${formatNumber(l.overtimeRate)} ₫/giờ`) },
+        // Chỉ các mức cũ còn tiền phạt
+        ...(hadPenalty ? [{ label: "Phạt (₫/ngày)", num: true, cell: (l) => formatNumber(l.absentPenalty) }] : []),
         { label: "Phụ cấp đi lại (₫)", num: true, cell: (l) => formatNumber(l.travelAllowance) },
+        { label: "Trần bảo hiểm (triệu ₫)", num: true, minor: true, cell: (l) => (l.statutory ? `${millions(l.insuranceCeiling)} / ${millions(l.unemploymentCeiling)}` : "Không trừ") },
+        { label: "Giảm trừ thuế (triệu ₫)", num: true, minor: true, cell: (l) => (l.statutory ? `${millions(l.personalDeduction)} + ${millions(l.dependentDeduction)}/người` : "Không trừ") },
     ];
 
     return (
@@ -97,7 +131,11 @@ export function PayrollSettingsPage() {
                     <>
                         <Table caption="Các mức cấu hình lương, mới nhất trước" columns={columns} rows={levels.toReversed()} rowKey={(l) => l.effectiveMonth} selected={open} />
                         <p className="table-note">
-                            Tiền phạt tính cho ngày nghỉ không phép. Mỗi mức áp dụng trọn tháng cho đến khi có mức mới hơn, nên tính lại tháng cũ vẫn ra số cũ. Không đổi được mức của tháng đã chốt lương.
+                            Tăng ca ghi theo thứ tự ngày thường / ngày nghỉ / ngày lễ. Trần bảo hiểm ghi theo thứ tự BHXH và BHYT / BHTN. Mức trần bảo hiểm thường đổi vào tháng 1 và tháng 7, khi lương tối thiểu và lương cơ sở đổi: hãy thêm mức mới từ tháng đó.
+                        </p>
+                        <p className="table-note">
+                            {hadPenalty && "Tiền phạt nghỉ không phép đã bỏ, chỉ còn ở các mức cũ để tháng đã trả lương giữ đúng số. "}
+                            Mỗi mức áp dụng trọn tháng cho đến khi có mức mới hơn, nên tính lại tháng cũ vẫn ra số cũ. Không đổi được mức của tháng đã chốt lương.
                             {!canEdit && " Chỉ quản trị viên thay đổi được cấu hình này."}
                         </p>
                     </>

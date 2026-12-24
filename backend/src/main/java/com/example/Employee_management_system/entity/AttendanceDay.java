@@ -44,4 +44,7 @@ public class AttendanceDay {
     /** Có đơn nghỉ phép đã duyệt cho ngày này. Không lưu trong bảng này. */
     @Transient
     private boolean approvedLeave;
+    /** Số giờ tăng ca đã duyệt cho ngày này, null nếu không có đơn. Không lưu trong bảng này. */
+    @Transient
+    private Double approvedOvertime;
 }

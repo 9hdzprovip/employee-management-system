@@ -6,6 +6,8 @@ import com.example.Employee_management_system.dto.LeaveRequestCreateDTO;
 import com.example.Employee_management_system.dto.LeaveRequestDTO;
 import com.example.Employee_management_system.dto.MyAttendanceDayDTO;
 import com.example.Employee_management_system.dto.MyLeaveDTO;
+import com.example.Employee_management_system.dto.OvertimeRequestCreateDTO;
+import com.example.Employee_management_system.dto.OvertimeRequestDTO;
 import com.example.Employee_management_system.dto.ProfileRequestCreateDTO;
 import com.example.Employee_management_system.dto.ProfileRequestDTO;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
@@ -18,6 +20,7 @@ import com.example.Employee_management_system.service.DependentService;
 import com.example.Employee_management_system.service.EmployeeProfileService;
 import com.example.Employee_management_system.service.EmployeeService;
 import com.example.Employee_management_system.service.LeaveService;
+import com.example.Employee_management_system.service.OvertimeService;
 import com.example.Employee_management_system.service.PayrollExportService;
 import com.example.Employee_management_system.service.ProfileRequestService;
 import com.example.Employee_management_system.service.SalaryService;
@@ -45,6 +48,7 @@ public class MyController {
     private final DependentService dependentService;
     private final PayrollExportService payrollExport;
     private final LeaveService leaveService;
+    private final OvertimeService overtimeService;
     private final ProfileRequestService profileRequests;
 
     @GetMapping("/profile")
@@ -101,6 +105,24 @@ public class MyController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void withdrawLeave(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable Long id) {
         leaveService.withdraw(employeeId(principal), id, principal.getUsername());
+    }
+
+    @GetMapping("/overtime")
+    public List<OvertimeRequestDTO> overtime(@AuthenticationPrincipal AccountPrincipal principal, @RequestParam int year) {
+        return overtimeService.getOwn(employeeId(principal), year);
+    }
+
+    @PostMapping("/overtime")
+    @ResponseStatus(HttpStatus.CREATED)
+    public OvertimeRequestDTO submitOvertime(@AuthenticationPrincipal AccountPrincipal principal,
+                                             @Valid @RequestBody OvertimeRequestCreateDTO dto) {
+        return overtimeService.submit(employeeId(principal), dto);
+    }
+
+    @PostMapping("/overtime/{id}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void withdrawOvertime(@AuthenticationPrincipal AccountPrincipal principal, @PathVariable Long id) {
+        overtimeService.withdraw(employeeId(principal), id, principal.getUsername());
     }
 
     @GetMapping("/profile-requests")

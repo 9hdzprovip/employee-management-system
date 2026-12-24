@@ -29,6 +29,10 @@ public interface AttendanceDayRepository extends JpaRepository<AttendanceDay, Lo
     @Query("DELETE FROM AttendanceDay d WHERE d.workDate BETWEEN :from AND :to")
     void deleteBetween(LocalDate from, LocalDate to);
 
+    List<AttendanceDay> findByEmployeeIdInAndWorkDateIn(Collection<Long> employeeIds, Collection<LocalDate> dates);
+    List<AttendanceDay> findByEmployeeIdInAndWorkDateBetweenAndOvertimeHoursGreaterThan(
+            Collection<Long> employeeIds, LocalDate from, LocalDate to, Double hours);
+
     /** Dọn chỗ để ghi lại từ máy chấm công, giữ các ngày đã sửa tay. */
     @Modifying
     @Query("DELETE FROM AttendanceDay d WHERE d.employeeId IN :employeeIds AND d.workDate IN :dates AND "
