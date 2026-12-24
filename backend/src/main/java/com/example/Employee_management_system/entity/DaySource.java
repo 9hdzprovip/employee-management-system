@@ -6,5 +6,7 @@ public enum DaySource {
     /** Tính từ các lần chấm trên máy */
     MACHINE,
     /** Nhân sự sửa tay. Nhập lại từ máy không ghi đè */
-    MANUAL
+    MANUAL,
+    /** Nghỉ phép theo đơn đã duyệt */
+    REQUEST
 }

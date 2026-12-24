@@ -112,6 +112,8 @@ class PayrollExportTests {
         records.add(new DailyRecord(formula, LocalDate.of(2026, 11, 2), "WORK", 0.0));
         records.add(new DailyRecord(formula, LocalDate.of(2026, 11, 3), "WORK", 0.0));
         attendanceService.processAttendance(records, MONTH);
+        // Nghỉ có phép mà không có đơn thì phải xác nhận mới chốt được lương
+        attendanceService.confirmDay(nguyen, LocalDate.of(2026, 11, 23), "ke-toan");
         salaryService.calculateSalaryMonthly(MONTH);
     }
 

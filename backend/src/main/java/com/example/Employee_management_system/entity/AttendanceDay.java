@@ -41,4 +41,7 @@ public class AttendanceDay {
     /** Tên ngày lễ rơi vào ngày này theo danh sách hiện tại, null nếu là ngày thường. Không lưu trong bảng này. */
     @Transient
     private String holiday;
+    /** Có đơn nghỉ phép đã duyệt cho ngày này. Không lưu trong bảng này. */
+    @Transient
+    private boolean approvedLeave;
 }

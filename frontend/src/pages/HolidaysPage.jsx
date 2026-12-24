@@ -1,35 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Copy, Plus, Trash2 } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { copyFixedHolidays, createHoliday, deleteHoliday, getHolidays, updateHoliday } from "../api/holidays.js";
 import { Dialog, Field, Panel } from "../components/Form.jsx";
 import { Empty, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
+import { MAX_YEAR, MIN_YEAR, YearPicker, yearOf } from "../components/YearPicker.jsx";
 import { formatDate, today } from "../lib/format.js";
 
-// Giới hạn giống HolidayService
-const MIN_YEAR = 2000;
-const MAX_YEAR = 2100;
-
-const yearOf = (iso) => Number(iso.slice(0, 4));
 // "2026-04-30" -> "30/4"
 const shortDate = (iso) => `${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`;
 const weekday = (iso) => new Date(`${iso}T00:00`).toLocaleDateString("vi-VN", { weekday: "long" });
-
-function YearPicker({ year, onChange }) {
-    const thisYear = yearOf(today());
-    return (
-        <div className="month-picker">
-            <div className="month-bar">
-                <button type="button" aria-label="Năm trước" title="Năm trước" disabled={year <= MIN_YEAR} onClick={() => onChange(year - 1)}><ChevronLeft aria-hidden /></button>
-                <span className="year-current" aria-live="polite">Năm {year}</span>
-                <button type="button" aria-label="Năm sau" title="Năm sau" disabled={year >= MAX_YEAR} onClick={() => onChange(year + 1)}><ChevronRight aria-hidden /></button>
-            </div>
-            {year !== thisYear && <button type="button" className="button button-text" onClick={() => onChange(thisYear)}>Về năm nay</button>}
-        </div>
-    );
-}
 
 function HolidayPanel({ holiday, onClose, onSaved, onDelete }) {
     async function save({ date, name }) {

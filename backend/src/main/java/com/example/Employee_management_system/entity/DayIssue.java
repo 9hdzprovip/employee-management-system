@@ -9,5 +9,9 @@ public enum DayIssue {
     /** Đi làm vào ngày nghỉ trong tuần */
     REST_DAY,
     /** Về muộn, có thể là tăng ca */
-    OVERTIME
+    OVERTIME,
+    /** Đi làm vào ngày có đơn nghỉ phép đã duyệt */
+    LEAVE_CONFLICT,
+    /** File ghi nghỉ có phép nhưng không có đơn */
+    LEAVE_NO_REQUEST
 }

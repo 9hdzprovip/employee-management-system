@@ -26,6 +26,8 @@ function suggest(day, schedule) {
     if (day?.issue === "OVERTIME") return { ...saved, overtimeHours: hoursAfterEnd(day, schedule), note: () => "Tăng ca đã duyệt" };
     if (day?.holiday && day.source === "MACHINE") return { ...saved, note: (status) => (status === "WORK" ? "Đi làm ngày lễ" : `Nghỉ lễ: ${day.holiday}`) };
     if (day?.issue === "REST_DAY") return { ...saved, note: () => "Đi làm ngày nghỉ" };
+    if (day?.issue === "LEAVE_CONFLICT") return { ...saved, note: (status) => (status === "WORK" ? "Đi làm dù có đơn nghỉ" : "Nghỉ phép theo đơn") };
+    if (day?.issue === "LEAVE_NO_REQUEST") return { ...saved, note: (status) => NO_PUNCH_NOTES[status] };
     return saved;
 }
 
@@ -34,6 +36,8 @@ const EXPLAIN = {
     NO_PUNCH: () => "Không chấm công lần nào. Đang tính là nghỉ không phép.",
     REST_DAY: (d) => `Đi làm vào ${d.holiday ? `ngày lễ (${d.holiday})` : "ngày nghỉ"}, ${formatTime(d.checkIn)} – ${formatTime(d.checkOut)}. Đang tính là một ngày công.`,
     OVERTIME: (d, schedule) => `Về lúc ${formatTime(d.checkOut)}, sau giờ làm ${formatNumber(hoursAfterEnd(d, schedule))} giờ. Chưa tính tăng ca.`,
+    LEAVE_CONFLICT: () => "Có đơn nghỉ phép đã duyệt nhưng chấm công ghi đi làm. Tính đi làm thì ngày phép này được trả lại.",
+    LEAVE_NO_REQUEST: () => "File ghi nghỉ có phép nhưng không có đơn được duyệt. Đang được trả lương và không trừ phép năm.",
 };
 
 /** Sửa, xác nhận hoặc xóa một ngày công. day rỗng là thêm ngày mới. onSkip: có thì hiện nút sang ngày tiếp theo */
@@ -95,6 +99,7 @@ export function DayPanel({ employeeId, name, date, day, schedule, onClose, onDon
             {day?.issue && (
                 <div className="notice day-issue">
                     <p>{EXPLAIN[day.issue](day, schedule)}</p>
+                    {day.approvedLeave && day.issue !== "LEAVE_CONFLICT" && <p>Ngày này cũng có đơn nghỉ phép đã duyệt. Tính đi làm thì ngày phép được trả lại.</p>}
                     <button type="button" className="button" disabled={pending} onClick={() => run(confirmAttendanceDay, `Đã xác nhận ${label}`)}>{ISSUES[day.issue].confirm}</button>
                 </div>
             )}

@@ -22,6 +22,10 @@ public enum AuditAction {
     ATTENDANCE_DAY_CHANGED(Group.PAYROLL),
     ATTENDANCE_DAY_CONFIRMED(Group.PAYROLL),
     ATTENDANCE_DAY_DELETED(Group.PAYROLL),
+    LEAVE_APPROVED(Group.PAYROLL),
+    /** Hủy đơn đã duyệt. Rút đơn đang chờ không làm đổi gì nên không ghi */
+    LEAVE_CANCELLED(Group.PAYROLL),
+    LEAVE_ALLOWANCE_CHANGED(Group.PAYROLL),
     PAYROLL_CALCULATED(Group.PAYROLL),
     PAYROLL_CLOSED(Group.PAYROLL),
     PAYROLL_REOPENED(Group.PAYROLL),
