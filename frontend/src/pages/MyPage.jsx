@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getMyAttendance, getMyProfile, getMySalary } from "../api/me.js";
+import { MyPersonalInfo } from "../components/MyPersonalInfo.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
 import { employeeCode, formatDate, formatMoney, formatNumber } from "../lib/format.js";
@@ -55,6 +56,7 @@ export function MyPage() {
                     ) : <Empty title="Chưa có ngày công nào">Ngày công và lương hiện ở đây sau khi bộ phận nhân sự nhập và tính xong.</Empty>;
                 }}
             </Loaded>
+            <MyPersonalInfo />
         </Page>
     );
 }
