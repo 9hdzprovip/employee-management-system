@@ -1,11 +1,14 @@
 package com.example.Employee_management_system.controller;
 
+import com.example.Employee_management_system.entity.PayrollMonth;
 import com.example.Employee_management_system.entity.SalaryMonthly;
+import com.example.Employee_management_system.service.PayrollMonthService;
 import com.example.Employee_management_system.service.SalaryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -14,11 +17,27 @@ import java.util.List;
 public class SalaryController {
 
     private final SalaryService salaryService;
+    private final PayrollMonthService payrollMonths;
 
     @PostMapping("/calculate")
     public ResponseEntity<?> calculateSalary(@RequestParam String month) {
         salaryService.calculateSalaryMonthly(month);
         return ResponseEntity.ok("Tính lương tháng " + month + " thành công!");
+    }
+
+    @GetMapping("/status")
+    public PayrollMonth getStatus(@RequestParam String month) {
+        return payrollMonths.get(month);
+    }
+
+    @PostMapping("/close")
+    public PayrollMonth close(@RequestParam String month, Principal principal) {
+        return salaryService.close(month, principal.getName());
+    }
+
+    @PostMapping("/reopen")
+    public PayrollMonth reopen(@RequestParam String month) {
+        return payrollMonths.reopen(month);
     }
 
     @GetMapping

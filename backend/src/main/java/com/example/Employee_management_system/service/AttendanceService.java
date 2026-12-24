@@ -19,6 +19,7 @@ public class AttendanceService {
 
     private final AttendanceMonthlyRepository attendanceRepo;
     private final EmployeeRepository employeeRepo;
+    private final PayrollMonthService payrollMonths;
 
     public List<AttendanceMonthly> getAttendanceByMonth(String month) {
         return attendanceRepo.findByMonth(month);
@@ -39,6 +40,8 @@ public class AttendanceService {
         } catch (Exception e) {
             throw new RuntimeException("Tháng phải có dạng yyyy-MM!");
         }
+
+        payrollMonths.lockOpenMonth(month);
 
         // 2) Validate tất cả record đều thuộc đúng tháng
         for (DailyRecord r : records) {
