@@ -44,4 +44,31 @@ class MigrationTests {
                 + " FROM base_salaries ORDER BY employee_id, effective_month", String.class);
         assertEquals(List.of("1 2026-10 100", "1 2026-12 200", "1 2027-01 300", "2 2026-12 200", "3 2025-03 100"), levels);
     }
+
+    private List<String> penalties() {
+        return jdbc.queryForList("SELECT effective_month || ' ' || CAST(standard_work_days AS INT) || ' ' || CAST(absent_penalty AS INT)"
+                + " FROM payroll_settings ORDER BY effective_month", String.class);
+    }
+
+    private void prepareSettings() {
+        jdbc.execute("DROP ALL OBJECTS");
+        migrateTo("15");
+        jdbc.update("INSERT INTO payroll_settings (effective_month, standard_work_days, overtime_rate, absent_penalty, travel_allowance)"
+                + " VALUES ('2026-06', 24, 1, 200, 1), ('2027-03', 22, 1, 300, 1)");
+    }
+
+    @Test
+    void thePenaltyEndsAfterTheLastClosedMonth() {
+        prepareSettings();
+        jdbc.update("INSERT INTO payroll_months (month, closed_by, closed_at) VALUES ('2026-12', 'hr', CURRENT_TIMESTAMP), ('2027-02', NULL, NULL)");
+        migrateTo("16");
+        assertEquals(List.of("2000-01 26 100000", "2026-06 24 200", "2027-01 24 0", "2027-03 22 0"), penalties());
+    }
+
+    @Test
+    void thePenaltyDisappearsWhenNothingIsClosed() {
+        prepareSettings();
+        migrateTo("16");
+        assertEquals(List.of("2000-01 26 0", "2026-06 24 0", "2027-03 22 0"), penalties());
+    }
 }

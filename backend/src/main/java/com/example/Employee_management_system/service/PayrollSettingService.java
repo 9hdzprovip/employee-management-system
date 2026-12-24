@@ -69,7 +69,6 @@ public class PayrollSettingService {
         PayrollSetting before = level.getId() == null ? null : level.toBuilder().build();
         level.setStandardWorkDays(dto.getStandardWorkDays());
         level.setOvertimeRate(dto.getOvertimeRate());
-        level.setAbsentPenalty(dto.getAbsentPenalty());
         level.setTravelAllowance(dto.getTravelAllowance());
         PayrollSetting saved = settingRepo.saveAndFlush(level);
         requireClosedMonthsUnchanged(closedBefore);
@@ -89,6 +88,12 @@ public class PayrollSettingService {
         if (effectiveMonth.equals(firstMonth())) {
             throw new BadRequestException("Không xóa được mức ban đầu, vì các tháng cũ cần nó để tính lương");
         }
+        // Quay về mức còn tiền phạt thì các tháng sau lại bị phạt
+        PayrollSetting previous = getHistory().stream().filter(s -> s.getEffectiveMonth().compareTo(effectiveMonth) < 0)
+                .reduce((older, newer) -> newer).orElseThrow();
+        if (level.getAbsentPenalty().signum() == 0 && previous.getAbsentPenalty().signum() != 0) {
+            throw new BadRequestException("Không xóa được mức này, vì từ tháng đó công ty không còn phạt tiền nghỉ không phép. Hãy sửa các con số khác nếu cần.");
+        }
         Map<String, PayrollSetting> closedBefore = settingsOfClosedMonths();
         settingRepo.delete(level);
         settingRepo.flush();
@@ -107,7 +112,7 @@ public class PayrollSettingService {
         List<String> parts = new ArrayList<>();
         describe(parts, "ngày công chuẩn", "", before, after, PayrollSetting::getStandardWorkDays);
         describe(parts, "tăng ca", " ₫/giờ", before, after, PayrollSetting::getOvertimeRate);
-        describe(parts, "phạt nghỉ không phép", " ₫/ngày", before, after, PayrollSetting::getAbsentPenalty);
+        if (after.getAbsentPenalty().signum() != 0) describe(parts, "phạt nghỉ không phép", " ₫/ngày", before, after, PayrollSetting::getAbsentPenalty);
         describe(parts, "phụ cấp đi lại", " ₫/tháng", before, after, PayrollSetting::getTravelAllowance);
         String text = String.join("; ", parts);
         return text.substring(0, 1).toUpperCase(Locale.ROOT) + text.substring(1);

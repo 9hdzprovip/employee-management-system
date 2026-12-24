@@ -30,11 +30,6 @@ public class PayrollSettingDTO {
     @Digits(integer = 10, fraction = 2, message = MONEY_FORMAT)
     private BigDecimal overtimeRate;
 
-    @NotNull(message = "Tiền phạt không được để trống")
-    @PositiveOrZero(message = "Tiền phạt không được âm")
-    @Digits(integer = 10, fraction = 2, message = MONEY_FORMAT)
-    private BigDecimal absentPenalty;
-
     @NotNull(message = "Phụ cấp đi lại không được để trống")
     @PositiveOrZero(message = "Phụ cấp đi lại không được âm")
     @Digits(integer = 10, fraction = 2, message = MONEY_FORMAT)

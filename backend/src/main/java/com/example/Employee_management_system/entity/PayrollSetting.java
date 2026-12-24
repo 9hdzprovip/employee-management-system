@@ -21,8 +21,9 @@ public class PayrollSetting {
     private BigDecimal standardWorkDays;
     /** Tiền một giờ tăng ca */
     private BigDecimal overtimeRate;
-    /** Tiền phạt một ngày nghỉ không phép */
-    private BigDecimal absentPenalty;
+    /** Tiền phạt một ngày nghỉ không phép. Đã bỏ, chỉ khác 0 ở các mức cũ để tính lại tháng đã trả vẫn ra số cũ */
+    @Builder.Default
+    private BigDecimal absentPenalty = BigDecimal.ZERO;
     private BigDecimal travelAllowance;
 
     public boolean hasSameValues(PayrollSetting other) {
