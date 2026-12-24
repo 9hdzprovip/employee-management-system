@@ -20,7 +20,6 @@ public class Employee {
     private LocalDate birthDate;
     private String phone;
     private String position;
-    private Double baseSalary;
     private LocalDate hireDate;
     @Enumerated(EnumType.STRING)
     @Builder.Default

@@ -64,7 +64,7 @@ class SecurityTests {
     private Long saveEmployee(String name, String phone) {
         Long id = employeeRepo.save(Employee.builder().name(name).gender("Nam").phone(phone).position("Nhân viên")
                 .birthDate(LocalDate.of(2000, 1, 1)).hireDate(LocalDate.of(2024, 1, 1))
-                .baseSalary(1000.0).build()).getId();
+                .build()).getId();
         salaryRepo.save(SalaryMonthly.builder().employeeId(id).month("2026-11").baseSalary(1000.0)
                 .overtimeSalary(0.0).absentPenalty(0.0).finalSalary(1000.0).build());
         return id;
@@ -119,7 +119,7 @@ class SecurityTests {
     @Test
     void employeesSeeOnlyTheirOwnData() throws Exception {
         MockHttpSession session = login("an");
-        for (String url : new String[]{"/employees", "/employees/" + binh, "/salary?month=2026-11",
+        for (String url : new String[]{"/employees", "/employees/" + binh, "/employees/" + an + "/base-salaries", "/salary?month=2026-11",
                 "/attendance?month=2026-11", "/stats/salary/total?month=2026-11", "/accounts"}) {
             mockMvc.perform(get(url).session(session)).andExpect(status().isForbidden());
         }
