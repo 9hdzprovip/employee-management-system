@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileSpreadsheet, Upload } from "lucide-react";
+import { FileSpreadsheet, Lock, Upload } from "lucide-react";
 import { useState } from "react";
 import { getAttendanceByMonth, uploadAttendanceExcel } from "../api/attendance.js";
 import { getEmployees } from "../api/employees.js";
+import { getPayrollStatus } from "../api/salary.js";
 import { Panel } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
@@ -65,6 +66,7 @@ export function AttendancePage() {
     const toast = useToast();
     const query = useQuery({ queryKey: ["attendance", month], queryFn: () => getAttendanceByMonth(month) });
     const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees });
+    const { data: status } = useQuery({ queryKey: ["salary-status", month], queryFn: () => getPayrollStatus(month), placeholderData: undefined });
     const rows = query.data ?? [];
     const names = new Map(employeesQuery.data?.map((e) => [e.id, e.name]));
     const name = (r) => names.get(r.employeeId) ?? "Không rõ";
@@ -91,8 +93,12 @@ export function AttendancePage() {
                     ["Tăng ca", `${formatNumber(sum(rows, "overtimeHours"))} giờ`],
                 ]} />
             )}
-            actions={<button type="button" className="button button-primary" onClick={() => setUploading(true)}><Upload aria-hidden />Nhập từ Excel</button>}
-            panel={uploading && (
+            actions={status?.closed ? (
+                <span className="closed-note"><Lock aria-hidden />Đã chốt lương</span>
+            ) : (
+                <button type="button" className="button button-primary" onClick={() => setUploading(true)}><Upload aria-hidden />Nhập từ Excel</button>
+            )}
+            panel={uploading && !status?.closed && (
                 <UploadPanel
                     key={month}
                     month={month}

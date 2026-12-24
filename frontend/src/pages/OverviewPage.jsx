@@ -3,10 +3,10 @@ import { CircleCheck, CircleDashed, TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
 import { getAttendanceByMonth } from "../api/attendance.js";
 import { getEmployees } from "../api/employees.js";
-import { getSalaryByMonth } from "../api/salary.js";
+import { getPayrollStatus, getSalaryByMonth } from "../api/salary.js";
 import { getTotalSalary } from "../api/stats.js";
 import { Loaded, Page } from "../components/Page.jsx";
-import { formatMoney, formatMoneyShort, formatNumber, isWorking, monthName, sum, toMonth } from "../lib/format.js";
+import { formatDateTime, formatMoney, formatMoneyShort, formatNumber, isWorking, monthName, sum, toMonth } from "../lib/format.js";
 import { useMonth } from "../lib/session.jsx";
 
 const STATE_ICONS = { done: CircleCheck, todo: CircleDashed, warning: TriangleAlert };
@@ -24,8 +24,8 @@ function Step({ state, title, children, to, action }) {
 
 const listNames = (people) => people.slice(0, 3).map((e) => e.name).join(", ") + (people.length > 3 ? ` và ${people.length - 3} người khác` : "");
 
-/** Hai việc phải xong mỗi tháng: nhập chấm công, rồi tính lương */
-function MonthlySteps({ month, employees, attendance, salary }) {
+/** Ba việc phải xong mỗi tháng: nhập chấm công, tính lương, chốt lương */
+function MonthlySteps({ month, employees, attendance, salary, status }) {
     const recorded = new Set(attendance.map((r) => r.employeeId));
     const paid = new Set(salary.map((r) => r.employeeId));
     const missing = employees.filter((e) =>
@@ -47,6 +47,11 @@ function MonthlySteps({ month, employees, attendance, salary }) {
                 <Step state="warning" title="Bảng lương đã cũ" to="/luong" action="Tính lại lương">Danh sách chấm công đã thay đổi sau lần tính lương gần nhất.</Step>
             ) : (
                 <Step state="done" title="Đã tính lương" to="/luong" action="Xem bảng lương">{formatMoney(sum(salary, "finalSalary"))} cho {salary.length} người.</Step>
+            )}
+            {status.closed ? (
+                <Step state="done" title="Đã chốt lương" to="/luong" action="Xem bảng lương">{status.closedBy} chốt lúc {formatDateTime(status.closedAt)}.</Step>
+            ) : (
+                <Step state="todo" title="Chưa chốt lương" to={salary.length > 0 && !outdated && "/luong"} action="Chốt lương">Chốt sau khi kiểm tra xong, để số liệu không bị đổi nữa.</Step>
             )}
         </ol>
     );
@@ -119,10 +124,12 @@ export function OverviewPage() {
     const attendanceQuery = useQuery({ queryKey: ["attendance", month], queryFn: () => getAttendanceByMonth(month) });
     const salaryQuery = useQuery({ queryKey: ["salary", month], queryFn: () => getSalaryByMonth(month) });
 
+    const statusQuery = useQuery({ queryKey: ["salary-status", month], queryFn: () => getPayrollStatus(month) });
+
     return (
         <Page title="Tổng quan" monthly>
-            <Loaded queries={[employeesQuery, attendanceQuery, salaryQuery]}>
-                {(employees, attendance, salary) => {
+            <Loaded queries={[employeesQuery, attendanceQuery, salaryQuery, statusQuery]}>
+                {(employees, attendance, salary, status) => {
                     const working = employees.filter(isWorking);
                     const names = new Map(employees.map((e) => [e.id, e.name]));
                     const top = (key, unit) => attendance
@@ -136,7 +143,7 @@ export function OverviewPage() {
 
                     return (
                         <div className="overview">
-                            <MonthlySteps month={month} employees={employees} attendance={attendance} salary={salary} />
+                            <MonthlySteps month={month} employees={employees} attendance={attendance} salary={salary} status={status} />
                             <YearStrip month={month} />
                             <div className="overview-lists">
                                 <Ranking title="Nghỉ không phép" tone="bad" rows={top("absentDays", "ngày")} empty={attendance.length ? "Không ai nghỉ không phép." : noAttendance} />

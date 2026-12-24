@@ -128,8 +128,9 @@ Test dùng database H2 trong bộ nhớ nên không cần PostgreSQL.
 1. Thêm nhân viên ở trang **Nhân viên**.
 2. Vào trang **Chấm công**, chọn tháng trên tờ lịch và bấm **Nhập từ Excel**.
 3. Vào trang **Bảng lương** và bấm **Tính lương**.
-4. Xem kết quả ở trang **Tổng quan**.
-5. Nếu muốn nhân viên tự xem lương, tạo tài khoản cho họ ở trang **Tài khoản**.
+4. Kiểm tra xong thì bấm **Chốt lương**. Từ đó không tính lại hay tải lại chấm công được nữa, trừ khi quản trị viên mở lại.
+5. Xem kết quả ở trang **Tổng quan**.
+6. Nếu muốn nhân viên tự xem lương, tạo tài khoản cho họ ở trang **Tài khoản**.
 
 Tải lại file chấm công của một tháng sẽ thay toàn bộ dữ liệu chấm công của tháng đó. Sau khi tải lại, cần tính lương lại. Nếu file có lỗi, dữ liệu cũ được giữ nguyên.
 
@@ -187,6 +188,9 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/attendance?month=` | Chấm công theo tháng |
 | POST | `/salary/calculate?month=` | Tính lương tháng |
 | GET | `/salary?month=` | Bảng lương theo tháng |
+| GET | `/salary/status?month=` | Tháng đã chốt chưa, ai chốt, lúc nào |
+| POST | `/salary/close?month=` | Chốt bảng lương |
+| POST | `/salary/reopen?month=` | Mở lại bảng lương đã chốt (chỉ `ADMIN`) |
 | GET | `/stats/employees/total` | Số nhân viên đang làm việc |
 | GET | `/stats/attendance/top-overtime?month=` | 5 người tăng ca nhiều nhất |
 | GET | `/stats/salary/total?month=` | Tổng quỹ lương |

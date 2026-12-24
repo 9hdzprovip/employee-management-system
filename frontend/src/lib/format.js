@@ -17,6 +17,10 @@ export function formatMoneyShort(value) {
 // "2024-03-01" -> "01/03/2024"
 export const formatDate = (iso) => (iso ? iso.split("-").reverse().join("/") : "—");
 
+// "2026-12-24T03:30:00Z" -> "10:30 24/12/2026" theo giờ của máy
+export const formatDateTime = (iso) =>
+    new Date(iso).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" });
+
 // "2026-12" -> "tháng 12/2026"
 export const monthName = (month) => `tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`;
 

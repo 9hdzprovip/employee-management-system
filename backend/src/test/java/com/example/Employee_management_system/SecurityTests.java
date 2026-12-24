@@ -117,6 +117,16 @@ class SecurityTests {
     }
 
     @Test
+    void onlyAdminsReopenAClosedPayroll() throws Exception {
+        MockHttpSession hr = login("hr");
+        mockMvc.perform(get("/salary/status?month=2026-10").session(hr)).andExpect(jsonPath("$.closed").value(false));
+        mockMvc.perform(post("/salary/reopen?month=2026-10").session(hr).with(csrf())).andExpect(status().isForbidden());
+        // Tháng chưa chốt nên ADMIN nhận lỗi 400, không phải 403
+        mockMvc.perform(post("/salary/reopen?month=2026-10").session(login("boss")).with(csrf()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void employeesSeeOnlyTheirOwnData() throws Exception {
         MockHttpSession session = login("an");
         for (String url : new String[]{"/employees", "/employees/" + binh, "/employees/" + an + "/base-salaries", "/salary?month=2026-11",

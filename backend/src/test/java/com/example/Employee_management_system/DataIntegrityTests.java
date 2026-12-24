@@ -9,10 +9,12 @@ import com.example.Employee_management_system.entity.SalaryMonthly;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
+import com.example.Employee_management_system.repository.PayrollMonthRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import com.example.Employee_management_system.service.AttendanceService;
 import com.example.Employee_management_system.service.BaseSalaryService;
 import com.example.Employee_management_system.service.EmployeeService;
+import com.example.Employee_management_system.service.PayrollMonthService;
 import com.example.Employee_management_system.service.SalaryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -51,6 +54,8 @@ class DataIntegrityTests {
     @Autowired private EmployeeRepository employeeRepo;
     @Autowired private AttendanceMonthlyRepository attendanceRepo;
     @Autowired private SalaryMonthlyRepository salaryRepo;
+    @Autowired private PayrollMonthRepository payrollMonthRepo;
+    @Autowired private PayrollMonthService payrollMonths;
 
     private Long an;
     private Long binh;
@@ -60,6 +65,7 @@ class DataIntegrityTests {
         salaryRepo.deleteAll();
         attendanceRepo.deleteAll();
         employeeRepo.deleteAll();
+        payrollMonthRepo.deleteAll();
         an = saveEmployee("An", "0900000001");
         binh = saveEmployee("Bình", "0900000002");
     }
@@ -160,6 +166,41 @@ class DataIntegrityTests {
         baseSalaryService.save(an, new BaseSalaryDTO("2025-01", 40_000_000.0));
         baseSalaryService.delete(an, "2025-01");
         assertEquals(30_000_000.0, baseSalaryService.amountFor(an, MONTH));
+    }
+
+    @Test
+    void aClosedMonthCannotChangeUntilReopened() {
+        List<DailyRecord> records = List.of(new DailyRecord(an, DAY, "WORK", 1.0));
+        attendanceService.processAttendance(records, MONTH);
+        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, "hr"));
+        salaryService.calculateSalaryMonthly(MONTH);
+        assertEquals("hr", salaryService.close(MONTH, "hr").getClosedBy());
+
+        assertThrows(BadRequestException.class, () -> salaryService.calculateSalaryMonthly(MONTH));
+        assertThrows(BadRequestException.class, () -> attendanceService.processAttendance(records, MONTH));
+        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, "hr"));
+        assertEquals(1, salaryRepo.findByMonth(MONTH).size());
+
+        payrollMonths.reopen(MONTH);
+        assertFalse(payrollMonths.get(MONTH).isClosed());
+        salaryService.calculateSalaryMonthly(MONTH);
+    }
+
+    @Test
+    void anOutdatedPayrollCannotBeClosed() {
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 0.0)), MONTH);
+        // Số lẻ, để chắc chắn việc làm tròn trong database không bị coi là thay đổi
+        baseSalaryService.save(an, new BaseSalaryDTO("2024-01", 10_000_000.0));
+        salaryService.calculateSalaryMonthly(MONTH);
+
+        baseSalaryService.save(an, new BaseSalaryDTO(MONTH, 11_000_000.0));
+        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, "hr"));
+        baseSalaryService.delete(an, MONTH);
+
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "ABSENT", 0.0)), MONTH);
+        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, "hr"));
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 0.0)), MONTH);
+        assertTrue(salaryService.close(MONTH, "hr").isClosed());
     }
 
     @Test

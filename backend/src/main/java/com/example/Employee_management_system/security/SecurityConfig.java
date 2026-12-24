@@ -45,7 +45,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/auth/**", "/me/**").authenticated()
-                        .requestMatchers("/accounts/**").hasRole("ADMIN")
+                        .requestMatchers("/accounts/**", "/salary/reopen").hasRole("ADMIN")
                         .requestMatchers("/employees/**", "/attendance/**", "/salary/**", "/stats/**")
                                 .hasAnyRole("ADMIN", "HR")
                         // Đường dẫn mới phải được khai báo quyền ở trên thì mới dùng được

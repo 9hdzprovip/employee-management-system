@@ -1,36 +1,43 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calculator } from "lucide-react";
+import { Calculator, Lock, LockOpen } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { getEmployees } from "../api/employees.js";
-import { calculateSalary, getSalaryByMonth } from "../api/salary.js";
+import { calculateSalary, closePayroll, getPayrollStatus, getSalaryByMonth, reopenPayroll } from "../api/salary.js";
 import { Dialog } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
-import { employeeCode, formatMoney, formatNumber, monthName, nameSortKey, sum } from "../lib/format.js";
-import { useMonth } from "../lib/session.jsx";
+import { employeeCode, formatDateTime, formatMoney, formatNumber, monthName, nameSortKey, sum } from "../lib/format.js";
+import { useMonth, useUser } from "../lib/session.jsx";
 
 const money = (value) => formatNumber(value, 0);
 const Penalty = ({ value }) => (value ? <span className="bad">−{money(value)}</span> : "0");
 
 export function SalaryPage() {
     const [month] = useMonth();
-    const [confirming, setConfirming] = useState(false);
+    const user = useUser();
+    // "recalculate" | "close" | "reopen"
+    const [confirming, setConfirming] = useState(null);
     const [pending, setPending] = useState(false);
     const queryClient = useQueryClient();
     const toast = useToast();
     const query = useQuery({ queryKey: ["salary", month], queryFn: () => getSalaryByMonth(month) });
     const employeesQuery = useQuery({ queryKey: ["employees"], queryFn: getEmployees });
+    const statusQuery = useQuery({ queryKey: ["salary-status", month], queryFn: () => getPayrollStatus(month), placeholderData: undefined });
+    const status = statusQuery.data;
     const rows = query.data ?? [];
     const names = new Map(employeesQuery.data?.map((e) => [e.id, e.name]));
     const name = (r) => names.get(r.employeeId) ?? "Không rõ";
 
-    async function calculate() {
-        await calculateSalary(month);
+    async function run(action, message) {
+        await action(month);
+        // Cả bảng lương, tổng quỹ lương và trạng thái chốt
         await queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("salary") });
-        toast(`Đã tính lương ${monthName(month)}`);
+        toast(message);
     }
+
+    const calculate = () => run(calculateSalary, `Đã tính lương ${monthName(month)}`);
 
     async function calculateFirstTime() {
         setPending(true);
@@ -64,15 +71,27 @@ export function SalaryPage() {
                     ["Phạt", formatMoney(-sum(rows, "absentPenalty")), sum(rows, "absentPenalty") ? "bad" : undefined],
                 ]} />
             )}
-            actions={
-                <button type="button" className="button button-primary" disabled={pending || !query.data} onClick={() => (rows.length ? setConfirming(true) : calculateFirstTime())}>
-                    <Calculator aria-hidden />{rows.length ? "Tính lại lương" : "Tính lương"}
-                </button>
-            }
+            actions={status && !status.closed && (
+                rows.length ? (
+                    <>
+                        <button type="button" className="button" onClick={() => setConfirming("recalculate")}><Calculator aria-hidden />Tính lại lương</button>
+                        <button type="button" className="button button-primary" onClick={() => setConfirming("close")}><Lock aria-hidden />Chốt lương</button>
+                    </>
+                ) : (
+                    <button type="button" className="button button-primary" disabled={pending || !query.data} onClick={calculateFirstTime}><Calculator aria-hidden />Tính lương</button>
+                )
+            )}
         >
-            <Loaded queries={[query, employeesQuery]}>
+            <Loaded queries={[query, employeesQuery, statusQuery]}>
                 {() => rows.length ? (
                     <>
+                        {status?.closed && (
+                            <div className="notice closed">
+                                <Lock aria-hidden />
+                                <span>Đã chốt bởi <strong>{status.closedBy}</strong> lúc {formatDateTime(status.closedAt)}. Chấm công và lương của tháng này không đổi được nữa.</span>
+                                {user.role === "ADMIN" && <button type="button" className="button button-text" onClick={() => setConfirming("reopen")}><LockOpen aria-hidden />Mở lại</button>}
+                            </div>
+                        )}
                         <Table
                             caption={`Bảng lương ${monthName(month)}`}
                             columns={columns}
@@ -87,9 +106,31 @@ export function SalaryPage() {
                     </Empty>
                 )}
             </Loaded>
-            {confirming && (
-                <Dialog title={`Tính lại lương ${monthName(month)}?`} submitLabel="Tính lại lương" onClose={() => setConfirming(false)} onSubmit={calculate}>
+            {confirming === "recalculate" && (
+                <Dialog title={`Tính lại lương ${monthName(month)}?`} submitLabel="Tính lại lương" onClose={() => setConfirming(null)} onSubmit={calculate}>
                     <p>Bảng lương hiện có được thay bằng kết quả mới, theo chấm công mới nhất và lương cơ bản áp dụng cho tháng này.</p>
+                </Dialog>
+            )}
+            {confirming === "close" && (
+                <Dialog
+                    title={`Chốt lương ${monthName(month)}?`}
+                    submitLabel="Chốt lương"
+                    onClose={() => setConfirming(null)}
+                    onSubmit={() => run(closePayroll, `Đã chốt lương ${monthName(month)}`)}
+                >
+                    <p>Tổng quỹ lương là <strong>{formatMoney(sum(rows, "finalSalary"))}</strong> cho {rows.length} người.</p>
+                    <p>Sau khi chốt, không tính lại lương hay nhập lại chấm công của tháng này được nữa. Chỉ quản trị viên mở lại được.</p>
+                </Dialog>
+            )}
+            {confirming === "reopen" && (
+                <Dialog
+                    title={`Mở lại bảng lương ${monthName(month)}?`}
+                    submitLabel="Mở lại"
+                    danger
+                    onClose={() => setConfirming(null)}
+                    onSubmit={() => run(reopenPayroll, `Đã mở lại bảng lương ${monthName(month)}`)}
+                >
+                    <p>Chấm công và lương của tháng này sẽ sửa được, dù có thể đã trả lương. Nhớ chốt lại sau khi sửa xong.</p>
                 </Dialog>
             )}
         </Page>
