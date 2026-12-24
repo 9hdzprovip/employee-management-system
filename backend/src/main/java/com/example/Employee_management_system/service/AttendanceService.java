@@ -6,6 +6,7 @@ import com.example.Employee_management_system.repository.AttendanceMonthlyReposi
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.YearMonth;
 import java.util.*;
@@ -17,11 +18,13 @@ public class AttendanceService {
 
     private final AttendanceMonthlyRepository attendanceRepo;
     private final EmployeeRepository employeeRepo;
-    public List<AttendanceMonthly> getAttendanceByMonth(String month) {
 
+    public List<AttendanceMonthly> getAttendanceByMonth(String month) {
         return attendanceRepo.findByMonth(month);
     }
 
+    // Lỗi giữa chừng thì hoàn tác toàn bộ, không làm mất dữ liệu cũ của tháng
+    @Transactional
     public void processAttendance(List<DailyRecord> records, String month) {
 
         // 1) Validate tháng

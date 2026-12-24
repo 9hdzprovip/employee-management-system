@@ -8,6 +8,7 @@ import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.YearMonth;
 import java.util.List;
@@ -20,6 +21,8 @@ public class SalaryService {
     private final SalaryMonthlyRepository salaryRepo;
     private final EmployeeRepository employeeRepo;
 
+    // Lỗi giữa chừng thì hoàn tác toàn bộ, không làm mất bảng lương cũ của tháng
+    @Transactional
     public void calculateSalaryMonthly(String month) {
 
         YearMonth parsedMonth = YearMonth.parse(month);
