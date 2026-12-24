@@ -79,8 +79,10 @@ export const ISSUES = {
     OVERTIME: { label: "Về muộn", confirm: "Không tăng ca" },
     LEAVE_CONFLICT: { label: "Đi làm dù có đơn nghỉ", confirm: "Tính đi làm" },
     LEAVE_NO_REQUEST: { label: "Nghỉ phép không có đơn", confirm: "Vẫn tính có phép" },
+    OVERTIME_NO_REQUEST: { label: "Tăng ca không có đơn", confirm: "Tính đủ giờ" },
 };
 
+// Tình trạng đơn nghỉ phép và đơn tăng ca
 export const LEAVE_LABELS = { PENDING: "Chờ duyệt", APPROVED: "Đã duyệt", REJECTED: "Từ chối", CANCELLED: "Đã hủy" };
 
 export const RELATIONSHIP_LABELS = { CHILD: "Con", SPOUSE: "Vợ hoặc chồng", PARENT: "Cha hoặc mẹ", OTHER: "Người thân khác" };

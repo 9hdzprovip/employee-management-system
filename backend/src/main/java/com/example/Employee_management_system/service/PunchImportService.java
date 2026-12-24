@@ -27,7 +27,7 @@ public class PunchImportService {
 
     /** Hai lần chấm cách nhau ít hơn số phút này là do bấm lại, chỉ tính một lần. */
     private static final int SAME_PUNCH_MINUTES = 2;
-    /** Về muộn từ số phút này thì hỏi nhân sự có phải tăng ca không. */
+    /** Về muộn từ số phút này mà không có đơn tăng ca thì hỏi nhân sự. */
     private static final int OVERTIME_MINUTES = 30;
 
     private final AttendanceService attendance;
@@ -37,6 +37,7 @@ public class PunchImportService {
     private final HolidayService holidayService;
     private final AuditService audit;
     private final LeaveAttendance leave;
+    private final OvertimeAttendance overtime;
 
     /** Tính như khi nhập nhưng không ghi gì. */
     @Transactional(readOnly = true)
@@ -122,6 +123,7 @@ public class PunchImportService {
                 : dayRepo.findByEmployeeIdInAndWorkDateBetween(times.keySet(), month.atDay(1), month.atEndOfMonth()).stream()
                         .collect(Collectors.toMap(d -> new DayRef(d.getEmployeeId(), d.getWorkDate()), Function.identity()));
         Map<Long, Set<LocalDate>> approvedLeave = leave.approvedIn(month);
+        Map<Long, Map<LocalDate, Double>> approvedOvertime = overtime.approvedIn(month);
         List<AttendanceDay> days = new ArrayList<>();
         List<DayRef> keptManual = new ArrayList<>();
         List<DayRef> outside = new ArrayList<>();
@@ -137,6 +139,8 @@ public class PunchImportService {
                     keptManual.add(ref);
                 } else if (!own.isEmpty() || schedule.isWorkingDay(date)) {
                     AttendanceDay day = keepConfirmation(toDay(ref, own, schedule, holidays.get(date)), old);
+                    Double hours = OvertimeAttendance.hoursFor(approvedOvertime, day);
+                    if (hours != null) overtime.apply(day, hours, schedule, holidays.containsKey(date));
                     // Nhân sự đã xác nhận có đi làm thì không hỏi lại. Đơn duyệt sau lần xác nhận đó đã xóa tên người xác nhận
                     if (LeaveAttendance.covers(approvedLeave, day) && !(day.getStatus() == AttendanceStatus.WORK && day.getEditedBy() != null)) {
                         LeaveAttendance.apply(day);

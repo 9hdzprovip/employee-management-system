@@ -17,7 +17,6 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -62,7 +61,7 @@ public class ContractService {
         return LocalDate.now().plusDays(days);
     }
 
-    /** Người không có hợp đồng nào trong tháng thì không có trong kết quả, và được tính như hợp đồng thông thường. */
+    /** Người không có hợp đồng nào trong tháng thì không có trong kết quả, và được tính như ContractTerms.ordinary. */
     public Map<Long, ContractTerms> termsFor(YearMonth month) {
         return contractRepo.findInForce(month.atDay(1), month.atEndOfMonth()).stream()
                 .collect(Collectors.groupingBy(Contract::getEmployeeId,
@@ -139,7 +138,7 @@ public class ContractService {
     /** Hợp đồng quyết định có đóng bảo hiểm không và cách tính thuế, nên không được làm đổi tháng đã chốt lương. */
     private Contract changeTerms(Long employeeId, Supplier<Contract> change) {
         return closedMonths.change(employeeId, "loại hợp đồng", month -> !payrollSettings.settingFor(month).isStatutory() ? "cách tính cũ"
-                : Optional.ofNullable(termsFor(YearMonth.parse(month)).get(employeeId)), change);
+                : termsFor(YearMonth.parse(month)).getOrDefault(employeeId, ContractTerms.ordinary(YearMonth.parse(month))), change);
     }
 
     private void checkTerm(ContractDTO dto) {

@@ -278,7 +278,7 @@ class DataIntegrityTests {
 
     @Test
     void aClosedMonthCannotChangeUntilReopened() {
-        List<DailyRecord> records = List.of(new DailyRecord(an, DAY, "WORK", 1.0));
+        List<DailyRecord> records = List.of(new DailyRecord(an, DAY, "WORK", 0.0));
         attendanceService.processAttendance(records, MONTH);
         assertThrows(BadRequestException.class, () -> close());
         salaryService.calculateSalaryMonthly(MONTH);

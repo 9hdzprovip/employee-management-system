@@ -151,7 +151,7 @@ public class SalaryService {
                     if (!workingDay && day.getStatus() == AttendanceStatus.WORK) paidRestDays++;
                 }
             }
-            ContractTerms contract = contracts.getOrDefault(id, new ContractTerms(range.atDay(1), false));
+            ContractTerms contract = contracts.getOrDefault(id, ContractTerms.ordinary(range));
             salaries.add(PayCalculator.compute(new PayInput(att, baseSalaries.get(id), setting, items.getOrDefault(id, List.of()),
                     paidRestDays, restDayHours, holidayHours,
                     countWorkingDays(workingDays, range.atDay(1), range),

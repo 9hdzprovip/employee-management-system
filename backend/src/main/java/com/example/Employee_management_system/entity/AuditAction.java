@@ -36,6 +36,9 @@ public enum AuditAction {
     DEPENDENT_ADDED(Group.PAYROLL),
     DEPENDENT_CHANGED(Group.PAYROLL),
     DEPENDENT_DELETED(Group.PAYROLL),
+    OVERTIME_APPROVED(Group.PAYROLL),
+    /** Chỉ ghi khi hủy đơn đã duyệt, như đơn nghỉ phép */
+    OVERTIME_CANCELLED(Group.PAYROLL),
     PAYROLL_CALCULATED(Group.PAYROLL),
     PAYROLL_CLOSED(Group.PAYROLL),
     PAYROLL_REOPENED(Group.PAYROLL),

@@ -11,6 +11,7 @@
 - **Hồ sơ**: CCCD, tài khoản ngân hàng, mã số thuế và người phụ thuộc của từng nhân viên.
 - **Ngày lễ**: danh sách ngày nghỉ lễ theo năm.
 - **Nghỉ phép**: nhân viên gửi đơn, trưởng phòng hoặc nhân sự duyệt, số phép còn lại tự tính. Đơn đã duyệt tự vào chấm công.
+- **Tăng ca**: nhân viên gửi đơn theo ngày, trưởng phòng hoặc nhân sự duyệt. Chỉ trả tiền cho giờ được duyệt và thực sự có làm, cảnh báo khi vượt mức giờ làm thêm của luật.
 - **Chấm công**: nhập file xuất từ máy chấm công, hệ thống tự ghép giờ vào, giờ ra và chỉ để lại các ngày bất thường cần kiểm tra. Cũng nhập được file Excel đã tổng hợp sẵn.
 - **Bảng lương**: tính lương tháng từ chấm công và lương cơ bản, chốt lương, xuất bảng lương Excel và phiếu lương PDF.
 - **Cấu hình lương**: số ngày công chuẩn, tiền tăng ca và phụ cấp, đổi theo tháng.
@@ -172,9 +173,11 @@ Ngày là ô kiểu ngày của Excel, hoặc văn bản `2026-11-02` hay `02/11
 | Chỉ chấm một lần | Quên chấm vào hoặc chấm ra | Đi làm |
 | Không chấm công | Ngày làm việc, có người khác chấm | Nghỉ không phép |
 | Đi làm ngày nghỉ | Chấm vào ngày không phải ngày làm việc, hoặc ngày lễ | Đi làm |
-| Về muộn | Ở lại từ 30 phút sau giờ làm | Đi làm, chưa có giờ tăng ca |
+| Về muộn | Ở lại từ 30 phút sau giờ làm mà không có đơn tăng ca được duyệt | Đi làm, chưa có giờ tăng ca |
 
-- Giờ tăng ca chỉ được tính khi nhân sự nhập. Đi muộn, về sớm quá 5 phút được ghi lại để xem, không trừ lương.
+- **Tăng ca:** ngày có đơn đã duyệt thì tự tính số giờ ở lại sau giờ làm, làm tròn xuống nửa giờ và không quá số giờ được duyệt. Ngày lễ thì tính cả thời gian có mặt. Không có đơn thì chỉ tính khi nhân sự nhập.
+- Đi làm ngày nghỉ trong tuần luôn phải kiểm tra, kể cả khi có đơn, vì ngày đó đang được trả một ngày công.
+- Đi muộn, về sớm quá 5 phút được ghi lại để xem, không trừ lương.
 - File chỉ thay các ngày có người chấm công trong file, của những người có trong file, nên có thể nhập từng tuần. Ngày đã sửa tay được giữ nguyên.
 - Người không có trong file không bị tính vắng. Ngày không ai chấm công coi như công ty nghỉ.
 - **Ngày lễ** (trang Ngày lễ) rơi vào ngày làm việc: người có trong file mà không chấm công được tính nghỉ có phép. Đổi ngày lễ sau khi đã nhập thì nhập lại file. Ngày lễ liền trước lần chấm đầu tiên hoặc liền sau lần chấm cuối cùng của tháng, như 1/1 và 30/4, cũng được tính. Ngày lễ ở xa hơn thì bước xem trước sẽ nhắc.
@@ -193,7 +196,7 @@ Dữ liệu nằm ở sheet đầu tiên. Dòng đầu là tiêu đề, các c�
 | 2 | 2026-11-02 | ABSENT | 0 |
 
 - **Ngày**: ô kiểu ngày của Excel, hoặc văn bản dạng `YYYY-MM-DD`. Mọi ngày phải thuộc tháng đã chọn.
-- **Mỗi nhân viên chỉ có một dòng cho mỗi ngày.** Giờ tăng ca từ 0 đến 24.
+- **Mỗi nhân viên chỉ có một dòng cho mỗi ngày.** Giờ tăng ca từ 0 đến 24; nhiều hơn số giờ được duyệt thì phải xác nhận ngày đó trước khi chốt lương.
 - **Trạng thái**: `WORK` (đi làm), `LEAVE` (nghỉ có phép) hoặc `ABSENT` (nghỉ không phép).
 - **Mã nhân viên**: phải có sẵn trong hệ thống. Người đã nghỉ việc không được có dòng sau ngày làm việc cuối cùng.
 
@@ -227,11 +230,15 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/me/personal-info`, `/me/dependents` | Giấy tờ (chỉ hiện 4 số cuối) và người phụ thuộc của mình |
 | GET, POST | `/me/leave` | Số phép và đơn của mình trong một năm (`?year=`), gửi đơn nghỉ phép |
 | POST | `/me/leave/{id}/cancel` | Rút đơn đang chờ, hoặc đơn đã duyệt mà chưa đến ngày nghỉ |
+| GET, POST | `/me/overtime` | Đơn tăng ca của mình trong một năm (`?year=`), gửi đơn (`workDate`, `hours`, `reason`) |
+| POST | `/me/overtime/{id}/cancel` | Rút đơn đang chờ, hoặc đơn đã duyệt mà chưa đến ngày tăng ca |
 | GET | `/team/members` | Người trong các phòng mình quản lý (chỉ trưởng phòng) |
 | GET | `/team/attendance?month=` | Chấm công tháng của họ |
 | GET | `/team/attendance/days?employeeId=&month=` | Chấm công từng ngày của một người trong số đó |
 | GET | `/team/leave?year=` | Đơn nghỉ phép của họ |
 | POST | `/team/leave/{id}/decision` | Duyệt hoặc từ chối một đơn |
+| GET | `/team/overtime?year=` | Đơn tăng ca của họ |
+| POST | `/team/overtime/{id}/decision` | Duyệt hoặc từ chối một đơn |
 | GET, POST | `/accounts` | Danh sách, thêm tài khoản (chỉ `ADMIN`) |
 | PUT, DELETE | `/accounts/{id}` | Sửa, xóa tài khoản (chỉ `ADMIN`) |
 | PUT | `/accounts/{id}/password` | Đặt lại mật khẩu (chỉ `ADMIN`) |
@@ -259,6 +266,8 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | POST | `/leave/{id}/decision`, `/leave/{id}/cancel` | Duyệt hoặc từ chối đơn, thu hồi đơn đã duyệt |
 | GET | `/leave/balances?year=` | Số phép được hưởng, đã dùng và còn lại của từng người |
 | PUT | `/leave/allowances` | Đặt riêng số phép của một người trong một năm |
+| GET | `/overtime?year=` | Đơn tăng ca của mọi người |
+| POST | `/overtime/{id}/decision`, `/overtime/{id}/cancel` | Duyệt hoặc từ chối đơn, thu hồi đơn đã duyệt |
 | GET, POST | `/departments` | Danh sách, thêm phòng ban (`name`, `managerId`) |
 | PUT, DELETE | `/departments/{id}` | Sửa, xóa phòng ban |
 | POST | `/attendance/upload` | Tải file Excel đã tổng hợp (form-data: `file`, `month`) |

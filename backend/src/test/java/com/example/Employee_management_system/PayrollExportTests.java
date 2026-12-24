@@ -143,7 +143,8 @@ class PayrollExportTests {
         records.add(new DailyRecord(formula, LocalDate.of(2026, 11, 2), "WORK", 0.0));
         records.add(new DailyRecord(formula, LocalDate.of(2026, 11, 3), "WORK", 0.0));
         attendanceService.processAttendance(records, MONTH);
-        // Nghỉ có phép mà không có đơn thì phải xác nhận mới chốt được lương
+        // Tăng ca và nghỉ có phép mà không có đơn thì phải xác nhận mới chốt được lương
+        attendanceService.confirmDay(nguyen, LocalDate.of(2026, 11, 1), "ke-toan");
         attendanceService.confirmDay(nguyen, LocalDate.of(2026, 11, 23), "ke-toan");
         salaryService.calculateSalaryMonthly(MONTH);
     }
@@ -292,7 +293,7 @@ class PayrollExportTests {
             Row row = workbook.getSheetAt(0).getRow(FIRST_ROW);
             assertEquals(8_846_153.85, row.getCell(9).getNumericCellValue(), 0.001);
             assertEquals(500_000, row.getCell(11).getNumericCellValue());
-            assertEquals(CellType.BLANK, row.getCell(4).getCellType());
+            assertNull(row.getCell(4));
         }
     }
 
