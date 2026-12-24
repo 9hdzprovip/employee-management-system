@@ -25,7 +25,7 @@ Mọi việc xoay quanh tháng: nhập file Excel chấm công, tính lương, x
 ## Capabilities and Constraints
 
 - Ba quyền: Quản trị viên, Nhân sự, Nhân viên. Nhân viên chỉ xem được dữ liệu của mình.
-- Công thức lương: lương cơ bản ÷ 26 × (ngày làm + nghỉ có phép) + 50.000 ₫/giờ tăng ca − 100.000 ₫/ngày nghỉ không phép + 500.000 ₫ phụ cấp đi lại.
+- Công thức lương: lương cơ bản ÷ 26 × (ngày làm + nghỉ có phép) + 50.000 ₫/giờ tăng ca − 100.000 ₫/ngày nghỉ không phép + 500.000 ₫ phụ cấp đi lại. Các con số này là mức ban đầu, đổi được theo tháng ở trang Cấu hình lương.
 - Chỉ lưu tổng theo tháng, không lưu chấm công từng ngày.
 - Đồ án môn học Project I.
 

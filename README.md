@@ -7,10 +7,14 @@
 - **Tổng quan**: việc còn phải làm trong tháng, quỹ lương cả năm, nghỉ không phép, tăng ca nhiều nhất, số người theo chức vụ.
 - **Nhân viên**: thêm, sửa, cho nghỉ việc (vẫn giữ chấm công và lương cũ), lọc theo chức vụ, tìm theo tên, mã hoặc số điện thoại (gõ không dấu cũng được).
 - **Phòng ban**: tạo phòng ban, chọn trưởng phòng, lọc nhân viên theo phòng ban.
+- **Hợp đồng**: loại, thời hạn, ngày chấm dứt, nhắc hợp đồng sắp hoặc đã hết hạn.
+- **Hồ sơ**: CCCD, tài khoản ngân hàng, mã số thuế và người phụ thuộc của từng nhân viên.
+- **Ngày lễ**: danh sách ngày nghỉ lễ theo năm.
 - **Chấm công**: nhập file Excel chấm công theo ngày, hệ thống tổng hợp thành số liệu tháng.
-- **Bảng lương**: tính lương tháng từ chấm công và lương cơ bản.
+- **Bảng lương**: tính lương tháng từ chấm công và lương cơ bản, chốt lương, xuất bảng lương Excel và phiếu lương PDF.
+- **Cấu hình lương**: số ngày công chuẩn, tiền tăng ca, tiền phạt và phụ cấp, đổi theo tháng.
 - **Tài khoản**: tạo, khóa, phân quyền, đặt lại mật khẩu.
-- **Lương của tôi**: nhân viên tự xem ngày công và lương của mình.
+- **Lương của tôi**: nhân viên tự xem ngày công, lương và hồ sơ của mình, tải phiếu lương.
 
 ### Phân quyền
 
@@ -156,6 +160,8 @@ Dữ liệu nằm ở sheet đầu tiên. Dòng đầu là tiêu đề, các c�
 
 Lương cơ bản áp dụng trọn tháng, kể từ tháng được chọn khi đổi lương. Tính lại một tháng cũ vẫn dùng mức lương của tháng đó.
 
+Các con số dưới đây là mức ban đầu, quản trị viên đổi được theo tháng ở trang **Cấu hình lương**.
+
 ```
 Lương = (ngày làm + ngày nghỉ có phép) × lương cơ bản / 26
         + giờ tăng ca × 50.000
@@ -175,6 +181,8 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | PUT | `/auth/password` | Đổi mật khẩu của mình |
 | GET | `/me/profile`, `/me/attendance`, `/me/salary` | Hồ sơ, chấm công, lương của mình |
 | GET | `/me/attendance/days?month=` | Chấm công từng ngày của mình |
+| GET | `/me/payslip?month=` | Phiếu lương PDF của mình |
+| GET | `/me/personal-info`, `/me/dependents` | Giấy tờ (chỉ hiện 4 số cuối) và người phụ thuộc của mình |
 | GET, POST | `/accounts` | Danh sách, thêm tài khoản (chỉ `ADMIN`) |
 | PUT, DELETE | `/accounts/{id}` | Sửa, xóa tài khoản (chỉ `ADMIN`) |
 | PUT | `/accounts/{id}/password` | Đặt lại mật khẩu (chỉ `ADMIN`) |
@@ -188,6 +196,16 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | POST | `/employees/{id}/resign` | Cho nghỉ việc (`lastWorkDate`), khóa tài khoản nhân viên |
 | POST | `/employees/{id}/reinstate` | Nhận lại làm việc (`status`: `ACTIVE` hoặc `PROBATION`) |
 | DELETE | `/employees/{id}` | Xóa hồ sơ nhập nhầm, chỉ khi chưa có chấm công và lương |
+| GET, PUT | `/employees/{id}/profile` | Giấy tờ, tài khoản ngân hàng. PUT thay toàn bộ, trường trống bị xóa |
+| GET, POST | `/employees/{id}/dependents` | Danh sách, thêm người phụ thuộc |
+| PUT, DELETE | `/employees/{id}/dependents/{dependentId}` | Sửa, xóa người phụ thuộc |
+| GET, POST | `/contracts` | Danh sách, thêm hợp đồng |
+| PUT, DELETE | `/contracts/{id}` | Sửa, xóa hợp đồng |
+| GET | `/contracts/expiring?days=` | Hợp đồng sắp hoặc đã hết hạn mà chưa ký mới (mặc định 30 ngày) |
+| GET | `/contracts/terminated-without-successor?days=` | Hợp đồng đã chấm dứt mà người đó vẫn làm và chưa ký mới |
+| GET, POST | `/holidays` | Ngày lễ của một năm (`?year=`), thêm ngày lễ |
+| PUT, DELETE | `/holidays/{id}` | Sửa, xóa ngày lễ |
+| POST | `/holidays/copy-fixed?year=` | Chép các ngày cố định theo dương lịch từ năm trước |
 | GET, POST | `/departments` | Danh sách, thêm phòng ban (`name`, `managerId`) |
 | PUT, DELETE | `/departments/{id}` | Sửa, xóa phòng ban |
 | POST | `/attendance/upload` | Tải file chấm công (form-data: `file`, `month`) |
@@ -198,6 +216,12 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/salary/status?month=` | Tháng đã chốt chưa, ai chốt, lúc nào |
 | POST | `/salary/close?month=&total=` | Chốt bảng lương, `total` là tổng quỹ lương đã xem |
 | POST | `/salary/reopen?month=` | Mở lại bảng lương đã chốt (chỉ `ADMIN`) |
+| GET | `/salary/export?month=` | Bảng lương Excel |
+| GET | `/salary/payslip?month=&employeeId=` | Phiếu lương PDF của một người |
+| GET | `/payroll-settings` | Lịch sử cấu hình lương |
+| GET | `/payroll-settings/effective?month=` | Cấu hình áp dụng cho một tháng |
+| PUT | `/payroll-settings` | Thêm hoặc sửa mức của một tháng (chỉ `ADMIN`) |
+| DELETE | `/payroll-settings/{YYYY-MM}` | Xóa một mức (chỉ `ADMIN`) |
 | GET | `/stats/employees/total` | Số nhân viên đang làm việc |
 | GET | `/stats/attendance/top-overtime?month=` | 5 người tăng ca nhiều nhất |
 | GET | `/stats/salary/total?month=` | Tổng quỹ lương |

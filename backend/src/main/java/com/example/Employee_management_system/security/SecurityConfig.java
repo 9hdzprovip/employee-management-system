@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -46,8 +47,11 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/auth/**", "/me/**").authenticated()
                         .requestMatchers("/accounts/**", "/salary/reopen").hasRole("ADMIN")
-                        .requestMatchers("/employees/**", "/departments/**", "/attendance/**", "/salary/**", "/stats/**")
+                        .requestMatchers("/employees/**", "/departments/**", "/holidays/**", "/contracts/**",
+                                        "/attendance/**", "/salary/**", "/stats/**")
                                 .hasAnyRole("ADMIN", "HR")
+                        .requestMatchers(HttpMethod.GET, "/payroll-settings/**").hasAnyRole("ADMIN", "HR")
+                        .requestMatchers("/payroll-settings/**").hasRole("ADMIN")
                         // Đường dẫn mới phải được khai báo quyền ở trên thì mới dùng được
                         .anyRequest().denyAll())
                 .formLogin(form -> form

@@ -15,6 +15,9 @@ public interface PayrollMonthRepository extends JpaRepository<PayrollMonth, Stri
             + "(SELECT 1 FROM SalaryMonthly s WHERE s.month = p.month AND s.employeeId = :employeeId) ORDER BY p.month")
     List<String> findClosedMonthsOf(Long employeeId);
 
+    @Query("SELECT p.month FROM PayrollMonth p WHERE p.closedAt IS NOT NULL ORDER BY p.month")
+    List<String> findClosedMonths();
+
     @Modifying
     @Query(value = "INSERT INTO payroll_months (month) VALUES (:month) ON CONFLICT DO NOTHING", nativeQuery = true)
     void createIfMissing(String month);

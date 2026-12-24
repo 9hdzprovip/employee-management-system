@@ -2,12 +2,14 @@ package com.example.Employee_management_system.controller;
 
 import com.example.Employee_management_system.entity.PayrollMonth;
 import com.example.Employee_management_system.entity.SalaryMonthly;
+import com.example.Employee_management_system.service.PayrollExportService;
 import com.example.Employee_management_system.service.PayrollMonthService;
 import com.example.Employee_management_system.service.SalaryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.List;
 
@@ -18,6 +20,7 @@ public class SalaryController {
 
     private final SalaryService salaryService;
     private final PayrollMonthService payrollMonths;
+    private final PayrollExportService payrollExport;
 
     @PostMapping("/calculate")
     public ResponseEntity<?> calculateSalary(@RequestParam String month) {
@@ -31,7 +34,7 @@ public class SalaryController {
     }
 
     @PostMapping("/close")
-    public PayrollMonth close(@RequestParam String month, @RequestParam double total, Principal principal) {
+    public PayrollMonth close(@RequestParam String month, @RequestParam BigDecimal total, Principal principal) {
         return salaryService.close(month, total, principal.getName());
     }
 
@@ -43,5 +46,15 @@ public class SalaryController {
     @GetMapping
     public ResponseEntity<List<SalaryMonthly>> getSalary(@RequestParam String month) {
         return ResponseEntity.ok(salaryService.getSalaryByMonth(month));
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export(@RequestParam String month) {
+        return payrollExport.workbook(month).toResponse();
+    }
+
+    @GetMapping("/payslip")
+    public ResponseEntity<byte[]> payslip(@RequestParam String month, @RequestParam Long employeeId) {
+        return payrollExport.payslip(employeeId, month).toResponse();
     }
 }

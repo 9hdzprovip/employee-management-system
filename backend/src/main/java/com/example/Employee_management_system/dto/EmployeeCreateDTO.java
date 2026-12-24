@@ -3,6 +3,7 @@ package com.example.Employee_management_system.dto;
 import com.example.Employee_management_system.entity.EmployeeStatus;
 import lombok.*;
 import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Getter
@@ -33,7 +34,8 @@ public class EmployeeCreateDTO {
 
     @NotNull(message = "Lương cơ bản không được để trống")
     @Positive(message = "Lương phải lớn hơn 0")
-    private Double baseSalary;
+    @Digits(integer = 10, fraction = 2, message = "Lương tối đa 10 chữ số và 2 chữ số thập phân")
+    private BigDecimal baseSalary;
 
     @NotNull(message = "Ngày vào làm không được để trống")
     private LocalDate hireDate;
