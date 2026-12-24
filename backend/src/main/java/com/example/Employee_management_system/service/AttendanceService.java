@@ -80,7 +80,7 @@ public class AttendanceService {
                     case "WORK" -> workDays++;
                     case "LEAVE" -> leaveDays++;
                     case "ABSENT" -> absentDays++;
-                    default -> throw new RuntimeException("Status không hợp lệ: " + r.getStatus());
+                    default -> throw new RuntimeException("Trạng thái không hợp lệ: " + r.getStatus() + " (chỉ nhận WORK, LEAVE, ABSENT)");
                 }
 
                 totalOvertime += r.getOvertimeHours();
