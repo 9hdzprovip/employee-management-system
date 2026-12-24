@@ -338,6 +338,28 @@ class AttendanceMachineTests {
     }
 
     @Test
+    void holidaysNextToTheFileArePaidWithoutTouchingOtherDays() {
+        // 2/11 là lễ liền trước file. Sau file: 7/11 lễ, 8/11 chủ nhật, 9/11 lễ, 10/11 ngày thường, 11/11 lễ
+        List<Long> added = java.util.stream.Stream.of(2, 7, 9, 11).map(d -> holidayService.create(new HolidayDTO(day(d), "Lễ")).getId()).toList();
+        punchImport.importPunches(punches(binh.toString(), 9, "08:00", "17:00"), MONTH);
+        List<Punch> file = all(punches("5", 3, "08:00", "17:00"), punches("5", 6, "08:00", "17:00"),
+                punches(binh.toString(), 3, "08:00", "17:00"), punches(binh.toString(), 6, "08:00", "17:00"));
+        for (int i = 0; i < 2; i++) {
+            PunchSummary summary = punchImport.importPunches(file, MONTH);
+            assertEquals(List.of(day(2), day(7), day(9)), List.copyOf(summary.holidays().keySet()));
+            assertEquals(Map.of(day(11), "Lễ"), summary.uncoveredHolidays());
+            assertEquals(List.of(2, 3), List.of(total(an).getWorkDays(), total(an).getLeaveDays()));
+            assertEquals(DayIssue.REST_DAY, saved(binh, 9).getIssue(), "Ngày đã có từ file khác thì giữ nguyên");
+            assertNull(saved(an, 11));
+        }
+
+        added.forEach(holidayService::delete);
+        punchImport.importPunches(file, MONTH);
+        assertEquals(List.of(2, 0), List.of(total(an).getWorkDays(), total(an).getLeaveDays()));
+        assertEquals(AttendanceStatus.WORK, saved(binh, 9).getStatus());
+    }
+
+    @Test
     void importingAgainFollowsHolidayChanges() {
         List<Punch> file = all(aroundTheHoliday(), punches("999", 5, "08:00"), punches("5", 6, "08:00", "18:00"));
         punchImport.importPunches(file, MONTH);

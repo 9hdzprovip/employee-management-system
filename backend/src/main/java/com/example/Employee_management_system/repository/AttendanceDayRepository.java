@@ -34,11 +34,4 @@ public interface AttendanceDayRepository extends JpaRepository<AttendanceDay, Lo
     @Query("DELETE FROM AttendanceDay d WHERE d.employeeId IN :employeeIds AND d.workDate IN :dates AND "
             + "d.source <> com.example.Employee_management_system.entity.DaySource.MANUAL")
     void deleteImported(Collection<Long> employeeIds, Collection<LocalDate> dates);
-
-    /** Máy chỉ ghi LEAVE cho ngày lễ. Xóa hết để ngày lễ đã bị gỡ khỏi danh sách không còn sót lại. */
-    @Modifying
-    @Query("DELETE FROM AttendanceDay d WHERE d.employeeId IN :employeeIds AND d.workDate BETWEEN :from AND :to AND "
-            + "d.source = com.example.Employee_management_system.entity.DaySource.MACHINE AND "
-            + "d.status = com.example.Employee_management_system.entity.AttendanceStatus.LEAVE")
-    void deleteHolidays(Collection<Long> employeeIds, LocalDate from, LocalDate to);
 }

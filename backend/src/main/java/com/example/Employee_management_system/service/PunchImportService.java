@@ -46,7 +46,7 @@ public class PunchImportService {
         return plan(punches, range).summary();
     }
 
-    /** Chỉ thay các ngày có trong file và ngày lễ xen giữa, của những người có trong file. */
+    /** Chỉ thay các ngày có trong file và ngày lễ xen giữa hoặc liền kề, của những người có trong file. */
     @Transactional
     public PunchSummary importPunches(List<Punch> punches, String month) {
         YearMonth range = attendance.parseMonth(month);
@@ -54,7 +54,7 @@ public class PunchImportService {
         Plan plan = plan(punches, range);
         if (!plan.employeeIds().isEmpty()) {
             dayRepo.deleteImported(plan.employeeIds(), plan.dates());
-            dayRepo.deleteHolidays(plan.employeeIds(), plan.summary().from(), plan.summary().to());
+            dayRepo.deleteAllByIdInBatch(plan.oldHolidays());
             dayRepo.saveAll(plan.days());
             // Cả người không có trong file và ngày không ai chấm công
             List<AttendanceDay> onLeave = LeaveAttendance.missing(leave.approvedIn(range),
@@ -69,8 +69,12 @@ public class PunchImportService {
         return plan.summary();
     }
 
-    /** dates: các ngày được ghi, gồm ngày có ít nhất một người chấm công và ngày lễ rơi vào ngày làm việc */
-    private record Plan(PunchSummary summary, List<AttendanceDay> days, Set<Long> employeeIds, Set<LocalDate> dates) {
+    /**
+     * @param dates       các ngày được ghi lại, gồm ngày có ít nhất một người chấm công và ngày lễ rơi vào ngày làm việc
+     * @param oldHolidays mã các ngày nghỉ lễ đã ghi mà nay không còn là ngày lễ hoặc ngày làm việc
+     */
+    private record Plan(PunchSummary summary, List<AttendanceDay> days, Set<Long> employeeIds, Set<LocalDate> dates,
+                        List<Long> oldHolidays) {
     }
 
     private Plan plan(List<Punch> all, YearMonth month) {
@@ -110,7 +114,8 @@ public class PunchImportService {
         // 2) Tính từng ngày của từng người có trong file
         WorkSchedule schedule = attendance.getSchedule();
         NavigableMap<LocalDate, String> monthHolidays = holidayService.namesIn(month);
-        Map<LocalDate, String> holidays = monthHolidays.subMap(from, true, to, true);
+        NavigableMap<LocalDate, String> holidays = new TreeMap<>(monthHolidays.subMap(from, true, to, true));
+        Set<LocalDate> adjacent = adjacentHolidays(month, from, to, monthHolidays.keySet(), schedule);
         Set<LocalDate> dates = new TreeSet<>(punched);
         holidays.keySet().stream().filter(schedule::isWorkingDay).forEach(dates::add);
         Map<DayRef, AttendanceDay> saved = times.isEmpty() ? Map.of()
@@ -139,7 +144,20 @@ public class PunchImportService {
                     days.add(day);
                 }
             }
+            for (LocalDate date : adjacent) {
+                DayRef ref = new DayRef(employee.getId(), date);
+                // Đã có ngày công từ file khác thì giữ nguyên
+                if (employee.isEmployedOn(date) && !saved.containsKey(ref)) {
+                    days.add(toDay(ref, List.of(), schedule, monthHolidays.get(date)));
+                }
+            }
         }
+        List<Long> oldHolidays = saved.values().stream()
+                .filter(d -> d.getSource() == DaySource.MACHINE && d.getStatus() == AttendanceStatus.LEAVE)
+                .filter(d -> !dates.contains(d.getWorkDate())
+                        && (holidays.containsKey(d.getWorkDate()) || !monthHolidays.containsKey(d.getWorkDate())))
+                .map(AttendanceDay::getId).toList();
+        adjacent.forEach(date -> holidays.put(date, monthHolidays.get(date)));
 
         List<AttendanceDay> review = days.stream().filter(d -> d.getIssue() != null).toList();
         PunchSummary summary = new PunchSummary(from, to, all.size() - punches.size(), times.size(), days.size(),
@@ -158,7 +176,20 @@ public class PunchImportService {
                 keptManual, outside,
                 saved.values().stream().filter(d -> d.getSource() == DaySource.EXCEL && dates.contains(d.getWorkDate())).count(),
                 review);
-        return new Plan(summary, days, times.keySet(), dates);
+        return new Plan(summary, days, times.keySet(), dates, oldHolidays);
+    }
+
+    /** Ngày lễ ngay trước lần chấm đầu hoặc ngay sau lần chấm cuối, như 1/1 và 30/4. Ngày nghỉ trong tuần nằm giữa thì bỏ qua. */
+    private Set<LocalDate> adjacentHolidays(YearMonth month, LocalDate from, LocalDate to, Set<LocalDate> holidays, WorkSchedule schedule) {
+        Set<LocalDate> found = new TreeSet<>();
+        for (int step : new int[]{-1, 1}) {
+            LocalDate date = (step < 0 ? from : to).plusDays(step);
+            while (YearMonth.from(date).equals(month) && (holidays.contains(date) || !schedule.isWorkingDay(date))) {
+                if (schedule.isWorkingDay(date)) found.add(date);
+                date = date.plusDays(step);
+            }
+        }
+        return found;
     }
 
     private boolean worksDuring(Employee e, LocalDate from, LocalDate to) {

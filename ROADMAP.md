@@ -67,7 +67,7 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 - [ ] **2.5 Số phép còn lại:** cấp theo năm, trừ khi đơn được duyệt.
 - [ ] **2.6 Đơn tăng ca:** cùng quy trình với đơn nghỉ phép.
 - [x] **2.7 Nhập từ máy chấm công:** đọc các lần chấm, ghép với giờ làm việc thành ngày công, nhân sự chỉ xử lý ngày bất thường. File Excel đã tổng hợp vẫn dùng được.
-  - Làm tiếp: không tính vắng vào ngày lễ (cần 2.2), nghỉ nửa ngày, ca đêm, nhập nhanh cả tháng cho người không dùng máy chấm công.
+  - Làm tiếp: nghỉ nửa ngày, ca đêm, nhập nhanh cả tháng cho người không dùng máy chấm công.
 
 **Cần quyết định:** khi file Excel mâu thuẫn với đơn đã duyệt thì bên nào được ưu tiên.
 
@@ -125,7 +125,7 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Còn hợp đồng thì không xóa được nhân viên. Cho nghỉ việc không tự ghi ngày chấm dứt hợp đồng. Người còn làm mà hợp đồng đã chấm dứt và chưa ký mới vẫn được nhắc.
 - 2026-12-24: Giấy tờ để ở bảng riêng `employee_profiles`, không trả về trong `/employees`. PUT hồ sơ thay toàn bộ. Nhân viên chỉ xem được 4 số cuối.
 - 2026-12-24: Người không có lần chấm nào trong file thì không ghi gì, chỉ liệt kê. Họ có thể không dùng máy, và tính vắng sẽ trừ tiền của họ.
-- 2026-12-24: File của máy có thể gồm nhiều tháng, chỉ lấy tháng đang chọn. Ngày lễ không chấm công được ghi là nghỉ có phép, nhưng chỉ trong khoảng từ lần chấm đầu đến lần chấm cuối của tháng; ngày lễ ngoài khoảng đó được nhắc khi xem trước.
+- 2026-12-24: File của máy có thể gồm nhiều tháng, chỉ lấy tháng đang chọn. Ngày lễ không chấm công được ghi là nghỉ có phép, trong khoảng từ lần chấm đầu đến lần chấm cuối của tháng và các ngày lễ liền kề khoảng đó; ngày lễ ở xa hơn được nhắc khi xem trước.
 - 2026-12-24: Đi muộn, về sớm chỉ ghi lại để xem, không trừ lương. Về muộn từ 30 phút thì hỏi nhân sự, vì tăng ca chỉ được trả khi đã duyệt.
 - 2026-12-24: Nhập lại từ máy không ghi đè ngày đã sửa tay. Ngày đã xác nhận mà giờ chấm không đổi thì không hỏi lại.
 - 2026-12-24: Chỉ có một lần chấm thì coi là giờ vào hoặc giờ ra tùy nó gần giờ nào hơn, để người quên chấm vào không bị ghi muộn cả ngày.
