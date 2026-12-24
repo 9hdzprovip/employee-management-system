@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.List;
 
@@ -31,7 +32,7 @@ public class SalaryController {
     }
 
     @PostMapping("/close")
-    public PayrollMonth close(@RequestParam String month, @RequestParam double total, Principal principal) {
+    public PayrollMonth close(@RequestParam String month, @RequestParam BigDecimal total, Principal principal) {
         return salaryService.close(month, total, principal.getName());
     }
 

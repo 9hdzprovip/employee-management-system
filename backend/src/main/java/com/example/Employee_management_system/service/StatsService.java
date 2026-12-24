@@ -8,6 +8,7 @@ import com.example.Employee_management_system.repository.SalaryMonthlyRepository
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -29,8 +30,8 @@ public class StatsService {
     }
 
     // 3) Tổng quỹ lương
-    public long getTotalSalary(String month) {
-        Long total = salaryRepository.getTotalSalaryByMonth(month);
-        return total != null ? total : 0;
+    public BigDecimal getTotalSalary(String month) {
+        BigDecimal total = salaryRepository.getTotalSalaryByMonth(month);
+        return total != null ? total : BigDecimal.ZERO;
     }
 }

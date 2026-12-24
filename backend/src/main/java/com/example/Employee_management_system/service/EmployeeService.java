@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -42,7 +43,7 @@ public class EmployeeService {
     }
 
     private List<EmployeeResponseDTO> mapToResponse(List<Employee> employees) {
-        Map<Long, Double> baseSalaries = baseSalaryService.amountsFor(currentMonth());
+        Map<Long, BigDecimal> baseSalaries = baseSalaryService.amountsFor(currentMonth());
         return employees.stream().map(e -> mapToResponse(e, baseSalaries.get(e.getId()))).toList();
     }
 
@@ -50,7 +51,7 @@ public class EmployeeService {
         return YearMonth.now().toString();
     }
 
-    private EmployeeResponseDTO mapToResponse(Employee e, Double baseSalary) {
+    private EmployeeResponseDTO mapToResponse(Employee e, BigDecimal baseSalary) {
         return EmployeeResponseDTO.builder()
                 .id(e.getId())
                 .name(e.getName())
@@ -130,7 +131,7 @@ public class EmployeeService {
                 changed = true;
             }
         }
-        if (dto.getBaseSalary() != null && !dto.getBaseSalary().equals(baseSalaryService.amountFor(id, currentMonth()))) {
+        if (dto.getBaseSalary() != null && dto.getBaseSalary().compareTo(baseSalaryService.amountFor(id, currentMonth())) != 0) {
             throw new BadRequestException(
                     "Lương cơ bản giờ được đổi theo tháng áp dụng. Hãy tải lại trang rồi đổi trong mục Lương cơ bản.");
         }

@@ -1,0 +1,14 @@
+import { request } from "./http.js";
+
+// [{ effectiveMonth, standardWorkDays, overtimeRate, absentPenalty, travelAllowance }], cũ nhất trước
+export const getPayrollSettings = () => request("/payroll-settings", { fallback: "Không thể tải cấu hình lương" });
+
+// Mức áp dụng cho một tháng
+export const getPayrollSettingFor = (month) =>
+    request(`/payroll-settings/effective?month=${encodeURIComponent(month)}`, { fallback: "Không thể tải cấu hình lương" });
+
+export const savePayrollSetting = (dto) =>
+    request("/payroll-settings", { method: "PUT", json: dto, fallback: "Không thể lưu cấu hình lương" });
+
+export const deletePayrollSetting = (effectiveMonth) =>
+    request(`/payroll-settings/${effectiveMonth}`, { method: "DELETE", fallback: "Không thể xóa mức cấu hình" });
