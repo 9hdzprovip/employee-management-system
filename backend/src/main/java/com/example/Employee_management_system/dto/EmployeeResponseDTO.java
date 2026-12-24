@@ -23,4 +23,5 @@ public class EmployeeResponseDTO {
     private LocalDate hireDate;
     private EmployeeStatus status;
     private LocalDate lastWorkDate;
+    private String attendanceCode;
 }

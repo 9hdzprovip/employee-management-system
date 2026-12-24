@@ -63,6 +63,7 @@ public class EmployeeService {
                 .hireDate(e.getHireDate())
                 .status(e.getStatus())
                 .lastWorkDate(e.getLastWorkDate())
+                .attendanceCode(e.getAttendanceCode())
                 .build();
     }
     // CREATE
@@ -86,6 +87,7 @@ public class EmployeeService {
                 .departmentId(dto.getDepartmentId())
                 .hireDate(dto.getHireDate())
                 .status(status)
+                .attendanceCode(freeAttendanceCode(dto.getAttendanceCode(), null))
                 .build();
 
         Employee saved = employeeRepository.save(employee);
@@ -148,6 +150,13 @@ public class EmployeeService {
             emp.setHireDate(dto.getHireDate());
             changed = true;
         }
+        if (dto.getAttendanceCode() != null) {
+            String code = freeAttendanceCode(dto.getAttendanceCode(), id);
+            if (!Objects.equals(code, emp.getAttendanceCode())) {
+                emp.setAttendanceCode(code);
+                changed = true;
+            }
+        }
         if (!changed) {
             throw new BadRequestException("Không có thay đổi nào để cập nhật!");
         }
@@ -188,6 +197,21 @@ public class EmployeeService {
         emp.setStatus(status);
         emp.setLastWorkDate(null);
         return mapToResponse(emp);
+    }
+
+    /** Mã đã chuẩn hóa, null nếu để trống. Báo lỗi khi người khác đang dùng. */
+    private String freeAttendanceCode(String input, Long ownerId) {
+        if (input == null || input.isBlank()) {
+            return null;
+        }
+        String code = Employee.normalizeCode(input);
+        employeeRepository.findByAttendanceCode(code)
+                .filter(other -> !other.getId().equals(ownerId))
+                .ifPresent(other -> {
+                    throw new BadRequestException("Mã chấm công " + code + " đang dùng cho " + other.getName()
+                            + " (mã nhân viên " + other.getId() + ")");
+                });
+        return code;
     }
 
     private void requireDepartment(Long departmentId) {
