@@ -1,6 +1,7 @@
 package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.entity.AttendanceMonthly;
+import com.example.Employee_management_system.entity.AuditAction;
 import com.example.Employee_management_system.entity.PayrollMonth;
 import com.example.Employee_management_system.entity.PayrollSetting;
 import com.example.Employee_management_system.entity.SalaryMonthly;
@@ -28,6 +29,7 @@ public class SalaryService {
     private final BaseSalaryService baseSalaryService;
     private final PayrollMonthService payrollMonths;
     private final PayrollSettingService payrollSettings;
+    private final AuditService audit;
 
     // Lỗi giữa chừng thì hoàn tác toàn bộ, không làm mất bảng lương cũ của tháng
     @Transactional
@@ -37,8 +39,11 @@ public class SalaryService {
         if (salaries.isEmpty()) {
             throw new RuntimeException("Không có dữ liệu chấm công của tháng " + month);
         }
+        List<SalaryMonthly> old = salaryRepo.findByMonth(month);
         salaryRepo.deleteByMonth(month);
         salaryRepo.saveAll(salaries);
+        audit.record(AuditAction.PAYROLL_CALCULATED, month, "Bảng lương " + AuditService.month(month),
+                old.isEmpty() ? describe(salaries) : AuditService.change(describe(old), describe(salaries)));
     }
 
     /**
@@ -67,7 +72,14 @@ public class SalaryService {
         }
         row.setClosedBy(username);
         row.setClosedAt(Instant.now());
+        audit.record(AuditAction.PAYROLL_CLOSED, month, "Bảng lương " + AuditService.month(month), describe(saved));
         return row;
+    }
+
+    // Mô tả trong nhật ký
+    private static String describe(List<SalaryMonthly> salaries) {
+        return salaries.size() + " người, tổng " + AuditService.money(
+                salaries.stream().map(SalaryMonthly::getFinalSalary).reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
     private boolean sameAmounts(List<SalaryMonthly> saved, List<SalaryMonthly> computed) {

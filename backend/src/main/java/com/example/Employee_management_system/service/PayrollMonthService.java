@@ -1,8 +1,10 @@
 package com.example.Employee_management_system.service;
 
+import com.example.Employee_management_system.entity.AuditAction;
 import com.example.Employee_management_system.entity.PayrollMonth;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.PayrollMonthRepository;
+import com.example.Employee_management_system.util.PayrollText;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PayrollMonthService {
 
     private final PayrollMonthRepository payrollMonthRepo;
+    private final AuditService audit;
 
     public PayrollMonth get(String month) {
         return payrollMonthRepo.findById(month).orElseGet(() -> PayrollMonth.builder().month(month).build());
@@ -38,6 +41,9 @@ public class PayrollMonthService {
         if (!row.isClosed()) {
             throw new BadRequestException("Bảng lương tháng " + month + " chưa chốt");
         }
+        // Mở lại sẽ xóa người chốt và giờ chốt, nên ghi lại ở đây
+        audit.record(AuditAction.PAYROLL_REOPENED, month, "Bảng lương " + AuditService.month(month),
+                "Trước đó do " + row.getClosedBy() + " chốt lúc " + PayrollText.dateTime(row.getClosedAt()));
         row.setClosedBy(null);
         row.setClosedAt(null);
         return row;
