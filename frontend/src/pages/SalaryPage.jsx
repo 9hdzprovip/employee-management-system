@@ -31,10 +31,13 @@ export function SalaryPage() {
     const name = (r) => names.get(r.employeeId) ?? "Không rõ";
 
     async function run(action, message) {
-        await action(month);
-        // Cả bảng lương, tổng quỹ lương và trạng thái chốt
-        await queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("salary") });
-        toast(message);
+        try {
+            await action(month);
+            toast(message);
+        } finally {
+            // Cả bảng lương, tổng quỹ lương và trạng thái chốt; khi lỗi cũng tải lại vì có thể người khác vừa sửa
+            await queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("salary") });
+        }
     }
 
     const calculate = () => run(calculateSalary, `Đã tính lương ${monthName(month)}`);
@@ -71,7 +74,7 @@ export function SalaryPage() {
                     ["Phạt", formatMoney(-sum(rows, "absentPenalty")), sum(rows, "absentPenalty") ? "bad" : undefined],
                 ]} />
             )}
-            actions={status && !status.closed && (
+            actions={status && !status.closed && !query.isPlaceholderData && (
                 rows.length ? (
                     <>
                         <button type="button" className="button" onClick={() => setConfirming("recalculate")}><Calculator aria-hidden />Tính lại lương</button>
@@ -116,7 +119,7 @@ export function SalaryPage() {
                     title={`Chốt lương ${monthName(month)}?`}
                     submitLabel="Chốt lương"
                     onClose={() => setConfirming(null)}
-                    onSubmit={() => run(closePayroll, `Đã chốt lương ${monthName(month)}`)}
+                    onSubmit={() => run((m) => closePayroll(m, sum(rows, "finalSalary")), `Đã chốt lương ${monthName(month)}`)}
                 >
                     <p>Tổng quỹ lương là <strong>{formatMoney(sum(rows, "finalSalary"))}</strong> cho {rows.length} người.</p>
                     <p>Sau khi chốt, không tính lại lương hay nhập lại chấm công của tháng này được nữa. Chỉ quản trị viên mở lại được.</p>

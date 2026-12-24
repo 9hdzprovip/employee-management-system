@@ -51,6 +51,8 @@ export function Dialog({ title, submitLabel, danger = false, onSubmit, onClose, 
     });
     useEffect(() => {
         ref.current.showModal();
+        // Mặc định trình duyệt chọn nút đầu tiên, có thể là nút xóa
+        ref.current.querySelector("input, select")?.focus();
     }, []);
 
     return (

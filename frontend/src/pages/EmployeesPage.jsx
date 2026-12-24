@@ -20,9 +20,10 @@ function EmployeePanel({ employee, departments, onClose, onSaved, onAction }) {
     async function save(data) {
         const { departmentId, ...rest } = data;
         const dto = { ...rest, name: data.name.trim() };
-        if (departmentId) dto.departmentId = Number(departmentId);
+        // Khi sửa, 0 nghĩa là bỏ khỏi phòng ban
+        if (departmentId || employee) dto.departmentId = Number(departmentId);
         if (!employee) await createEmployee({ ...dto, baseSalary: Number(data.baseSalary) });
-        else if (Object.keys(dto).some((key) => dto[key] !== employee[key])) await updateEmployee(employee.id, dto);
+        else if (Object.keys(dto).some((key) => dto[key] !== (key === "departmentId" ? employee[key] ?? 0 : employee[key]))) await updateEmployee(employee.id, dto);
         onSaved(employee ? "Đã lưu thay đổi" : `Đã thêm ${dto.name}`);
     }
 
@@ -56,7 +57,7 @@ function EmployeePanel({ employee, departments, onClose, onSaved, onAction }) {
             <Field label="Số điện thoại"><input name="phone" type="tel" pattern="[0-9]{9,12}" title="9–12 chữ số, không có khoảng trắng" required defaultValue={employee?.phone} /></Field>
             <Field label="Phòng ban">
                 <select name="departmentId" defaultValue={employee?.departmentId ?? ""}>
-                    {employee?.departmentId == null && <option value="">Chưa có</option>}
+                    <option value="">Chưa có</option>
                     {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
             </Field>
@@ -117,11 +118,17 @@ function ActionDialog({ type, employee, onClose, onDone }) {
                 title={`Nhận ${name} trở lại?`}
                 submitLabel="Nhận lại làm việc"
                 onClose={onClose}
-                onSubmit={async () => {
-                    await reinstateEmployee(id);
+                onSubmit={async ({ status }) => {
+                    await reinstateEmployee(id, status);
                     onDone(`${name} đã trở lại làm việc`);
                 }}
             >
+                <Field label="Trạng thái">
+                    <select name="status" defaultValue="ACTIVE">
+                        <option value="ACTIVE">{STATUS_LABELS.ACTIVE}</option>
+                        <option value="PROBATION">{STATUS_LABELS.PROBATION}</option>
+                    </select>
+                </Field>
                 <p>Tài khoản đăng nhập vẫn bị khóa cho đến khi quản trị viên mở lại.</p>
             </Dialog>
         );
