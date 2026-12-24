@@ -8,6 +8,6 @@ import java.util.List;
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     List<Employee> findAllByOrderByIdAsc();
     boolean existsByPhone(String phone);
-    long count();
+    boolean existsByPhoneAndIdNot(String phone, Long id);
     List<Employee> findByNameContainingIgnoreCase(String name);
 }

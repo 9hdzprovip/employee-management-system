@@ -70,6 +70,9 @@ public class EmployeeService {
             changed = true;
         }
         if (dto.getPhone() != null && !dto.getPhone().equals(emp.getPhone())) {
+            if (employeeRepository.existsByPhoneAndIdNot(dto.getPhone(), id)) {
+                throw new BadRequestException("Số điện thoại đã tồn tại: " + dto.getPhone());
+            }
             emp.setPhone(dto.getPhone());
             changed = true;
         }
