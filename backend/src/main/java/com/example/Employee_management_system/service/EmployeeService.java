@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -94,8 +95,9 @@ public class EmployeeService {
     }
 
     // UPDATE
+    @Transactional
     public EmployeeResponseDTO updateEmployee(Long id, EmployeeUpdateDTO dto) {
-        Employee emp = find(id);
+        Employee emp = findForUpdate(id);
         boolean changed = false;
         if (dto.getName() != null && !dto.getName().equals(emp.getName())) {
             emp.setName(dto.getName());
@@ -120,10 +122,17 @@ public class EmployeeService {
             emp.setPosition(dto.getPosition());
             changed = true;
         }
-        if (dto.getDepartmentId() != null && !dto.getDepartmentId().equals(emp.getDepartmentId())) {
-            requireDepartment(dto.getDepartmentId());
-            emp.setDepartmentId(dto.getDepartmentId());
-            changed = true;
+        if (dto.getDepartmentId() != null) {
+            Long departmentId = dto.getDepartmentId() == EmployeeUpdateDTO.NO_DEPARTMENT ? null : dto.getDepartmentId();
+            if (!Objects.equals(departmentId, emp.getDepartmentId())) {
+                requireDepartment(departmentId);
+                emp.setDepartmentId(departmentId);
+                changed = true;
+            }
+        }
+        if (dto.getBaseSalary() != null && !dto.getBaseSalary().equals(baseSalaryService.amountFor(id, currentMonth()))) {
+            throw new BadRequestException(
+                    "Lương cơ bản giờ được đổi theo tháng áp dụng. Hãy tải lại trang rồi đổi trong mục Lương cơ bản.");
         }
         if (dto.getStatus() != null && dto.getStatus() != emp.getStatus()) {
             if (dto.getStatus() == EmployeeStatus.RESIGNED || emp.getStatus() == EmployeeStatus.RESIGNED) {
@@ -149,7 +158,7 @@ public class EmployeeService {
     /** Hồ sơ, chấm công và lương được giữ lại. Tài khoản nhân viên bị khóa, chức trưởng phòng bị bỏ trống. */
     @Transactional
     public EmployeeResponseDTO resign(Long id, LocalDate lastWorkDate) {
-        Employee emp = find(id);
+        Employee emp = findForUpdate(id);
         if (emp.getStatus() == EmployeeStatus.RESIGNED) {
             throw new BadRequestException("Nhân viên này đã nghỉ việc");
         }
@@ -168,12 +177,15 @@ public class EmployeeService {
 
     /** Tài khoản không tự mở lại, quản trị viên mở ở trang Tài khoản. */
     @Transactional
-    public EmployeeResponseDTO reinstate(Long id) {
-        Employee emp = find(id);
+    public EmployeeResponseDTO reinstate(Long id, EmployeeStatus status) {
+        if (status == EmployeeStatus.RESIGNED) {
+            throw new BadRequestException("Chọn thử việc hoặc chính thức");
+        }
+        Employee emp = findForUpdate(id);
         if (emp.getStatus() != EmployeeStatus.RESIGNED) {
             throw new BadRequestException("Nhân viên này đang làm việc");
         }
-        emp.setStatus(EmployeeStatus.ACTIVE);
+        emp.setStatus(status);
         emp.setLastWorkDate(null);
         return mapToResponse(emp);
     }
@@ -182,6 +194,11 @@ public class EmployeeService {
         if (departmentId != null && !departmentRepository.existsById(departmentId)) {
             throw new BadRequestException("Phòng ban không tồn tại: " + departmentId);
         }
+    }
+
+    private Employee findForUpdate(Long id) {
+        return employeeRepository.findForUpdate(id)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
     }
 
     private Employee find(Long id) {
