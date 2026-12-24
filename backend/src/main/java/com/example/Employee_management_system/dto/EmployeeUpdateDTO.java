@@ -19,6 +19,7 @@ public class EmployeeUpdateDTO {
     @Pattern(regexp = "^[0-9]{9,12}$", message = "Số điện thoại phải từ 9–12 chữ số")
     private String phone;
     private String position;
+    private Long departmentId;
     private LocalDate hireDate;
     private EmployeeStatus status;
 }

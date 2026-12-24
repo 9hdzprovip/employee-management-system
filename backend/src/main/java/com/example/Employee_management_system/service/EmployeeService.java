@@ -12,6 +12,7 @@ import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.NotFoundException;
 import com.example.Employee_management_system.repository.AccountRepository;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
+import com.example.Employee_management_system.repository.DepartmentRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class EmployeeService {
     private final AccountRepository accountRepository;
     private final AttendanceMonthlyRepository attendanceRepository;
     private final SalaryMonthlyRepository salaryRepository;
+    private final DepartmentRepository departmentRepository;
     private final BaseSalaryService baseSalaryService;
 
     // Mapping method
@@ -55,6 +57,7 @@ public class EmployeeService {
                 .birthDate(e.getBirthDate())
                 .phone(e.getPhone())
                 .position(e.getPosition())
+                .departmentId(e.getDepartmentId())
                 .baseSalary(baseSalary)
                 .hireDate(e.getHireDate())
                 .status(e.getStatus())
@@ -68,6 +71,7 @@ public class EmployeeService {
         if (employeeRepository.existsByPhone(dto.getPhone())) {
             throw new RuntimeException("Số điện thoại đã tồn tại: " + dto.getPhone());
         }
+        requireDepartment(dto.getDepartmentId());
         EmployeeStatus status = dto.getStatus() == null ? EmployeeStatus.ACTIVE : dto.getStatus();
         if (status == EmployeeStatus.RESIGNED) {
             throw new BadRequestException("Không thể thêm nhân viên đã nghỉ việc");
@@ -78,6 +82,7 @@ public class EmployeeService {
                 .birthDate(dto.getBirthDate())
                 .phone(dto.getPhone())
                 .position(dto.getPosition())
+                .departmentId(dto.getDepartmentId())
                 .hireDate(dto.getHireDate())
                 .status(status)
                 .build();
@@ -115,6 +120,11 @@ public class EmployeeService {
             emp.setPosition(dto.getPosition());
             changed = true;
         }
+        if (dto.getDepartmentId() != null && !dto.getDepartmentId().equals(emp.getDepartmentId())) {
+            requireDepartment(dto.getDepartmentId());
+            emp.setDepartmentId(dto.getDepartmentId());
+            changed = true;
+        }
         if (dto.getStatus() != null && dto.getStatus() != emp.getStatus()) {
             if (dto.getStatus() == EmployeeStatus.RESIGNED || emp.getStatus() == EmployeeStatus.RESIGNED) {
                 throw new BadRequestException("Dùng chức năng cho nghỉ việc hoặc nhận lại làm việc");
@@ -136,7 +146,7 @@ public class EmployeeService {
         return mapToResponse(saved);
     }
 
-    /** Hồ sơ, chấm công và lương được giữ lại, chỉ tài khoản nhân viên bị khóa. */
+    /** Hồ sơ, chấm công và lương được giữ lại. Tài khoản nhân viên bị khóa, chức trưởng phòng bị bỏ trống. */
     @Transactional
     public EmployeeResponseDTO resign(Long id, LocalDate lastWorkDate) {
         Employee emp = find(id);
@@ -148,6 +158,7 @@ public class EmployeeService {
         }
         emp.setStatus(EmployeeStatus.RESIGNED);
         emp.setLastWorkDate(lastWorkDate);
+        departmentRepository.findByManagerId(id).forEach(department -> department.setManagerId(null));
         // Tài khoản ADMIN/HR do quản trị viên tự khóa, để hệ thống luôn còn người quản trị
         accountRepository.findByEmployeeId(id)
                 .filter(account -> account.getRole() == Role.EMPLOYEE)
@@ -165,6 +176,12 @@ public class EmployeeService {
         emp.setStatus(EmployeeStatus.ACTIVE);
         emp.setLastWorkDate(null);
         return mapToResponse(emp);
+    }
+
+    private void requireDepartment(Long departmentId) {
+        if (departmentId != null && !departmentRepository.existsById(departmentId)) {
+            throw new BadRequestException("Phòng ban không tồn tại: " + departmentId);
+        }
     }
 
     private Employee find(Long id) {
