@@ -54,6 +54,19 @@ public class GlobalExceptionHandler {
                 )
         );
     }
+
+    // Quyền phụ thuộc dữ liệu, ví dụ trưởng phòng
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<?> handleForbidden(ForbiddenException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                Map.of(
+                        "timestamp", LocalDateTime.now(),
+                        "status", 403,
+                        "error", ex.getMessage()
+                )
+        );
+    }
+
     // 4. RuntimeException (ví dụ: số điện thoại đã tồn tại)
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<?> handleRuntime(RuntimeException ex) {

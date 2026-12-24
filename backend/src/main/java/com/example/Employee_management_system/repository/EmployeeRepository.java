@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,6 +19,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     @Query("SELECT e FROM Employee e WHERE e.id = :id")
     Optional<Employee> findForUpdate(Long id);
 
+    List<Employee> findByDepartmentIdInOrderByIdAsc(Collection<Long> departmentIds);
     long countByStatusNot(EmployeeStatus status);
     boolean existsByDepartmentIdAndStatusNot(Long departmentId, EmployeeStatus status);
     boolean existsByPhone(String phone);
