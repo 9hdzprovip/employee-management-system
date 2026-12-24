@@ -1482,6 +1482,70 @@ dialog:has(.months) {
     margin: 0;
 }
 
+/* Thêm khoản cho nhiều người */
+.people ul,
+.month-items ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Chiều cao lẻ hàng, để thấy còn người ở dưới */
+.people ul {
+    max-height: 21.75rem;
+    overflow-y: auto;
+}
+
+.people-all,
+.people li,
+.month-items li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.people .check {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.people .check input {
+    flex: none;
+}
+
+.people li > input {
+    flex: none;
+    width: 8.5rem;
+    text-align: right;
+}
+
+.month-items {
+    width: 100%;
+}
+
+.month-items li {
+    align-items: start;
+    font-size: 0.875rem;
+}
+
+.month-items small {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+}
+
+.month-items summary {
+    width: fit-content;
+    cursor: pointer;
+}
+
+.month-items .button {
+    margin: 0;
+}
+
 /* Từng khoản của phiếu lương */
 .pay-lines td {
     white-space: normal;
