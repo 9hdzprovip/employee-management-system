@@ -7,7 +7,7 @@ import com.example.Employee_management_system.entity.DayIssue;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-/** Ngày công nhân viên tự xem: không có ghi chú và tên người sửa của bộ phận nhân sự. */
+/** Ngày công nhân viên tự xem, hoặc trưởng phòng xem của người trong phòng: không có ghi chú và tên người sửa của bộ phận nhân sự. */
 public record MyAttendanceDayDTO(LocalDate workDate, AttendanceStatus status, Double overtimeHours, LocalTime checkIn,
                                  LocalTime checkOut, Integer lateMinutes, Integer earlyMinutes, DayIssue issue, String holiday) {
 

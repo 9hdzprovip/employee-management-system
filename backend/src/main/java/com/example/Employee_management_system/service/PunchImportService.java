@@ -35,6 +35,7 @@ public class PunchImportService {
     private final AttendanceDayRepository dayRepo;
     private final EmployeeRepository employeeRepo;
     private final HolidayService holidayService;
+    private final AuditService audit;
 
     /** Tính như khi nhập nhưng không ghi gì. */
     @Transactional(readOnly = true)
@@ -55,6 +56,8 @@ public class PunchImportService {
             dayRepo.deleteAllByIdInBatch(plan.oldHolidays());
             dayRepo.saveAll(plan.days());
             attendance.refreshTotals(range, plan.employeeIds());
+            audit.record(AuditAction.ATTENDANCE_IMPORTED, month, "Chấm công " + AuditService.month(month),
+                    "Từ máy chấm công: " + plan.employeeIds().size() + " người, " + plan.days().size() + " dòng");
         }
         return plan.summary();
     }

@@ -1,9 +1,10 @@
 package com.example.Employee_management_system.controller;
 
-import com.example.Employee_management_system.dto.AccountResponseDTO;
+import com.example.Employee_management_system.dto.CurrentUserDTO;
 import com.example.Employee_management_system.dto.PasswordDTO;
 import com.example.Employee_management_system.security.AccountPrincipal;
 import com.example.Employee_management_system.service.AccountService;
+import com.example.Employee_management_system.service.TeamAccessService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,10 +18,11 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AccountService accountService;
+    private final TeamAccessService teamAccess;
 
     @GetMapping("/me")
-    public AccountResponseDTO me(@AuthenticationPrincipal AccountPrincipal principal) {
-        return accountService.getById(principal.getId());
+    public CurrentUserDTO me(@AuthenticationPrincipal AccountPrincipal principal) {
+        return new CurrentUserDTO(accountService.getById(principal.getId()), teamAccess.managesAnyDepartment(principal.getId()));
     }
 
     // Sau khi đổi, mọi session của tài khoản đều hết hiệu lực, kể cả session này

@@ -1501,6 +1501,41 @@ dialog:has(.months) {
     color: var(--red);
 }
 
+/* Nhật ký */
+.filters label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.filters input[type="date"] {
+    flex: none;
+    width: auto;
+}
+
+.audit-detail {
+    min-width: 8rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.audit-detail strong {
+    display: block;
+}
+
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.pager span {
+    margin-right: auto;
+    color: var(--ink-soft);
+}
+
 /* Đăng nhập */
 .login {
     display: grid;
