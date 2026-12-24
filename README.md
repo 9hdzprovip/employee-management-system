@@ -148,7 +148,7 @@ Dữ liệu nằm ở sheet đầu tiên. Dòng đầu là tiêu đề, các c�
 - **Ngày**: ô kiểu ngày của Excel, hoặc văn bản dạng `YYYY-MM-DD`. Mọi ngày phải thuộc tháng đã chọn.
 - **Mỗi nhân viên chỉ có một dòng cho mỗi ngày.** Giờ tăng ca từ 0 đến 24.
 - **Trạng thái**: `WORK` (đi làm), `LEAVE` (nghỉ có phép) hoặc `ABSENT` (nghỉ không phép).
-- **Mã nhân viên**: phải có sẵn trong hệ thống.
+- **Mã nhân viên**: phải có sẵn trong hệ thống. Người đã nghỉ việc không được có dòng sau ngày làm việc cuối cùng.
 
 ### Công thức tính lương
 
@@ -179,11 +179,11 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/employees/{id}` | Chi tiết một nhân viên |
 | GET | `/employees/search?name=` | Tìm theo tên |
 | POST | `/employees` | Thêm nhân viên |
-| PUT | `/employees/{id}` | Cập nhật nhân viên, chỉ cần gửi các trường muốn đổi |
+| PUT | `/employees/{id}` | Cập nhật nhân viên, chỉ cần gửi các trường muốn đổi; `departmentId` bằng 0 là bỏ khỏi phòng ban |
 | GET, PUT | `/employees/{id}/base-salaries` | Xem, thêm hoặc sửa mức lương cơ bản (`effectiveMonth`, `amount`) |
 | DELETE | `/employees/{id}/base-salaries/{month}` | Xóa một mức lương cơ bản |
 | POST | `/employees/{id}/resign` | Cho nghỉ việc (`lastWorkDate`), khóa tài khoản nhân viên |
-| POST | `/employees/{id}/reinstate` | Nhận lại làm việc |
+| POST | `/employees/{id}/reinstate` | Nhận lại làm việc (`status`: `ACTIVE` hoặc `PROBATION`) |
 | DELETE | `/employees/{id}` | Xóa hồ sơ nhập nhầm, chỉ khi chưa có chấm công và lương |
 | GET, POST | `/departments` | Danh sách, thêm phòng ban (`name`, `managerId`) |
 | PUT, DELETE | `/departments/{id}` | Sửa, xóa phòng ban |
@@ -192,7 +192,7 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | POST | `/salary/calculate?month=` | Tính lương tháng |
 | GET | `/salary?month=` | Bảng lương theo tháng |
 | GET | `/salary/status?month=` | Tháng đã chốt chưa, ai chốt, lúc nào |
-| POST | `/salary/close?month=` | Chốt bảng lương |
+| POST | `/salary/close?month=&total=` | Chốt bảng lương, `total` là tổng quỹ lương đã xem |
 | POST | `/salary/reopen?month=` | Mở lại bảng lương đã chốt (chỉ `ADMIN`) |
 | GET | `/stats/employees/total` | Số nhân viên đang làm việc |
 | GET | `/stats/attendance/top-overtime?month=` | 5 người tăng ca nhiều nhất |

@@ -70,9 +70,9 @@ The payroll formula and its constants (26 working days, 50,000 per overtime hour
 
 - `AttendanceMonthly` and `SalaryMonthly` hold a plain `employeeId`, not a JPA relation. API responses for them contain no employee name; the frontend looks names up from `/employees`.
 - `GlobalExceptionHandler` turns every `RuntimeException` into a 400 with `{timestamp, status, error}`, and `NotFoundException` into a 404. Unexpected bugs such as a null pointer therefore also appear as 400s.
-- Base salary lives only in `base_salaries`, one row per change, applied to whole months from `effective_month`. `EmployeeResponseDTO.baseSalary` is the amount for the current month.
+- Base salary lives only in `base_salaries`, one row per change, applied to whole months from `effective_month`. Changes that would alter the amount used in a closed month are rejected. `EmployeeResponseDTO.baseSalary` is the amount for the current month.
 - Employees who leave are resigned (`status`, `last_work_date`), not deleted, so `/employees` returns them too; filter with `isWorking` in the frontend. Deleting only works without attendance and payroll, because the foreign keys cascade.
-- Employee update is partial: null fields are left alone, and a request that changes nothing returns 400. Phone uniqueness is checked in `EmployeeService` on create and update, but there is no database constraint for it.
+- Employee update is partial: null fields are left alone (`departmentId` 0 clears the department), and a request that changes nothing returns 400. Phone uniqueness is checked in `EmployeeService` on create and update, but there is no database constraint for it.
 
 ### Frontend conventions
 
