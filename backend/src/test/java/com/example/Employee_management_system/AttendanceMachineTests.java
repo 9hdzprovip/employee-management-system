@@ -21,6 +21,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -74,7 +75,7 @@ class AttendanceMachineTests {
         Long id = employeeRepo.save(Employee.builder()
                 .name(name).gender("Nam").phone(phone).position("Nhân viên").attendanceCode(code)
                 .birthDate(LocalDate.of(2000, 1, 1)).hireDate(LocalDate.of(2024, 1, 1)).build()).getId();
-        baseSalaryService.save(id, new BaseSalaryDTO("2024-01", 26_000_000.0));
+        baseSalaryService.save(id, new BaseSalaryDTO("2024-01", BigDecimal.valueOf(26_000_000)));
         return id;
     }
 
@@ -366,7 +367,7 @@ class AttendanceMachineTests {
         List<Punch> file = all(punches("5", 2, "08:00"), punches("5", 3, "08:00", "17:00"));
         punchImport.importPunches(file, MONTH);
         salaryService.calculateSalaryMonthly(MONTH);
-        double total = salaryRepo.findByMonth(MONTH).get(0).getFinalSalary();
+        BigDecimal total = salaryRepo.findByMonth(MONTH).get(0).getFinalSalary();
         assertTrue(assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, total, "hr"))
                 .getMessage().contains("1 ngày công cần kiểm tra"));
 

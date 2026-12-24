@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,7 +38,7 @@ class DepartmentTests {
     private Long hire(String phone, Long departmentId) {
         return employeeService.createEmployee(EmployeeCreateDTO.builder().name("An").gender("Nam").phone(phone)
                 .birthDate(LocalDate.of(2000, 1, 1)).hireDate(LocalDate.of(2024, 1, 1)).position("Nhân viên")
-                .baseSalary(1000.0).departmentId(departmentId).build()).getId();
+                .baseSalary(BigDecimal.valueOf(1000)).departmentId(departmentId).build()).getId();
     }
 
     @Test

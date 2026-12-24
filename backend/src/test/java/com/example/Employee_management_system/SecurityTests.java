@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -71,8 +72,8 @@ class SecurityTests {
         Long id = employeeRepo.save(Employee.builder().name(name).gender("Nam").phone(phone).position("Nhân viên")
                 .birthDate(LocalDate.of(2000, 1, 1)).hireDate(LocalDate.of(2024, 1, 1))
                 .build()).getId();
-        salaryRepo.save(SalaryMonthly.builder().employeeId(id).month("2026-11").baseSalary(1000.0)
-                .overtimeSalary(0.0).absentPenalty(0.0).finalSalary(1000.0).build());
+        salaryRepo.save(SalaryMonthly.builder().employeeId(id).month("2026-11").baseSalary(BigDecimal.valueOf(1000))
+                .overtimeSalary(BigDecimal.ZERO).absentPenalty(BigDecimal.ZERO).finalSalary(BigDecimal.valueOf(1000)).build());
         return id;
     }
 

@@ -66,6 +66,7 @@ export const sum = (rows, key) => rows.reduce((total, row) => total + (row[key] 
 
 export const STATUS_LABELS = { ACTIVE: "Chính thức", PROBATION: "Thử việc", RESIGNED: "Đã nghỉ" };
 export const isWorking = (employee) => employee.status !== "RESIGNED";
+
 // Có làm việc ít nhất một ngày trong tháng
 export const isEmployedIn = (employee, month) =>
     employee.hireDate.slice(0, 7) <= month && (!employee.lastWorkDate || employee.lastWorkDate.slice(0, 7) >= month);
@@ -77,3 +78,10 @@ export const ISSUES = {
     REST_DAY: { label: "Đi làm ngày nghỉ", confirm: "Tính ngày công" },
     OVERTIME: { label: "Về muộn", confirm: "Không tăng ca" },
 };
+
+export const RELATIONSHIP_LABELS = { CHILD: "Con", SPOUSE: "Vợ hoặc chồng", PARENT: "Cha hoặc mẹ", OTHER: "Người thân khác" };
+
+export const CONTRACT_LABELS = { PROBATION: "Thử việc", FIXED_TERM: "Xác định thời hạn", INDEFINITE: "Không xác định thời hạn" };
+
+// Số ngày từ hôm nay đến một ngày "yyyy-MM-dd", âm nếu đã qua
+export const daysUntil = (iso) => (Date.parse(iso) - Date.parse(today())) / 86_400_000;

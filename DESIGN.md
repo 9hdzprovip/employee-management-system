@@ -115,7 +115,7 @@ Bo góc 5px, hộp thoại 8px. Đường đứt nét chỉ dùng cho ô thả f
 
 ## Components
 
-- **Thanh chọn tháng (`MonthPicker`):** cao bằng nút (2.5rem). Mũi tên hai bên để lùi hoặc tiến, bấm vào tên tháng để mở lưới 12 tháng. Đang xem tháng khác thì có thêm nút "Về tháng này".
+- **Thanh chọn tháng (`MonthPicker`):** cao bằng nút (2.5rem). Mũi tên hai bên để lùi hoặc tiến, bấm vào tên tháng để mở lưới 12 tháng. Đang xem tháng khác thì có thêm nút "Về tháng này". Thanh chọn năm ở trang Ngày lễ dùng chung khung này.
 - **Logo (`logo.svg`):** một ô cửa sáng đèn có người bên trong, lấy từ tranh đăng nhập.
 - **Ô mật khẩu (`PasswordField`):** có nút con mắt để hiện hoặc ẩn mật khẩu.
 - **Tranh đăng nhập (`OfficeScene`):** toà văn phòng lúc chiều tối, mỗi ô cửa sáng đèn là một người đang làm việc. Vẽ bằng SVG, mảng màu phẳng. Khi mở trang, đèn các phòng lần lượt bật lên trong khoảng 1,4 giây.

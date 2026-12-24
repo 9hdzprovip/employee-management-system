@@ -59,11 +59,13 @@ The modules form a pipeline keyed by a `month` string in `YYYY-MM` format:
 
 `/attendance/upload` and step 2 replace all existing rows for the month. Changing single days or importing punches must end with `AttendanceService.refreshTotals`, because totals always come from the saved days, and must start with `requireDays`, which rejects months that have totals only. `SalaryService.close` refuses while any day still has an `issue`. Re-uploading attendance does not recalculate salaries, so step 2 must be run again. All of them call `PayrollMonthService.lockOpenMonth` first, which locks the month's row and rejects closed months; any new code that changes a month's attendance or pay must do the same. The service methods are `@Transactional`, so an error partway through, such as an invalid status, keeps the month's old data.
 
-The payroll formula and its constants (26 working days, 50,000 per overtime hour, 100,000 penalty per absent day, 500,000 travel allowance) are hardcoded in `SalaryService.calculateSalaryMonthly`. The travel allowance is included in `finalSalary` but has no column of its own.
+The payroll formula is in `SalaryService.compute`. Its constants (working days, overtime rate, absence penalty, travel allowance) live in `payroll_settings`, one row per change, applied to whole months from `effective_month` (`PayrollSettingService.settingFor`). Changes that would alter a closed month are rejected; call `PayrollSettingService.lock` before reading settings in code that closes a month. The travel allowance is included in `finalSalary` but has no column of its own.
+
+`PayrollExportService` builds the payroll .xlsx and the payslip PDF from saved rows. `PayrollLine` is the only place that splits the amounts, and derives the travel allowance by subtraction. Fonts are embedded from `resources/fonts`; do not rely on system fonts or POI's `autoSizeColumn`.
 
 ### Security
 
-- Session cookie login; `SecurityConfig` maps paths to roles: `ADMIN` everything, `HR` everything except `/accounts`, `EMPLOYEE` only `/me/**`. A new controller path must be added there.
+- Session cookie login; `SecurityConfig` maps paths to roles: `ADMIN` everything, `HR` everything except `/accounts` and changing `/payroll-settings`, `EMPLOYEE` only `/me/**`. A new controller path must be added there.
 - CSRF uses the `XSRF-TOKEN` cookie and the `X-XSRF-TOKEN` header. Logout clears the cookie, so `src/api/http.js` first calls `GET /auth/me` when it is missing.
 - `AccountCheckFilter` rereads the account on every request, so locking, demoting or resetting a password ends open sessions at once.
 
@@ -73,14 +75,18 @@ The payroll formula and its constants (26 working days, 50,000 per overtime hour
 - `GlobalExceptionHandler` turns every `RuntimeException` into a 400 with `{timestamp, status, error}`, and `NotFoundException` into a 404. Unexpected bugs such as a null pointer therefore also appear as 400s.
 - Base salary lives only in `base_salaries`, one row per change, applied to whole months from `effective_month`. Changes that would alter the amount used in a closed month are rejected. `EmployeeResponseDTO.baseSalary` is the amount for the current month.
 - `AttendanceDay` is returned as is to HR; `/me/attendance/days` returns `MyAttendanceDayDTO`, without HR's note and username. `attendance_code` is stored normalised (`Employee.normalizeCode`: no leading zeros, upper case).
-- Employees who leave are resigned (`status`, `last_work_date`), not deleted, so `/employees` returns them too; filter with `isWorking` in the frontend. Deleting only works without attendance and payroll, because the foreign keys cascade.
+- Employees who leave are resigned (`status`, `last_work_date`), not deleted, so `/employees` returns them too; filter with `isWorking` in the frontend. Deleting only works without attendance and payroll, because those foreign keys cascade, and without contracts, whose key does not (tests must delete contracts before employees).
 - Employee update is partial: null fields are left alone (`departmentId` 0 clears the department, an empty `attendanceCode` clears the code), and a request that changes nothing returns 400. Phone uniqueness is checked in `EmployeeService` on create and update, but there is no database constraint for it.
+
+- Money is `BigDecimal`, rounded HALF_UP to 2 decimals; compare with `compareTo`.
+- Identity papers, bank accounts and tax codes live in `employee_profiles` and `dependents`; never add them to `EmployeeResponseDTO`, logs or error messages. `PUT /employees/{id}/profile` replaces the whole profile, unlike the partial employee update.
+- Holidays live in `holidays`, one row per date. `HolidayService.datesIn(month)` returns a month's holidays; changes lock the month and are rejected when it is closed.
 
 ### Frontend conventions
 
 - Routes use the hash (`#/luong`), because paths such as `/salary` belong to the API. A new page is one entry in `PAGES` in `src/App.jsx`; its `allowed` only hides the page, the backend enforces access.
-- `src/api/` wraps `fetch` with one file per backend controller. `http.js` throws an `Error` with the backend's `error` text and a `status`, and fires the window event `session-expired` on a 401.
-- Pages load data with TanStack Query and render it through `<Loaded>`, which handles loading, error and stale states. Query keys: `employees`, `departments`, `["base-salaries", id]`, `accounts`, `["attendance", month]`, `["attendance", month, employeeId]` (days), `["attendance", month, "review"]`, `["attendance-schedule"]`, `["salary", month]`, `["salary-status", month]`, `["salary-total", month]`, `["me", ...]`. Invalidate them after a change. Never store payroll data in `localStorage`; signing out clears the query cache.
+- `src/api/` wraps `fetch` with one file per backend controller. `http.js` throws an `Error` with the backend's `error` text and a `status`, and fires the window event `session-expired` on a 401. File downloads go through its `download()` and `<DownloadButton>`.
+- Pages load data with TanStack Query and render it through `<Loaded>`, which handles loading, error and stale states. Query keys: `employees`, `departments`, `["base-salaries", id]`, `accounts`, `["attendance", month]`, `["attendance", month, employeeId]` (days), `["attendance", month, "review"]`, `["attendance-schedule"]`, `["salary", month]`, `["salary-status", month]`, `["salary-total", month]`, `payroll-settings`, `["payroll-settings", month]`, `["holidays", year]`, `contracts`, `["contracts", "expiring"]`, `["contracts", "terminated"]`, `["employee-profile", id]`, `["dependents", id]`, `["me", ...]`. Invalidate them after a change. Never store payroll data in `localStorage`; signing out clears the query cache.
 - The selected month is shared by all pages through `useMonth()` and is changed with the `MonthPicker` that `<Page monthly>` shows.
 - Forms are uncontrolled: `Panel` (side panel for entering data) and `Dialog` (confirmations and passwords) pass the `FormData` as an object to `onSubmit`, and show whatever error it throws. `ViewPanel` is the read-only side panel.
 - `Table` hides columns marked `minor` when its container is narrow. Digits in tables come from Figtree, because those in Be Vietnam Pro are not tabular.

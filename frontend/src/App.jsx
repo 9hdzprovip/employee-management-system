@@ -10,11 +10,14 @@ import { ROLE_LABELS } from "./lib/format.js";
 import { MonthProvider, UserContext } from "./lib/session.jsx";
 import { AccountsPage } from "./pages/AccountsPage.jsx";
 import { AttendancePage } from "./pages/AttendancePage.jsx";
+import { ContractsPage } from "./pages/ContractsPage.jsx";
 import { DepartmentsPage } from "./pages/DepartmentsPage.jsx";
 import { EmployeesPage } from "./pages/EmployeesPage.jsx";
+import { HolidaysPage } from "./pages/HolidaysPage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { MyPage } from "./pages/MyPage.jsx";
 import { OverviewPage } from "./pages/OverviewPage.jsx";
+import { PayrollSettingsPage } from "./pages/PayrollSettingsPage.jsx";
 import { SalaryPage } from "./pages/SalaryPage.jsx";
 
 const isManager = (user) => user.role === "ADMIN" || user.role === "HR";
@@ -24,8 +27,11 @@ const PAGES = [
     { path: "/tong-quan", label: "Tổng quan", Component: OverviewPage, allowed: isManager },
     { path: "/nhan-vien", label: "Nhân viên", Component: EmployeesPage, allowed: isManager },
     { path: "/phong-ban", label: "Phòng ban", Component: DepartmentsPage, allowed: isManager },
+    { path: "/hop-dong", label: "Hợp đồng", Component: ContractsPage, allowed: isManager },
+    { path: "/ngay-le", label: "Ngày lễ", Component: HolidaysPage, allowed: isManager },
     { path: "/cham-cong", label: "Chấm công", Component: AttendancePage, allowed: isManager },
     { path: "/luong", label: "Bảng lương", Component: SalaryPage, allowed: isManager },
+    { path: "/cau-hinh-luong", label: "Cấu hình lương", Component: PayrollSettingsPage, allowed: isManager },
     { path: "/tai-khoan", label: "Tài khoản", Component: AccountsPage, allowed: (user) => user.role === "ADMIN" },
     { path: "/toi", label: "Lương của tôi", Component: MyPage, allowed: (user) => user.employeeId != null },
 ];

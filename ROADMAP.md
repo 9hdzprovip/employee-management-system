@@ -10,7 +10,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
 
 - Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
-- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V13 (V9 đến V12 thuộc các nhánh khác).
+- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V13.
 - Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
 
 ## Giai đoạn 0: Dọn dẹp
@@ -61,7 +61,7 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 ## Giai đoạn 2: Nghỉ phép có duyệt đơn
 
 - [x] **2.1 Chấm công theo ngày:** lưu từng ngày thay vì chỉ lưu tổng tháng, tổng tháng tính từ dữ liệu ngày. Tháng cũ chỉ có số tổng, phải giữ lại được.
-- [ ] **2.2 Ngày lễ:** danh sách ngày nghỉ lễ theo năm.
+- [x] **2.2 Ngày lễ:** danh sách ngày nghỉ lễ theo năm.
 - [ ] **2.3 Vai trò quản lý:** chỉ xem và duyệt đơn của người trong phòng mình. Kiểm tra ở backend, không chỉ ẩn trên giao diện.
 - [ ] **2.4 Đơn nghỉ phép:** nhân viên gửi → quản lý duyệt hoặc từ chối kèm lý do → đơn được duyệt tự vào chấm công.
 - [ ] **2.5 Số phép còn lại:** cấp theo năm, trừ khi đơn được duyệt.
@@ -75,21 +75,21 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 
 > Các con số dưới đây ghi theo hiểu biết lúc lập kế hoạch. **Phải tra lại văn bản hiện hành trước khi viết code.**
 
-- [ ] **3.1 Đưa hằng số ra cấu hình:** 26 ngày công, đơn giá tăng ca và phụ cấp đang viết cứng trong `SalaryService`. Lưu theo thời gian hiệu lực để tính lại tháng cũ vẫn đúng.
-- [ ] **3.2 Tăng ca theo hệ số:** ít nhất 150% ngày thường, 200% ngày nghỉ hằng tuần, 300% ngày lễ (hiện là 50.000 ₫/giờ cho mọi trường hợp). Cần 2.1 và 2.2.
+- [x] **3.1 Đưa hằng số ra cấu hình:** 26 ngày công, đơn giá tăng ca và phụ cấp đang viết cứng trong `SalaryService`. Lưu theo thời gian hiệu lực để tính lại tháng cũ vẫn đúng.
+- [ ] **3.2 Tăng ca theo hệ số:** ít nhất 150% ngày thường, 200% ngày nghỉ hằng tuần, 300% ngày lễ (hiện là 50.000 ₫/giờ cho mọi trường hợp). Cần 2.1 và 2.2. Ngày lễ lấy từ `HolidayService.datesIn`; ngày nghỉ bù chưa được phân biệt với ngày lễ, cần tra lại hệ số.
 - [ ] **3.3 Bỏ khoản phạt nghỉ không phép:** ngày đó vốn đã không được trả lương, và Bộ luật Lao động cấm phạt tiền thay cho kỷ luật lao động.
 - [ ] **3.4 Bảo hiểm bắt buộc:** người lao động thường đóng 10,5% (BHXH 8%, BHYT 1,5%, BHTN 1%), có mức trần.
-- [ ] **3.5 Thuế TNCN:** biểu lũy tiến, giảm trừ bản thân và người phụ thuộc.
-- [ ] **3.6 Phụ cấp, thưởng, khấu trừ:** lưu thành từng dòng của bảng lương. Hiện phụ cấp đi lại nằm trong `final_salary` mà không có cột riêng.
-- [ ] **3.7 Đổi kiểu tiền:** dùng `BigDecimal` thay cho `Double`.
-- [ ] **3.8 Xuất dữ liệu:** phiếu lương PDF cho nhân viên, bảng lương Excel cho HR.
+- [ ] **3.5 Thuế TNCN:** biểu lũy tiến, giảm trừ bản thân và người phụ thuộc. Dùng `DependentService.countsFor`, và chặn sửa người phụ thuộc làm đổi tháng đã chốt.
+- [ ] **3.6 Phụ cấp, thưởng, khấu trừ:** lưu thành từng dòng của bảng lương. Hiện phụ cấp đi lại nằm trong `final_salary` mà không có cột riêng. Khi có từng dòng thì thay phép trừ trong `PayrollLine`.
+- [x] **3.7 Đổi kiểu tiền:** dùng `BigDecimal` thay cho `Double`.
+- [x] **3.8 Xuất dữ liệu:** phiếu lương PDF cho nhân viên, bảng lương Excel cho HR.
 
 **Xong khi:** có test với vài hồ sơ mẫu đã tính tay (lương thấp, lương vượt trần bảo hiểm, có người phụ thuộc, có tăng ca ngày lễ).
 
 ## Giai đoạn 4: Hoàn thiện
 
-- [ ] Hợp đồng lao động: loại, thời hạn, nhắc sắp hết hạn.
-- [ ] Hồ sơ đầy đủ hơn: email, CCCD, tài khoản ngân hàng, mã số thuế, người phụ thuộc. Người phụ thuộc cần có trước khi làm 3.5.
+- [x] Hợp đồng lao động: loại, thời hạn, nhắc sắp hết hạn.
+- [x] Hồ sơ đầy đủ hơn: email, CCCD, tài khoản ngân hàng, mã số thuế, người phụ thuộc. Người phụ thuộc cần có trước khi làm 3.5.
 - [ ] Nhật ký thao tác: ai sửa lương, chốt lương, đổi quyền, vào lúc nào.
 - [ ] Quên mật khẩu và thông báo qua email.
 - [ ] Nhân viên gửi yêu cầu sửa thông tin cá nhân.
@@ -100,7 +100,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 ## Lưu ý kỹ thuật
 
-- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V14). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V15, vì V14 thuộc nhánh khác). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
@@ -118,6 +118,12 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Giữ `ON DELETE CASCADE` trong V1 vì khóa ngoại không có tên. `EmployeeService.deleteEmployee` chặn xóa khi còn chấm công hoặc lương.
 - 2026-12-24: Giữ bảng tổng tháng bên cạnh bảng chấm công từng ngày. Tháng cũ chỉ có số tổng, và bảng lương tiếp tục đọc số tổng nên không phải đổi.
 - 2026-12-24: Project dùng để xin việc nhưng phải sát thực tế, nên làm đơn nghỉ phép (giai đoạn 2) trước phần tính lương (giai đoạn 3).
+- 2026-12-24: Ngày lễ thuộc tháng đã chốt lương thì không thêm, sửa, xóa được, vì sẽ dùng để tính hệ số tăng ca. Chỉ chép tự động các ngày cố định theo dương lịch: 1/1, 30/4, 1/5, 2/9, 24/11 (từ năm 2026, Nghị quyết 28/2026/QH16) và 27/7 (từ năm 2027, Luật 52/2026/QH16). Ngày mới phải nhập tay ở năm đầu tiên. Ngày âm lịch và ngày nghỉ thứ hai của Quốc khánh luôn phải tự nhập.
+- 2026-12-24: Cấu hình lương đổi theo trọn tháng như lương cơ bản, chỉ `ADMIN` sửa, `HR` xem. Mức đầu tiên không xóa được. Không đổi được mức của tháng đã chốt.
+- 2026-12-24: Phiếu lương tính phụ cấp đi lại bằng phép trừ, vì khoản này chưa có cột riêng.
+- 2026-12-24: Hợp đồng chỉ chặn trong code mức 36 tháng và 180 ngày thử việc. Số lần ký và các mức thử việc khác tùy trường hợp nên không chặn.
+- 2026-12-24: Còn hợp đồng thì không xóa được nhân viên. Cho nghỉ việc không tự ghi ngày chấm dứt hợp đồng. Người còn làm mà hợp đồng đã chấm dứt và chưa ký mới vẫn được nhắc.
+- 2026-12-24: Giấy tờ để ở bảng riêng `employee_profiles`, không trả về trong `/employees`. PUT hồ sơ thay toàn bộ. Nhân viên chỉ xem được 4 số cuối.
 - 2026-12-24: Người không có lần chấm nào trong file thì không ghi gì, chỉ liệt kê. Họ có thể không dùng máy, và tính vắng sẽ trừ tiền của họ.
 - 2026-12-24: Đi muộn, về sớm chỉ ghi lại để xem, không trừ lương. Về muộn từ 30 phút thì hỏi nhân sự, vì tăng ca chỉ được trả khi đã duyệt.
 - 2026-12-24: Nhập lại từ máy không ghi đè ngày đã sửa tay. Ngày đã xác nhận mà giờ chấm không đổi thì không hỏi lại.

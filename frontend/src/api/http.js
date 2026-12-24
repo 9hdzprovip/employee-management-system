@@ -21,10 +21,10 @@ async function readError(res, fallback) {
 }
 
 /**
- * Gọi API. Trả về JSON, chuỗi, hoặc null khi response rỗng.
+ * Gọi API. Trả về JSON, chuỗi, hoặc null khi response rỗng. raw: trả về nguyên response.
  * Khi phiên đăng nhập hết hạn, phát sự kiện "session-expired" để App.jsx đưa về trang đăng nhập.
  */
-export async function request(url, { method = "GET", json, body, fallback = "Có lỗi xảy ra, vui lòng thử lại" } = {}) {
+export async function request(url, { method = "GET", json, body, raw = false, fallback = "Có lỗi xảy ra, vui lòng thử lại" } = {}) {
     const headers = {};
     if (json !== undefined) {
         headers["Content-Type"] = "application/json";
@@ -47,6 +47,24 @@ export async function request(url, { method = "GET", json, body, fallback = "Có
         if (res.status === 401 && !url.startsWith("/auth/")) window.dispatchEvent(new Event("session-expired"));
         throw error;
     }
+    if (raw) return res;
     if (res.status === 204) return null;
     return res.headers.get("Content-Type")?.includes("json") ? res.json() : res.text();
+}
+
+/** Tải file về máy với tên do backend đặt. Lỗi được ném ra như request(), trang không bị chuyển sang JSON. */
+export async function download(url, fallback) {
+    const res = await request(url, { raw: true, fallback });
+    let blob;
+    try {
+        blob = await res.blob();
+    } catch {
+        throw new ApiError("Mất kết nối khi đang tải file", 0);
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = res.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "";
+    link.click();
+    // Safari còn đọc blob một lúc sau khi bấm
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }

@@ -12,6 +12,7 @@ import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.NotFoundException;
 import com.example.Employee_management_system.repository.AccountRepository;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
+import com.example.Employee_management_system.repository.ContractRepository;
 import com.example.Employee_management_system.repository.DepartmentRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
@@ -19,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -34,6 +36,7 @@ public class EmployeeService {
     private final AttendanceMonthlyRepository attendanceRepository;
     private final SalaryMonthlyRepository salaryRepository;
     private final DepartmentRepository departmentRepository;
+    private final ContractRepository contractRepository;
     private final BaseSalaryService baseSalaryService;
 
     // Mapping method
@@ -42,7 +45,7 @@ public class EmployeeService {
     }
 
     private List<EmployeeResponseDTO> mapToResponse(List<Employee> employees) {
-        Map<Long, Double> baseSalaries = baseSalaryService.amountsFor(currentMonth());
+        Map<Long, BigDecimal> baseSalaries = baseSalaryService.amountsFor(currentMonth());
         return employees.stream().map(e -> mapToResponse(e, baseSalaries.get(e.getId()))).toList();
     }
 
@@ -50,7 +53,7 @@ public class EmployeeService {
         return YearMonth.now().toString();
     }
 
-    private EmployeeResponseDTO mapToResponse(Employee e, Double baseSalary) {
+    private EmployeeResponseDTO mapToResponse(Employee e, BigDecimal baseSalary) {
         return EmployeeResponseDTO.builder()
                 .id(e.getId())
                 .name(e.getName())
@@ -132,7 +135,7 @@ public class EmployeeService {
                 changed = true;
             }
         }
-        if (dto.getBaseSalary() != null && !dto.getBaseSalary().equals(baseSalaryService.amountFor(id, currentMonth()))) {
+        if (dto.getBaseSalary() != null && dto.getBaseSalary().compareTo(baseSalaryService.amountFor(id, currentMonth())) != 0) {
             throw new BadRequestException(
                     "Lương cơ bản giờ được đổi theo tháng áp dụng. Hãy tải lại trang rồi đổi trong mục Lương cơ bản.");
         }
@@ -238,6 +241,9 @@ public class EmployeeService {
         }
         if (attendanceRepository.existsByEmployeeId(id) || salaryRepository.existsByEmployeeId(id)) {
             throw new BadRequestException("Nhân viên đã có chấm công hoặc lương nên không xóa được. Hãy cho nghỉ việc.");
+        }
+        if (contractRepository.existsByEmployeeId(id)) {
+            throw new BadRequestException("Nhân viên còn hợp đồng nên không xóa được. Hãy cho nghỉ việc, hoặc xóa hợp đồng trước nếu nhập nhầm.");
         }
         // Tài khoản ADMIN/HR vẫn giữ lại, database tự gỡ liên kết với nhân viên
         accountRepository.findByEmployeeId(id)

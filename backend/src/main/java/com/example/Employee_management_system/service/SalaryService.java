@@ -2,6 +2,7 @@ package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.PayrollMonth;
+import com.example.Employee_management_system.entity.PayrollSetting;
 import com.example.Employee_management_system.entity.SalaryMonthly;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.AttendanceDayRepository;
@@ -11,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.util.List;
@@ -27,6 +30,7 @@ public class SalaryService {
     private final SalaryMonthlyRepository salaryRepo;
     private final BaseSalaryService baseSalaryService;
     private final PayrollMonthService payrollMonths;
+    private final PayrollSettingService payrollSettings;
 
     // Lỗi giữa chừng thì hoàn tác toàn bộ, không làm mất bảng lương cũ của tháng
     @Transactional
@@ -46,7 +50,7 @@ public class SalaryService {
      * @param expectedTotal tổng quỹ lương người dùng nhìn thấy khi bấm chốt
      */
     @Transactional
-    public PayrollMonth close(String month, double expectedTotal, String username) {
+    public PayrollMonth close(String month, BigDecimal expectedTotal, String username) {
         PayrollMonth row = payrollMonths.lockOpenMonth(month);
         YearMonth range = YearMonth.parse(month);
         long unchecked = dayRepo.countByWorkDateBetweenAndIssueNotNull(range.atDay(1), range.atEndOfMonth());
@@ -57,13 +61,17 @@ public class SalaryService {
         if (saved.isEmpty()) {
             throw new BadRequestException("Chưa tính lương tháng " + month);
         }
-        double total = saved.stream().mapToDouble(SalaryMonthly::getFinalSalary).sum();
-        if (Math.abs(total - expectedTotal) >= 1) {
+        BigDecimal total = saved.stream().map(SalaryMonthly::getFinalSalary).reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Trình duyệt cộng bằng số thực nên có thể lệch vài phần của một đồng
+        if (expectedTotal.compareTo(total.subtract(BigDecimal.ONE)) <= 0
+                || expectedTotal.compareTo(total.add(BigDecimal.ONE)) >= 0) {
             throw new BadRequestException("Bảng lương vừa được người khác tính lại. Hãy xem lại số liệu rồi chốt.");
         }
+        payrollSettings.lock();
         if (!sameAmounts(saved, compute(month))) {
             throw new BadRequestException(
-                    "Chấm công hoặc lương cơ bản đã thay đổi sau lần tính gần nhất. Hãy tính lại lương trước khi chốt.");
+                    "Chấm công, lương cơ bản hoặc cấu hình lương đã thay đổi sau lần tính gần nhất. "
+                            + "Hãy tính lại lương trước khi chốt.");
         }
         row.setClosedBy(username);
         row.setClosedAt(Instant.now());
@@ -83,24 +91,32 @@ public class SalaryService {
         });
     }
 
-    // Database làm tròn đến 2 chữ số thập phân
-    private boolean sameMoney(double a, double b) {
-        return Math.abs(a - b) < 0.01;
+    // equals coi 1.0 và 1.00 là khác nhau
+    private boolean sameMoney(BigDecimal a, BigDecimal b) {
+        return a.compareTo(b) == 0;
+    }
+
+    // Khớp với các cột NUMERIC(12,2) trong database
+    private BigDecimal roundMoney(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP);
     }
 
     private List<SalaryMonthly> compute(String month) {
-        // Mức lương của đúng tháng đang tính, để tính lại tháng cũ vẫn ra số cũ
-        Map<Long, Double> baseSalaries = baseSalaryService.amountsFor(month);
+        // Mức lương và cấu hình của đúng tháng đang tính, để tính lại tháng cũ vẫn ra số cũ
+        Map<Long, BigDecimal> baseSalaries = baseSalaryService.amountsFor(month);
+        PayrollSetting setting = payrollSettings.settingFor(month);
         return attendanceRepo.findByMonth(month).stream()
-                .map(att -> compute(att, baseSalaries.get(att.getEmployeeId())))
+                .map(att -> compute(att, baseSalaries.get(att.getEmployeeId()), setting))
                 .toList();
     }
 
-    private SalaryMonthly compute(AttendanceMonthly att, double baseSalary) {
-        double paidDays = att.getWorkDays() + att.getLeaveDays();
-        double overtimeSalary = att.getOvertimeHours() * 50000;
-        double absentPenalty = att.getAbsentDays() * 100000;
-        double travelAllowance = 500000; // cố định mỗi tháng
+    private SalaryMonthly compute(AttendanceMonthly att, BigDecimal baseSalary, PayrollSetting setting) {
+        BigDecimal paidDays = BigDecimal.valueOf(att.getWorkDays() + att.getLeaveDays());
+        // Nhân trước, chia sau, để chỉ làm tròn một lần
+        BigDecimal workSalary = baseSalary.multiply(paidDays)
+                .divide(setting.getStandardWorkDays(), 2, RoundingMode.HALF_UP);
+        BigDecimal overtimeSalary = roundMoney(setting.getOvertimeRate().multiply(BigDecimal.valueOf(att.getOvertimeHours())));
+        BigDecimal absentPenalty = roundMoney(setting.getAbsentPenalty().multiply(BigDecimal.valueOf(att.getAbsentDays())));
 
         return SalaryMonthly.builder()
                 .employeeId(att.getEmployeeId())
@@ -108,7 +124,7 @@ public class SalaryService {
                 .baseSalary(baseSalary)
                 .overtimeSalary(overtimeSalary)
                 .absentPenalty(absentPenalty)
-                .finalSalary(paidDays * baseSalary / 26 + overtimeSalary - absentPenalty + travelAllowance)
+                .finalSalary(workSalary.add(overtimeSalary).subtract(absentPenalty).add(setting.getTravelAllowance()))
                 .build();
     }
 

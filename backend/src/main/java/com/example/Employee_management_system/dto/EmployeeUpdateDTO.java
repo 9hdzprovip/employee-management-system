@@ -3,6 +3,7 @@ package com.example.Employee_management_system.dto;
 import com.example.Employee_management_system.entity.EmployeeStatus;
 import lombok.*;
 import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /** Lương cơ bản đổi qua /employees/{id}/base-salaries, vì cần biết áp dụng từ tháng nào. */
@@ -25,7 +26,7 @@ public class EmployeeUpdateDTO {
     private Long departmentId;
     private LocalDate hireDate;
     /** Chỉ để báo lỗi cho client cũ còn gửi trường này, thay vì âm thầm bỏ qua */
-    private Double baseSalary;
+    private BigDecimal baseSalary;
     private EmployeeStatus status;
     /** Chuỗi rỗng là bỏ mã, vì null nghĩa là không đổi */
     @Size(max = 20, message = "Mã chấm công tối đa 20 ký tự")
