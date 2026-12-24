@@ -594,6 +594,15 @@ select:focus {
     color: var(--green-900);
 }
 
+.confirm-inline {
+    display: inline-flex;
+    margin: -0.375rem 0;
+}
+
+td .icon-button {
+    margin: -0.375rem 0 -0.375rem auto;
+}
+
 .closed {
     display: flex;
     align-items: center;

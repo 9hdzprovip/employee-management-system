@@ -31,8 +31,8 @@ public class SalaryController {
     }
 
     @PostMapping("/close")
-    public PayrollMonth close(@RequestParam String month, Principal principal) {
-        return salaryService.close(month, principal.getName());
+    public PayrollMonth close(@RequestParam String month, @RequestParam double total, Principal principal) {
+        return salaryService.close(month, total, principal.getName());
     }
 
     @PostMapping("/reopen")

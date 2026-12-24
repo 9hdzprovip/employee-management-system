@@ -7,7 +7,7 @@ import { Dialog, Field, Panel } from "../components/Form.jsx";
 import { Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
-import { employeeCode, ROLE_LABELS } from "../lib/format.js";
+import { employeeCode, isWorking, ROLE_LABELS } from "../lib/format.js";
 import { useUser } from "../lib/session.jsx";
 
 const ROLES = [
@@ -64,7 +64,7 @@ function AccountPanel({ account, isSelf, accounts, employees, onClose, onSaved, 
             <Field label="Gắn với nhân viên" hint={role === "EMPLOYEE" ? "Bắt buộc, để biết hiện lương của ai" : "Không bắt buộc. Có gắn thì xem được lương của mình"}>
                 <select name="employeeId" required={role === "EMPLOYEE"} defaultValue={account?.employeeId ?? ""}>
                     <option value="">Không gắn</option>
-                    {employees.filter((e) => !taken.has(e.id)).map((e) => <option key={e.id} value={e.id}>{employeeCode(e.id)} {e.name}</option>)}
+                    {employees.filter((e) => !taken.has(e.id) && (isWorking(e) || e.id === account?.employeeId)).map((e) => <option key={e.id} value={e.id}>{employeeCode(e.id)} {e.name}</option>)}
                 </select>
             </Field>
             {account && !isSelf && (

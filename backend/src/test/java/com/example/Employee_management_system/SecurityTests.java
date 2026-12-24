@@ -5,6 +5,7 @@ import com.example.Employee_management_system.dto.AccountUpdateDTO;
 import com.example.Employee_management_system.entity.Employee;
 import com.example.Employee_management_system.entity.Role;
 import com.example.Employee_management_system.entity.SalaryMonthly;
+import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.AccountRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -216,8 +218,11 @@ class SecurityTests {
         mockMvc.perform(get("/employees").session(boss)).andExpect(jsonPath("$[0].name").value("An"));
         mockMvc.perform(get("/stats/employees/total").session(boss)).andExpect(jsonPath("$.totalEmployees").value(0));
 
-        mockMvc.perform(post("/employees/" + an + "/reinstate").session(boss).with(csrf()))
-                .andExpect(jsonPath("$.status").value("ACTIVE")).andExpect(jsonPath("$.lastWorkDate").isEmpty());
+        assertThrows(BadRequestException.class,
+                () -> accountService.update(anAccountId, new AccountUpdateDTO(Role.EMPLOYEE, true, an), bossId));
+
+        mockMvc.perform(reinstate(an, "PROBATION").session(boss))
+                .andExpect(jsonPath("$.status").value("PROBATION")).andExpect(jsonPath("$.lastWorkDate").isEmpty());
         tryLogin("an", PASSWORD).andExpect(status().isUnauthorized());
     }
 
@@ -229,8 +234,13 @@ class SecurityTests {
         }
         mockMvc.perform(put("/employees/" + an).session(boss).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"status\":\"RESIGNED\"}")).andExpect(status().isBadRequest());
-        mockMvc.perform(post("/employees/" + an + "/reinstate").session(boss).with(csrf())).andExpect(status().isBadRequest());
+        mockMvc.perform(reinstate(an, "ACTIVE").session(boss)).andExpect(status().isBadRequest());
         assertTrue(accountRepo.findById(anAccountId).orElseThrow().isEnabled());
+    }
+
+    private MockHttpServletRequestBuilder reinstate(Long id, String status) {
+        return post("/employees/" + id + "/reinstate").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"" + status + "\"}");
     }
 
     private MockHttpServletRequestBuilder resign(Long id, String date) {

@@ -14,8 +14,8 @@ export const deleteEmployee = (id) =>
 export const resignEmployee = (id, lastWorkDate) =>
     request(`/employees/${id}/resign`, { method: "POST", json: { lastWorkDate }, fallback: "Không thể cho nghỉ việc" });
 
-export const reinstateEmployee = (id) =>
-    request(`/employees/${id}/reinstate`, { method: "POST", fallback: "Không thể nhận lại nhân viên" });
+export const reinstateEmployee = (id, status) =>
+    request(`/employees/${id}/reinstate`, { method: "POST", json: { status }, fallback: "Không thể nhận lại nhân viên" });
 
 export const getBaseSalaries = (id) =>
     request(`/employees/${id}/base-salaries`, { fallback: "Không thể tải lịch sử lương cơ bản" });

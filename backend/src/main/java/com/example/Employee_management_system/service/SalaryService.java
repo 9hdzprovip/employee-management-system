@@ -37,13 +37,21 @@ public class SalaryService {
         salaryRepo.saveAll(salaries);
     }
 
-    /** Chốt xong thì không tính lại lương hay tải lại chấm công được nữa. */
+    /**
+     * Chốt xong thì không tính lại lương hay tải lại chấm công được nữa.
+     *
+     * @param expectedTotal tổng quỹ lương người dùng nhìn thấy khi bấm chốt
+     */
     @Transactional
-    public PayrollMonth close(String month, String username) {
+    public PayrollMonth close(String month, double expectedTotal, String username) {
         PayrollMonth row = payrollMonths.lockOpenMonth(month);
         List<SalaryMonthly> saved = salaryRepo.findByMonth(month);
         if (saved.isEmpty()) {
             throw new BadRequestException("Chưa tính lương tháng " + month);
+        }
+        double total = saved.stream().mapToDouble(SalaryMonthly::getFinalSalary).sum();
+        if (Math.abs(total - expectedTotal) >= 1) {
+            throw new BadRequestException("Bảng lương vừa được người khác tính lại. Hãy xem lại số liệu rồi chốt.");
         }
         if (!sameAmounts(saved, compute(month))) {
             throw new BadRequestException(

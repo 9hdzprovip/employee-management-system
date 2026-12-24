@@ -74,5 +74,7 @@ class DepartmentTests {
                 () -> employeeService.updateEmployee(an, EmployeeUpdateDTO.builder().departmentId(999L).build()));
         assertEquals(sales, employeeService.updateEmployee(an, EmployeeUpdateDTO.builder().departmentId(sales).build())
                 .getDepartmentId());
+        assertNull(employeeService.updateEmployee(an, EmployeeUpdateDTO.builder()
+                .departmentId(EmployeeUpdateDTO.NO_DEPARTMENT).build()).getDepartmentId());
     }
 }

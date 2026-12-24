@@ -12,6 +12,9 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @Builder
 public class EmployeeUpdateDTO {
+    /** Gửi departmentId bằng giá trị này để bỏ nhân viên khỏi phòng ban, vì null nghĩa là không đổi */
+    public static final long NO_DEPARTMENT = 0;
+
     private String name;
     private String gender;
     @Past(message = "Ngày sinh phải ở trong quá khứ")
@@ -21,5 +24,7 @@ public class EmployeeUpdateDTO {
     private String position;
     private Long departmentId;
     private LocalDate hireDate;
+    /** Chỉ để báo lỗi cho client cũ còn gửi trường này, thay vì âm thầm bỏ qua */
+    private Double baseSalary;
     private EmployeeStatus status;
 }

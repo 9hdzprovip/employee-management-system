@@ -4,6 +4,7 @@ import com.example.Employee_management_system.dto.BaseSalaryDTO;
 import com.example.Employee_management_system.dto.EmployeeCreateDTO;
 import com.example.Employee_management_system.dto.EmployeeResponseDTO;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
+import com.example.Employee_management_system.dto.ReinstateDTO;
 import com.example.Employee_management_system.dto.ResignDTO;
 import com.example.Employee_management_system.entity.BaseSalary;
 import com.example.Employee_management_system.service.BaseSalaryService;
@@ -58,8 +59,8 @@ public class EmployeeController {
     }
 
     @PostMapping("/{id}/reinstate")
-    public EmployeeResponseDTO reinstate(@PathVariable Long id) {
-        return employeeService.reinstate(id);
+    public EmployeeResponseDTO reinstate(@PathVariable Long id, @Valid @RequestBody ReinstateDTO dto) {
+        return employeeService.reinstate(id, dto.getStatus());
     }
 
     @GetMapping("/{id}/base-salaries")

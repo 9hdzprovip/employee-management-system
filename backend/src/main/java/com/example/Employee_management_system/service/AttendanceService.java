@@ -2,6 +2,7 @@ package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
+import com.example.Employee_management_system.entity.Employee;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.YearMonth;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -53,12 +55,17 @@ public class AttendanceService {
             }
         }
 
-        // 3) Validate employee tồn tại
+        // 3) Validate employee tồn tại và chưa nghỉ việc vào ngày đó
+        Map<Long, Employee> employees = employeeRepo.findAll().stream()
+                .collect(Collectors.toMap(Employee::getId, Function.identity()));
         for (DailyRecord r : records) {
-            if (!employeeRepo.existsById(r.getEmployeeId())) {
-                throw new RuntimeException(
-                        "Employee ID không tồn tại: " + r.getEmployeeId()
-                );
+            Employee employee = employees.get(r.getEmployeeId());
+            if (employee == null) {
+                throw new BadRequestException("Mã nhân viên không tồn tại: " + r.getEmployeeId());
+            }
+            if (employee.getLastWorkDate() != null && r.getDate().isAfter(employee.getLastWorkDate())) {
+                throw new BadRequestException(employee.getName() + " (mã " + employee.getId() + ") đã nghỉ việc từ sau ngày "
+                        + employee.getLastWorkDate() + ", nhưng file có dòng ngày " + r.getDate());
             }
         }
 

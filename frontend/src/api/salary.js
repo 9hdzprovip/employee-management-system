@@ -10,8 +10,9 @@ export const getSalaryByMonth = (month) =>
 export const getPayrollStatus = (month) =>
     request(`/salary/status?month=${encodeURIComponent(month)}`, { fallback: "Không thể tải trạng thái bảng lương" });
 
-export const closePayroll = (month) =>
-    request(`/salary/close?month=${encodeURIComponent(month)}`, { method: "POST", fallback: "Không thể chốt lương" });
+// total: tổng quỹ lương đang hiện, để không chốt nhầm bảng lương vừa bị người khác tính lại
+export const closePayroll = (month, total) =>
+    request(`/salary/close?month=${encodeURIComponent(month)}&total=${total}`, { method: "POST", fallback: "Không thể chốt lương" });
 
 export const reopenPayroll = (month) =>
     request(`/salary/reopen?month=${encodeURIComponent(month)}`, { method: "POST", fallback: "Không thể mở lại bảng lương" });

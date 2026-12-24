@@ -5,6 +5,7 @@ import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.dto.EmployeeUpdateDTO;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.Employee;
+import com.example.Employee_management_system.entity.PayrollMonth;
 import com.example.Employee_management_system.entity.SalaryMonthly;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
@@ -29,6 +30,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -168,17 +172,73 @@ class DataIntegrityTests {
         assertEquals(30_000_000.0, baseSalaryService.amountFor(an, MONTH));
     }
 
+    private PayrollMonth close() {
+        return salaryService.close(MONTH, salaryRepo.findByMonth(MONTH).stream()
+                .mapToDouble(SalaryMonthly::getFinalSalary).sum(), "hr");
+    }
+
+    @Test
+    void closingNeedsTheTotalTheUserSaw() {
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 0.0)), MONTH);
+        salaryService.calculateSalaryMonthly(MONTH);
+        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, 1_400_000, "hr"));
+        assertTrue(salaryService.close(MONTH, 1_500_000, "hr").isClosed());
+    }
+
+    @Test
+    void baseSalaryOfAClosedMonthCannotChange() {
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 0.0)), MONTH);
+        salaryService.calculateSalaryMonthly(MONTH);
+        close();
+
+        assertThrows(BadRequestException.class, () -> baseSalaryService.save(an, new BaseSalaryDTO("2024-01", 1.0)));
+        assertThrows(BadRequestException.class, () -> baseSalaryService.save(an, new BaseSalaryDTO(MONTH, 1.0)));
+        assertEquals(26_000_000.0, baseSalaryService.amountFor(an, MONTH));
+        // Tháng sau, và người không có trong bảng lương đã chốt, thì vẫn đổi được
+        baseSalaryService.save(an, new BaseSalaryDTO("2026-12", 30_000_000.0));
+        baseSalaryService.save(binh, new BaseSalaryDTO("2024-01", 30_000_000.0));
+    }
+
+    @Test
+    void deletingLevelsAtTheSameTimeKeepsOne() throws Exception {
+        baseSalaryService.save(an, new BaseSalaryDTO("2025-01", 30_000_000.0));
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        for (String month : List.of("2024-01", "2025-01")) {
+            pool.submit(() -> baseSalaryService.delete(an, month));
+        }
+        pool.shutdown();
+        assertTrue(pool.awaitTermination(10, TimeUnit.SECONDS));
+        assertEquals(1, baseSalaryService.getHistory(an).size());
+    }
+
+    @Test
+    void noAttendanceAfterTheLastWorkDate() {
+        employeeService.resign(an, DAY);
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 0.0)), MONTH);
+        BadRequestException error = assertThrows(BadRequestException.class, () -> attendanceService.processAttendance(
+                List.of(new DailyRecord(an, DAY.plusDays(1), "WORK", 0.0)), MONTH));
+        assertTrue(error.getMessage().contains("An"));
+    }
+
+    @Test
+    void updatingRejectsAChangedBaseSalaryInsteadOfIgnoringIt() {
+        assertThrows(BadRequestException.class, () -> employeeService.updateEmployee(an,
+                EmployeeUpdateDTO.builder().position("Quản lý").baseSalary(1.0).build()));
+        assertEquals("Nhân viên", employeeRepo.findById(an).orElseThrow().getPosition());
+        employeeService.updateEmployee(an, EmployeeUpdateDTO.builder().position("Quản lý").baseSalary(26_000_000.0).build());
+    }
+
     @Test
     void aClosedMonthCannotChangeUntilReopened() {
         List<DailyRecord> records = List.of(new DailyRecord(an, DAY, "WORK", 1.0));
         attendanceService.processAttendance(records, MONTH);
-        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, "hr"));
+        assertThrows(BadRequestException.class, () -> close());
         salaryService.calculateSalaryMonthly(MONTH);
-        assertEquals("hr", salaryService.close(MONTH, "hr").getClosedBy());
+        assertEquals("hr", close().getClosedBy());
 
         assertThrows(BadRequestException.class, () -> salaryService.calculateSalaryMonthly(MONTH));
         assertThrows(BadRequestException.class, () -> attendanceService.processAttendance(records, MONTH));
-        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, "hr"));
+        assertThrows(BadRequestException.class, () -> close());
         assertEquals(1, salaryRepo.findByMonth(MONTH).size());
 
         payrollMonths.reopen(MONTH);
@@ -194,13 +254,13 @@ class DataIntegrityTests {
         salaryService.calculateSalaryMonthly(MONTH);
 
         baseSalaryService.save(an, new BaseSalaryDTO(MONTH, 11_000_000.0));
-        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, "hr"));
+        assertThrows(BadRequestException.class, () -> close());
         baseSalaryService.delete(an, MONTH);
 
         attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "ABSENT", 0.0)), MONTH);
-        assertThrows(BadRequestException.class, () -> salaryService.close(MONTH, "hr"));
+        assertThrows(BadRequestException.class, () -> close());
         attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 0.0)), MONTH);
-        assertTrue(salaryService.close(MONTH, "hr").isClosed());
+        assertTrue(close().isClosed());
     }
 
     @Test

@@ -12,6 +12,9 @@ export function BaseSalaryDialog({ employee, onClose }) {
     const queryClient = useQueryClient();
     const toast = useToast();
     const [error, setError] = useState("");
+    // Tháng của mức đang chờ xác nhận xóa
+    const [removing, setRemoving] = useState(null);
+    const [pending, setPending] = useState(false);
     const query = useQuery({ queryKey: ["base-salaries", employee.id], queryFn: () => getBaseSalaries(employee.id), placeholderData: undefined });
 
     const refresh = () => Promise.all([
@@ -21,11 +24,15 @@ export function BaseSalaryDialog({ employee, onClose }) {
 
     async function remove(month) {
         setError("");
+        setPending(true);
         try {
             await deleteBaseSalary(employee.id, month);
             await refresh();
         } catch (e) {
             setError(e.message);
+        } finally {
+            setPending(false);
+            setRemoving(null);
         }
     }
 
@@ -50,9 +57,14 @@ export function BaseSalaryDialog({ employee, onClose }) {
                                     <td>{Number(level.effectiveMonth.slice(5))}/{level.effectiveMonth.slice(0, 4)}</td>
                                     <td className="num">{formatNumber(level.amount, 0)}</td>
                                     <td className="num">
-                                        {levels.length > 1 && (
-                                            <button type="button" className="icon-button" aria-label={`Xóa mức áp dụng từ ${monthName(level.effectiveMonth)}`} onClick={() => remove(level.effectiveMonth)}><Trash2 aria-hidden /></button>
-                                        )}
+                                        {levels.length > 1 && (removing === level.effectiveMonth ? (
+                                            <span className="confirm-inline">
+                                                <button type="button" className="button button-text-danger" disabled={pending} onClick={() => remove(level.effectiveMonth)}>Xóa</button>
+                                                <button type="button" className="button button-text" disabled={pending} autoFocus onClick={() => setRemoving(null)}>Giữ</button>
+                                            </span>
+                                        ) : (
+                                            <button type="button" className="icon-button" disabled={pending} aria-label={`Xóa mức áp dụng từ ${monthName(level.effectiveMonth)}`} onClick={() => setRemoving(level.effectiveMonth)}><Trash2 aria-hidden /></button>
+                                        ))}
                                     </td>
                                 </tr>
                             ))}

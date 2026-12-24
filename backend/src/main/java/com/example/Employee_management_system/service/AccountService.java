@@ -5,6 +5,7 @@ import com.example.Employee_management_system.dto.AccountResponseDTO;
 import com.example.Employee_management_system.dto.AccountUpdateDTO;
 import com.example.Employee_management_system.entity.Account;
 import com.example.Employee_management_system.entity.Employee;
+import com.example.Employee_management_system.entity.EmployeeStatus;
 import com.example.Employee_management_system.entity.Role;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.NotFoundException;
@@ -54,7 +55,7 @@ public class AccountService {
         if (accountRepo.existsByUsername(username)) {
             throw new BadRequestException("Tên đăng nhập đã tồn tại: " + username);
         }
-        checkEmployee(dto.getRole(), dto.getEmployeeId(), null);
+        checkEmployee(dto.getRole(), dto.getEmployeeId(), true, null);
         return toResponse(accountRepo.save(Account.builder()
                 .username(username)
                 .passwordHash(hash(dto.getPassword()))
@@ -71,7 +72,7 @@ public class AccountService {
         if (id.equals(currentId) && (dto.getRole() != Role.ADMIN || !dto.getEnabled())) {
             throw new BadRequestException("Không thể tự khóa hoặc tự bỏ quyền quản trị của mình");
         }
-        checkEmployee(dto.getRole(), dto.getEmployeeId(), id);
+        checkEmployee(dto.getRole(), dto.getEmployeeId(), dto.getEnabled(), id);
         account.setRole(dto.getRole());
         account.setEnabled(dto.getEnabled());
         account.setEmployeeId(dto.getEmployeeId());
@@ -106,15 +107,17 @@ public class AccountService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản!"));
     }
 
-    private void checkEmployee(Role role, Long employeeId, Long accountId) {
+    private void checkEmployee(Role role, Long employeeId, boolean enabled, Long accountId) {
         if (employeeId == null) {
             if (role == Role.EMPLOYEE) {
                 throw new BadRequestException("Tài khoản nhân viên phải gắn với một nhân viên");
             }
             return;
         }
-        if (!employeeRepo.existsById(employeeId)) {
-            throw new BadRequestException("Nhân viên không tồn tại: " + employeeId);
+        Employee employee = employeeRepo.findById(employeeId)
+                .orElseThrow(() -> new BadRequestException("Nhân viên không tồn tại: " + employeeId));
+        if (role == Role.EMPLOYEE && enabled && employee.getStatus() == EmployeeStatus.RESIGNED) {
+            throw new BadRequestException(employee.getName() + " đã nghỉ việc nên không mở tài khoản nhân viên được");
         }
         accountRepo.findByEmployeeId(employeeId)
                 .filter(other -> !other.getId().equals(accountId))
