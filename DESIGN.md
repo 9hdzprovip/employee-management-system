@@ -119,6 +119,7 @@ Bo góc 5px, hộp thoại 8px. Đường đứt nét chỉ dùng cho ô thả f
 - **Tranh đăng nhập (`OfficeScene`):** toà văn phòng lúc chiều tối, mỗi ô cửa sáng đèn là một người đang làm việc. Vẽ bằng SVG, mảng màu phẳng. Khi mở trang, đèn các phòng lần lượt bật lên trong khoảng 1,4 giây.
 - **Menu:** trang đang mở là thẻ trắng nối liền vào mặt giấy.
 - **Bảng:** đường kẻ đầu bảng 2px, tiêu đề cột bấm để sắp xếp. Số căn phải, đơn vị ghi ở tên cột.
+- **Lịch từng ngày (`DayCalendar`):** một tháng của một người, tuần bắt đầu từ thứ hai. Vạch trên mỗi ngày dùng cùng màu với bảng chấm công và luôn có chữ Làm, Phép, Vắng.
 - **Khung nhập liệu (`Panel`):** thêm, sửa, tải file. Lỗi hiện ngay trên nút lưu.
 - **Hộp thoại (`Dialog`):** chỉ để xác nhận thao tác mất dữ liệu và đổi mật khẩu.
 - **Trạng thái:** đang tải hiện khung chờ, lỗi có nút "Thử lại", trang trống nói rõ bước tiếp theo.

@@ -135,6 +135,8 @@ Test dùng database H2 trong bộ nhớ nên không cần PostgreSQL.
 
 Tải lại file chấm công của một tháng sẽ thay toàn bộ dữ liệu chấm công của tháng đó. Sau khi tải lại, cần tính lương lại. Nếu file có lỗi, dữ liệu cũ được giữ nguyên.
 
+Bấm vào tên một người ở trang **Chấm công** để xem từng ngày. Tháng nhập từ khi hệ thống chỉ lưu số tổng sẽ không có từng ngày, trừ khi tải lại file.
+
 ### Định dạng file Excel
 
 Dữ liệu nằm ở sheet đầu tiên. Dòng đầu là tiêu đề, các cột phải đúng thứ tự sau:
@@ -172,6 +174,7 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/auth/me` | Tài khoản đang đăng nhập |
 | PUT | `/auth/password` | Đổi mật khẩu của mình |
 | GET | `/me/profile`, `/me/attendance`, `/me/salary` | Hồ sơ, chấm công, lương của mình |
+| GET | `/me/attendance/days?month=` | Chấm công từng ngày của mình |
 | GET, POST | `/accounts` | Danh sách, thêm tài khoản (chỉ `ADMIN`) |
 | PUT, DELETE | `/accounts/{id}` | Sửa, xóa tài khoản (chỉ `ADMIN`) |
 | PUT | `/accounts/{id}/password` | Đặt lại mật khẩu (chỉ `ADMIN`) |
@@ -189,6 +192,7 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | PUT, DELETE | `/departments/{id}` | Sửa, xóa phòng ban |
 | POST | `/attendance/upload` | Tải file chấm công (form-data: `file`, `month`) |
 | GET | `/attendance?month=` | Chấm công theo tháng |
+| GET | `/attendance/days?employeeId=&month=` | Chấm công từng ngày của một người |
 | POST | `/salary/calculate?month=` | Tính lương tháng |
 | GET | `/salary?month=` | Bảng lương theo tháng |
 | GET | `/salary/status?month=` | Tháng đã chốt chưa, ai chốt, lúc nào |
