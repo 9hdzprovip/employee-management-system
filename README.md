@@ -14,6 +14,7 @@
 - **Bảng lương**: tính lương tháng từ chấm công và lương cơ bản, chốt lương, xuất bảng lương Excel và phiếu lương PDF.
 - **Cấu hình lương**: số ngày công chuẩn, tiền tăng ca, tiền phạt và phụ cấp, đổi theo tháng.
 - **Tài khoản**: tạo, khóa, phân quyền, đặt lại mật khẩu.
+- **Phòng tôi quản lý**: trưởng phòng xem ngày công của người trong phòng mình.
 - **Lương của tôi**: nhân viên tự xem ngày công, lương và hồ sơ của mình, tải phiếu lương.
 
 ### Phân quyền
@@ -23,6 +24,8 @@
 | Quản trị viên (`ADMIN`) | Mọi việc của Nhân sự, thêm quản lý tài khoản |
 | Nhân sự (`HR`) | Quản lý nhân viên, chấm công, bảng lương, xem tổng quan |
 | Nhân viên (`EMPLOYEE`) | Chỉ xem hồ sơ, chấm công và lương của mình |
+
+Trưởng phòng không phải một quyền riêng: ai đang được chọn làm trưởng phòng ở trang Phòng ban thì xem thêm được ngày công của người trong phòng đó, nhưng không xem được lương và giấy tờ của họ.
 
 ## Công nghệ
 
@@ -177,12 +180,15 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | --- | --- | --- |
 | POST | `/auth/login` | Đăng nhập (form: `username`, `password`) |
 | POST | `/auth/logout` | Đăng xuất |
-| GET | `/auth/me` | Tài khoản đang đăng nhập |
+| GET | `/auth/me` | Tài khoản đang đăng nhập, `managesTeam` cho biết có đang là trưởng phòng |
 | PUT | `/auth/password` | Đổi mật khẩu của mình |
 | GET | `/me/profile`, `/me/attendance`, `/me/salary` | Hồ sơ, chấm công, lương của mình |
 | GET | `/me/attendance/days?month=` | Chấm công từng ngày của mình |
 | GET | `/me/payslip?month=` | Phiếu lương PDF của mình |
 | GET | `/me/personal-info`, `/me/dependents` | Giấy tờ (chỉ hiện 4 số cuối) và người phụ thuộc của mình |
+| GET | `/team/members` | Người trong các phòng mình quản lý (chỉ trưởng phòng) |
+| GET | `/team/attendance?month=` | Chấm công tháng của họ |
+| GET | `/team/attendance/days?employeeId=&month=` | Chấm công từng ngày của một người trong số đó |
 | GET, POST | `/accounts` | Danh sách, thêm tài khoản (chỉ `ADMIN`) |
 | PUT, DELETE | `/accounts/{id}` | Sửa, xóa tài khoản (chỉ `ADMIN`) |
 | PUT | `/accounts/{id}/password` | Đặt lại mật khẩu (chỉ `ADMIN`) |
