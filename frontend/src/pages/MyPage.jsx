@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { getMyAttendance, getMyProfile, getMySalary } from "../api/me.js";
+import { downloadMyPayslip, getMyAttendance, getMyProfile, getMySalary } from "../api/me.js";
+import { DownloadButton } from "../components/DownloadButton.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
-import { employeeCode, formatDate, formatMoney, formatNumber } from "../lib/format.js";
+import { employeeCode, formatDate, formatMoney, formatNumber, monthName } from "../lib/format.js";
 
 const money = (value) => (value == null ? "—" : formatNumber(value, 0));
 
@@ -22,6 +23,7 @@ const columns = [
     { label: "Tiền tăng ca", num: true, minor: true, cell: (r) => money(r.overtimeSalary) },
     { label: "Phạt", num: true, cell: (r) => (r.absentPenalty ? <span className="bad">−{money(r.absentPenalty)}</span> : money(r.absentPenalty)) },
     { label: "Thực nhận (₫)", num: true, cell: (r) => <strong>{r.finalSalary == null ? "Chưa tính" : money(r.finalSalary)}</strong> },
+    { label: "Phiếu", num: true, cell: (r) => r.finalSalary != null && <DownloadButton label={`Tải phiếu lương ${monthName(r.month)}`} load={() => downloadMyPayslip(r.month)} /> },
 ];
 
 export function MyPage() {
