@@ -4,14 +4,12 @@ import { Link } from "react-router";
 import { getAttendanceByMonth, getAttendanceReview } from "../api/attendance.js";
 import { getExpiringContracts, getTerminatedContracts } from "../api/contracts.js";
 import { getEmployees } from "../api/employees.js";
-import { getLeave } from "../api/leave.js";
-import { getOvertime } from "../api/overtime.js";
-import { getWaitingProfileRequests } from "../api/profileRequests.js";
 import { getPayrollStatus, getSalaryByMonth } from "../api/salary.js";
 import { getTotalSalary } from "../api/stats.js";
 import { Figures, Loaded, Page } from "../components/Page.jsx";
-import { daysUntil, formatDateTime, formatMoney, formatMoneyShort, formatNumber, isEmployedIn, isWorking, monthName, shiftMonth, sum, today, toMonth } from "../lib/format.js";
+import { daysUntil, formatDateTime, formatMoney, formatMoneyShort, formatNumber, isEmployedIn, isWorking, monthName, shiftMonth, sum, toMonth } from "../lib/format.js";
 import { useMonth } from "../lib/session.jsx";
+import { WAITING } from "../lib/waiting.js";
 
 const STATE_ICONS = { done: CircleCheck, todo: CircleDashed, warning: TriangleAlert, overdue: TriangleAlert };
 
@@ -78,9 +76,8 @@ function contractTask(expiring, terminated, names) {
     };
 }
 
-/** Đơn chờ duyệt trong năm nay. kind: "nghỉ phép" hoặc "tăng ca" */
-function requestTask(kind, requests, to) {
-    const pending = requests.filter((r) => r.status === "PENDING");
+/** pending: đơn chờ duyệt. kind: "nghỉ phép" hoặc "tăng ca" */
+function requestTask(kind, pending, to) {
     return { title: `${pending.length} đơn ${kind} chờ duyệt`, to, action: "Xem đơn", people: pending.map((r) => r.employeeName) };
 }
 
@@ -184,10 +181,9 @@ export function OverviewPage() {
     const previousMonth = shiftMonth(month, -1);
     const { data: previousTotal } = useQuery({ queryKey: ["salary-total", previousMonth], queryFn: () => getTotalSalary(previousMonth), placeholderData: undefined });
 
-    const thisYear = Number(today().slice(0, 4));
-    const leaveQuery = useQuery({ queryKey: ["leave", thisYear], queryFn: () => getLeave(thisYear), staleTime: 0 });
-    const overtimeQuery = useQuery({ queryKey: ["overtime", thisYear], queryFn: () => getOvertime(thisYear), staleTime: 0 });
-    const profileRequestsQuery = useQuery({ queryKey: ["profile-requests", "waiting"], queryFn: getWaitingProfileRequests, staleTime: 0 });
+    const leaveQuery = useQuery({ ...WAITING.leave, staleTime: 0 });
+    const overtimeQuery = useQuery({ ...WAITING.overtime, staleTime: 0 });
+    const profileRequestsQuery = useQuery({ ...WAITING.profile, staleTime: 0 });
 
     const salary = salaryQuery.data ?? [];
     const attendance = attendanceQuery.data ?? [];

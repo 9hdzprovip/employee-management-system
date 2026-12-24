@@ -6,15 +6,13 @@ import {
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import { changeEmail, changePassword, getCurrentUser, isMailEnabled, logout } from "./api/auth.js";
-import { getLeave, getTeamLeave } from "./api/leave.js";
-import { getOvertime, getTeamOvertime } from "./api/overtime.js";
-import { getWaitingProfileRequests } from "./api/profileRequests.js";
 import { Dialog, Field, PasswordField } from "./components/Form.jsx";
 import { Empty } from "./components/Page.jsx";
 import { useToast } from "./components/Toast.jsx";
 import { APP_NAME } from "./lib/app.js";
-import { ROLE_LABELS, today } from "./lib/format.js";
+import { ROLE_LABELS } from "./lib/format.js";
 import { MonthProvider, UserContext } from "./lib/session.jsx";
+import { WAITING } from "./lib/waiting.js";
 import { AccountsPage } from "./pages/AccountsPage.jsx";
 import { AttendancePage } from "./pages/AttendancePage.jsx";
 import { AuditLogPage } from "./pages/AuditLogPage.jsx";
@@ -43,18 +41,6 @@ const isEmployee = (user) => user.employeeId != null;
 // Trưởng phòng, khác với isManager ở trên là quyền ADMIN hoặc HR
 const isTeamLead = (user) => user.managesTeam;
 
-const thisYear = () => Number(today().slice(0, 4));
-const countPending = (requests) => requests.filter((r) => r.status === "PENDING").length;
-
-// Truy vấn cho số việc đang chờ cạnh tên trang. Dùng chung khóa với trang đó, nên duyệt xong là số tự đổi.
-const waiting = {
-    leave: () => ({ queryKey: ["leave", thisYear()], queryFn: () => getLeave(thisYear()), select: countPending }),
-    overtime: () => ({ queryKey: ["overtime", thisYear()], queryFn: () => getOvertime(thisYear()), select: countPending }),
-    profile: () => ({ queryKey: ["profile-requests", "waiting"], queryFn: getWaitingProfileRequests, select: (names) => names.length }),
-    teamLeave: () => ({ queryKey: ["team", "leave", thisYear()], queryFn: () => getTeamLeave(thisYear()), select: countPending }),
-    teamOvertime: () => ({ queryKey: ["team", "overtime", thisYear()], queryFn: () => getTeamOvertime(thisYear()), select: countPending }),
-};
-
 // Thêm trang mới: thêm một dòng ở đây, trong nhóm hợp với nó. Quyền thật sự do backend kiểm tra (SecurityConfig).
 const MENU = [
     {
@@ -68,15 +54,15 @@ const MENU = [
             { path: "/nhan-vien", label: "Nhân viên", icon: Users, Component: EmployeesPage, allowed: isManager },
             { path: "/phong-ban", label: "Phòng ban", icon: Building2, Component: DepartmentsPage, allowed: isManager },
             { path: "/hop-dong", label: "Hợp đồng", icon: FileSignature, Component: ContractsPage, allowed: isManager },
-            { path: "/yeu-cau-sua-thong-tin", label: "Duyệt sửa hồ sơ", icon: UserPen, waiting: waiting.profile, Component: ProfileRequestsPage, allowed: isManager },
+            { path: "/yeu-cau-sua-thong-tin", label: "Duyệt sửa hồ sơ", icon: UserPen, waiting: WAITING.profile, Component: ProfileRequestsPage, allowed: isManager },
         ],
     },
     {
         label: "Thời gian làm việc",
         pages: [
             { path: "/cham-cong", label: "Chấm công", icon: Fingerprint, Component: AttendancePage, allowed: isManager },
-            { path: "/nghi-phep", label: "Nghỉ phép", icon: TreePalm, waiting: waiting.leave, Component: LeavePage, allowed: isManager },
-            { path: "/tang-ca", label: "Tăng ca", icon: AlarmClockPlus, waiting: waiting.overtime, Component: OvertimePage, allowed: isManager },
+            { path: "/nghi-phep", label: "Nghỉ phép", icon: TreePalm, waiting: WAITING.leave, Component: LeavePage, allowed: isManager },
+            { path: "/tang-ca", label: "Tăng ca", icon: AlarmClockPlus, waiting: WAITING.overtime, Component: OvertimePage, allowed: isManager },
             { path: "/ngay-le", label: "Ngày lễ", icon: CalendarHeart, Component: HolidaysPage, allowed: isManager },
         ],
     },
@@ -106,8 +92,8 @@ const MENU = [
         label: "Phòng của tôi",
         pages: [
             { path: "/phong-toi-quan-ly", label: "Phòng tôi quản lý", icon: UsersRound, Component: TeamPage, allowed: isTeamLead },
-            { path: "/duyet-nghi-phep", label: "Duyệt nghỉ phép", icon: TreePalm, waiting: waiting.teamLeave, Component: TeamLeavePage, allowed: isTeamLead },
-            { path: "/duyet-tang-ca", label: "Duyệt tăng ca", icon: AlarmClockPlus, waiting: waiting.teamOvertime, Component: TeamOvertimePage, allowed: isTeamLead },
+            { path: "/duyet-nghi-phep", label: "Duyệt nghỉ phép", icon: TreePalm, waiting: WAITING.teamLeave, Component: TeamLeavePage, allowed: isTeamLead },
+            { path: "/duyet-tang-ca", label: "Duyệt tăng ca", icon: AlarmClockPlus, waiting: WAITING.teamOvertime, Component: TeamOvertimePage, allowed: isTeamLead },
         ],
     },
 ];
@@ -175,8 +161,8 @@ export function App() {
 
 /** Số đơn chờ duyệt. Chưa tải được hoặc không có đơn nào thì không hiện gì */
 function WaitingCount({ query }) {
-    const { data } = useQuery(query);
-    return data > 0 && <span className="rail-count">{data}<span className="sr-only"> đơn chờ duyệt</span></span>;
+    const { data = [] } = useQuery(query);
+    return data.length > 0 && <span className="rail-count">{data.length}<span className="sr-only"> đơn chờ duyệt</span></span>;
 }
 
 function Shell({ user, onSignOut, onUserChange }) {
@@ -222,7 +208,7 @@ function Shell({ user, onSignOut, onUserChange }) {
                                     <NavLink key={p.path} to={p.path}>
                                         <p.icon aria-hidden />
                                         <span>{p.label}</span>
-                                        {p.waiting && <WaitingCount query={p.waiting()} />}
+                                        {p.waiting && <WaitingCount query={p.waiting} />}
                                     </NavLink>
                                 ))}
                             </div>

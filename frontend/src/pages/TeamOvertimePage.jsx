@@ -3,9 +3,11 @@ import { useState } from "react";
 import { decideTeamOvertime, getTeamOvertime } from "../api/overtime.js";
 import { OvertimePanel, OvertimeTable } from "../components/OvertimeRequests.jsx";
 import { Empty, Loaded, Page } from "../components/Page.jsx";
+import { OtherYears } from "../components/OtherYears.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { YearPicker, yearOf } from "../components/YearPicker.jsx";
 import { today } from "../lib/format.js";
+import { WAITING } from "../lib/waiting.js";
 
 /** Trưởng phòng duyệt đơn của người trong phòng. Đơn của chính trưởng phòng do nhân sự duyệt. */
 export function TeamOvertimePage() {
@@ -34,6 +36,7 @@ export function TeamOvertimePage() {
             picker={<YearPicker year={year} onChange={(next) => { setOpen(null); setYear(next); }} />}
             panel={viewing && <OvertimePanel key={open} request={viewing} onDecide={decide} onClose={() => setOpen(null)} />}
         >
+            <OtherYears waiting={WAITING.teamOvertime} year={year} onChange={(next) => { setOpen(null); setYear(next); }} />
             <Loaded queries={[query]}>
                 {(requests) => <OvertimeTable key={year} requests={requests} year={year} selected={open} onOpen={setOpen} />}
             </Loaded>
