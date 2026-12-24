@@ -67,4 +67,8 @@ public class SalaryService {
     public List<SalaryMonthly> getSalaryByMonth(String month) {
         return salaryRepo.findByMonth(month);
     }
+
+    public List<SalaryMonthly> getSalaryByEmployee(Long employeeId) {
+        return salaryRepo.findByEmployeeIdOrderByMonthDesc(employeeId);
+    }
 }
