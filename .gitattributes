@@ -1,0 +1,3 @@
+# Script chạy trong Linux phải giữ LF, kể cả khi clone trên Windows
+*.sh text eol=lf
+mvnw text eol=lf
