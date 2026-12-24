@@ -10,7 +10,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
 
 - Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
-- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V20.
+- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V22.
 - Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
 
 ## Giai đoạn 0: Dọn dẹp
@@ -80,7 +80,8 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 - [x] **3.2 Tăng ca theo hệ số:** ít nhất 150% ngày thường, 200% ngày nghỉ hằng tuần và ngày nghỉ bù, 300% ngày lễ. Đi làm ngày nghỉ trong tuần có giờ tăng ca thì chỉ trả theo giờ.
 - [x] **3.3 Bỏ khoản phạt nghỉ không phép:** ngày đó vốn đã không được trả lương, và Bộ luật Lao động cấm phạt tiền thay cho kỷ luật lao động.
 - [x] **3.4 Bảo hiểm bắt buộc:** người lao động đóng 10,5% (BHXH 8%, BHYT 1,5%, BHTN 1%), có mức trần.
-  - Làm tiếp: phần công ty đóng, đánh dấu người được miễn đóng (như người đã nghỉ hưu).
+  - Phần công ty đóng (bảo hiểm 21,5%, kinh phí công đoàn 2%) lưu ở `employer_costs`.
+  - Làm tiếp: đánh dấu người được miễn đóng (như người đã nghỉ hưu).
 - [x] **3.5 Thuế TNCN:** biểu lũy tiến, giảm trừ bản thân và người phụ thuộc. Hợp đồng thử việc hoặc dưới 3 tháng khấu trừ 10%.
   - Làm tiếp: thuế của giờ tăng ca vượt mức luật cho phép, bản cam kết không khấu trừ 10%, quyết toán cuối năm.
 - [x] **3.6 Phụ cấp, thưởng, khấu trừ:** lưu thành từng dòng của bảng lương (`salary_lines`), khai theo tháng cho từng người (`pay_items`).
@@ -104,7 +105,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 ## Lưu ý kỹ thuật
 
-- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V21). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V23). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
@@ -157,3 +158,4 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Mỗi người chỉ có một yêu cầu sửa thông tin đang chờ. `HR` và `ADMIN` duyệt, không ai tự duyệt yêu cầu của mình. Trưởng phòng không thấy, vì yêu cầu có giấy tờ và số tài khoản.
 - 2026-12-24: Yêu cầu chỉ lưu những thông tin khác với hồ sơ. Khi duyệt thì ghép vào hồ sơ hiện tại, nên không ghi đè phần nhân sự đã sửa trong lúc chờ. Xử lý xong thì số giấy tờ và số tài khoản trong yêu cầu chỉ còn 4 số cuối.
 - 2026-12-24: Số CCCD hoặc mã số thuế trùng với người khác chỉ báo cho nhân sự lúc duyệt, để nhân viên không dò được số nào đã có trong hệ thống. Người phụ thuộc chưa xin sửa qua yêu cầu được, chỉ ghi vào lời nhắn.
+- 2026-12-24: Phần công ty đóng để ở bảng riêng, vì các dòng của `salary_lines` phải cộng lại đúng bằng thực nhận. Chỉ nhân sự xem được. Tháng đã tính mà chưa chốt thì phải tính lại để có phần này, thực nhận không đổi; tháng đã chốt thì để trống.
