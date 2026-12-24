@@ -6,6 +6,7 @@ import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.entity.AttendanceDay;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
 import com.example.Employee_management_system.entity.AttendanceStatus;
+import com.example.Employee_management_system.entity.AuditAction;
 import com.example.Employee_management_system.entity.DaySource;
 import com.example.Employee_management_system.entity.Employee;
 import com.example.Employee_management_system.entity.WorkSchedule;
@@ -15,11 +16,13 @@ import com.example.Employee_management_system.repository.AttendanceDayRepository
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.WorkScheduleRepository;
+import com.example.Employee_management_system.util.PayrollText;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
@@ -38,6 +41,7 @@ public class AttendanceService {
     private final WorkScheduleRepository scheduleRepo;
     private final PayrollMonthService payrollMonths;
     private final HolidayService holidays;
+    private final AuditService audit;
 
     public List<AttendanceMonthly> getAttendanceByMonth(String month) {
         return attendanceRepo.findByMonth(month);
@@ -103,6 +107,7 @@ public class AttendanceService {
         WorkSchedule schedule = getSchedule();
         AttendanceDay day = dayRepo.findByEmployeeIdAndWorkDate(employee.getId(), dto.getDate())
                 .orElseGet(() -> AttendanceDay.builder().employeeId(employee.getId()).workDate(dto.getDate()).build());
+        String before = day.getId() == null ? "chưa có" : describe(day);
         day.setStatus(dto.getStatus());
         day.setCheckIn(dto.getCheckIn() == null ? null : dto.getCheckIn().truncatedTo(ChronoUnit.MINUTES));
         day.setCheckOut(dto.getCheckOut() == null ? null : dto.getCheckOut().truncatedTo(ChronoUnit.MINUTES));
@@ -116,6 +121,8 @@ public class AttendanceService {
         day.setEditedBy(username);
         dayRepo.save(day);
         refreshTotals(month, Set.of(employee.getId()));
+        audit.record(AuditAction.ATTENDANCE_DAY_CHANGED, employee.getId(), AuditService.nameOf(employee),
+                "Ngày " + PayrollText.date(day.getWorkDate()) + ": " + AuditService.change(before, describe(day)));
         return day;
     }
 
@@ -127,6 +134,8 @@ public class AttendanceService {
         if (day.getIssue() != null) {
             day.setIssue(null);
             day.setEditedBy(username);
+            audit.record(AuditAction.ATTENDANCE_DAY_CONFIRMED, employeeId, nameOf(employeeId),
+                    "Ngày " + PayrollText.date(date) + ": giữ nguyên " + describe(day));
         }
         return day;
     }
@@ -134,8 +143,24 @@ public class AttendanceService {
     @Transactional
     public void deleteDay(Long employeeId, LocalDate date) {
         YearMonth month = lockForEdit(date);
-        dayRepo.delete(findDay(employeeId, date));
+        AttendanceDay day = findDay(employeeId, date);
+        dayRepo.delete(day);
         refreshTotals(month, Set.of(employeeId));
+        audit.record(AuditAction.ATTENDANCE_DAY_DELETED, employeeId, nameOf(employeeId),
+                "Ngày " + PayrollText.date(date) + ": xóa " + describe(day));
+    }
+
+    private String nameOf(Long employeeId) {
+        return AuditService.nameOf(employeeRepo.findById(employeeId).orElseThrow());
+    }
+
+    /** Phần làm đổi lương của một ngày công. Không gồm ghi chú, vì có thể là chuyện riêng của nhân viên. */
+    private String describe(AttendanceDay day) {
+        return switch (day.getStatus()) {
+            case WORK -> "đi làm" + (day.getOvertimeHours() > 0 ? ", tăng ca " + PayrollText.number(BigDecimal.valueOf(day.getOvertimeHours())) + " giờ" : "");
+            case LEAVE -> "nghỉ có phép";
+            case ABSENT -> "nghỉ không phép";
+        };
     }
 
     private AttendanceDay findDay(Long employeeId, LocalDate date) {
@@ -226,6 +251,7 @@ public class AttendanceService {
 
         // 5) Thay toàn bộ dữ liệu cũ của tháng này (nếu upload lại)
         List<AttendanceDay> days = records.stream().map(this::toDay).toList();
+        boolean replacing = !attendanceRepo.findByMonth(month).isEmpty();
         dayRepo.deleteBetween(expectedMonth.atDay(1), expectedMonth.atEndOfMonth());
         attendanceRepo.deleteByMonth(month);
         dayRepo.saveAll(days);
@@ -234,6 +260,9 @@ public class AttendanceService {
         Map<Long, List<AttendanceDay>> grouped =
                 days.stream().collect(Collectors.groupingBy(AttendanceDay::getEmployeeId));
         grouped.forEach((employeeId, own) -> attendanceRepo.save(total(employeeId, month, own)));
+
+        audit.record(AuditAction.ATTENDANCE_IMPORTED, month, "Chấm công " + AuditService.month(month),
+                grouped.size() + " người, " + days.size() + " dòng" + (replacing ? ", thay dữ liệu cũ của tháng" : ""));
     }
 
     private void requireValidOvertime(double hours, Long employeeId, LocalDate date) {

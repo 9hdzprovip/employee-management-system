@@ -1,19 +1,25 @@
 package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.dto.PayrollSettingDTO;
+import com.example.Employee_management_system.entity.AuditAction;
 import com.example.Employee_management_system.entity.PayrollSetting;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.NotFoundException;
 import com.example.Employee_management_system.repository.PayrollMonthRepository;
 import com.example.Employee_management_system.repository.PayrollSettingRepository;
+import com.example.Employee_management_system.util.PayrollText;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +27,7 @@ public class PayrollSettingService {
 
     private final PayrollSettingRepository settingRepo;
     private final PayrollMonthRepository payrollMonthRepo;
+    private final AuditService audit;
 
     public List<PayrollSetting> getHistory() {
         return settingRepo.findAllByOrderByEffectiveMonthAsc();
@@ -59,12 +66,18 @@ public class PayrollSettingService {
         Map<String, PayrollSetting> closedBefore = settingsOfClosedMonths();
         PayrollSetting level = settingRepo.findByEffectiveMonth(dto.getEffectiveMonth())
                 .orElseGet(() -> PayrollSetting.builder().effectiveMonth(dto.getEffectiveMonth()).build());
+        PayrollSetting before = level.getId() == null ? null : level.toBuilder().build();
         level.setStandardWorkDays(dto.getStandardWorkDays());
         level.setOvertimeRate(dto.getOvertimeRate());
         level.setAbsentPenalty(dto.getAbsentPenalty());
         level.setTravelAllowance(dto.getTravelAllowance());
         PayrollSetting saved = settingRepo.saveAndFlush(level);
         requireClosedMonthsUnchanged(closedBefore);
+        if (before == null) {
+            record(AuditAction.PAYROLL_SETTING_ADDED, saved, describe(null, saved));
+        } else if (!before.hasSameValues(saved)) {
+            record(AuditAction.PAYROLL_SETTING_CHANGED, saved, describe(before, saved));
+        }
         return saved;
     }
 
@@ -80,6 +93,34 @@ public class PayrollSettingService {
         settingRepo.delete(level);
         settingRepo.flush();
         requireClosedMonthsUnchanged(closedBefore);
+        record(AuditAction.PAYROLL_SETTING_DELETED, level, describe(null, level));
+    }
+
+    private void record(AuditAction action, PayrollSetting level, String description) {
+        String month = level.getEffectiveMonth();
+        audit.record(action, month, month.equals(firstMonth()) ? "Mức ban đầu" : "Mức từ " + AuditService.month(month),
+                description);
+    }
+
+    /** before là null thì ghi mọi con số, ngược lại chỉ ghi những con số đã đổi. */
+    private static String describe(PayrollSetting before, PayrollSetting after) {
+        List<String> parts = new ArrayList<>();
+        describe(parts, "ngày công chuẩn", "", before, after, PayrollSetting::getStandardWorkDays);
+        describe(parts, "tăng ca", " ₫/giờ", before, after, PayrollSetting::getOvertimeRate);
+        describe(parts, "phạt nghỉ không phép", " ₫/ngày", before, after, PayrollSetting::getAbsentPenalty);
+        describe(parts, "phụ cấp đi lại", " ₫/tháng", before, after, PayrollSetting::getTravelAllowance);
+        String text = String.join("; ", parts);
+        return text.substring(0, 1).toUpperCase(Locale.ROOT) + text.substring(1);
+    }
+
+    private static void describe(List<String> parts, String label, String unit, PayrollSetting before,
+                                 PayrollSetting after, Function<PayrollSetting, BigDecimal> field) {
+        String now = PayrollText.number(field.apply(after)) + unit;
+        if (before == null) {
+            parts.add(label + " " + now);
+        } else if (field.apply(before).compareTo(field.apply(after)) != 0) {
+            parts.add(label + " " + AuditService.change(PayrollText.number(field.apply(before)) + unit, now));
+        }
     }
 
     private String firstMonth() {

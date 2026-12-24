@@ -10,7 +10,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 Đã chạy trọn luồng: hồ sơ nhân viên → nhập chấm công từ Excel → tính lương → nhân viên tự xem lương.
 
 - Đăng nhập bằng session, 3 vai trò `ADMIN` / `HR` / `EMPLOYEE`, quyền khai báo trong `SecurityConfig`.
-- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V13.
+- Database quản lý bằng Flyway (`backend/src/main/resources/db/migration`), mới nhất là V14.
 - Frontend đã chuyển từ JavaScript thuần sang React trên nhánh `feature/frontend-redesign`.
 
 ## Giai đoạn 0: Dọn dẹp
@@ -62,7 +62,7 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 
 - [x] **2.1 Chấm công theo ngày:** lưu từng ngày thay vì chỉ lưu tổng tháng, tổng tháng tính từ dữ liệu ngày. Tháng cũ chỉ có số tổng, phải giữ lại được.
 - [x] **2.2 Ngày lễ:** danh sách ngày nghỉ lễ theo năm.
-- [ ] **2.3 Vai trò quản lý:** chỉ xem và duyệt đơn của người trong phòng mình. Kiểm tra ở backend, không chỉ ẩn trên giao diện.
+- [x] **2.3 Vai trò quản lý:** chỉ xem và duyệt đơn của người trong phòng mình. Kiểm tra ở backend, không chỉ ẩn trên giao diện. Phần duyệt đơn làm cùng 2.4, dùng `TeamAccessService.requireManagedEmployee`.
 - [ ] **2.4 Đơn nghỉ phép:** nhân viên gửi → quản lý duyệt hoặc từ chối kèm lý do → đơn được duyệt tự vào chấm công.
 - [ ] **2.5 Số phép còn lại:** cấp theo năm, trừ khi đơn được duyệt.
 - [ ] **2.6 Đơn tăng ca:** cùng quy trình với đơn nghỉ phép.
@@ -90,7 +90,7 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 
 - [x] Hợp đồng lao động: loại, thời hạn, nhắc sắp hết hạn.
 - [x] Hồ sơ đầy đủ hơn: email, CCCD, tài khoản ngân hàng, mã số thuế, người phụ thuộc. Người phụ thuộc cần có trước khi làm 3.5.
-- [ ] Nhật ký thao tác: ai sửa lương, chốt lương, đổi quyền, vào lúc nào.
+- [x] Nhật ký thao tác: ai sửa lương, chốt lương, đổi quyền, vào lúc nào.
 - [ ] Quên mật khẩu và thông báo qua email.
 - [ ] Nhân viên gửi yêu cầu sửa thông tin cá nhân.
 
@@ -100,7 +100,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 ## Lưu ý kỹ thuật
 
-- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V15, vì V14 thuộc nhánh khác). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V15). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
@@ -130,3 +130,6 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Nhập lại từ máy không ghi đè ngày đã sửa tay. Ngày đã xác nhận mà giờ chấm không đổi thì không hỏi lại.
 - 2026-12-24: Chỉ có một lần chấm thì coi là giờ vào hoặc giờ ra tùy nó gần giờ nào hơn, để người quên chấm vào không bị ghi muộn cả ngày.
 - 2026-12-24: Còn ngày cần kiểm tra thì không cho chốt lương. Tháng chỉ có số tổng thì không sửa từng ngày và không nhập từ máy, vì số tổng cũ sẽ mất.
+- 2026-12-24: Trưởng phòng không phải một `Role`. Quyền đi theo `departments.manager_id` và đọc từ database ở mỗi request, nên đổi trưởng phòng là có hiệu lực ngay. Người ngoài phòng và người không tồn tại báo cùng một lỗi 404.
+- 2026-12-24: Trưởng phòng xem được chấm công của phòng, kể cả của người đã nghỉ, nhưng không xem được lương, giấy tờ, hợp đồng và số điện thoại. Chưa lưu lịch sử phòng ban, nên trưởng phòng mới thấy cả chấm công cũ của người chuyển đến.
+- 2026-12-24: Nhật ký thao tác ghi trong cùng transaction với thao tác, không có khóa ngoại và không sửa, xóa được qua API. Chưa ghi ngày lễ (thêm khi làm 3.2), người phụ thuộc (3.5) và việc chuyển phòng ban.

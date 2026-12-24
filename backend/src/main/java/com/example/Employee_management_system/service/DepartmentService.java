@@ -1,6 +1,7 @@
 package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.dto.DepartmentDTO;
+import com.example.Employee_management_system.entity.AuditAction;
 import com.example.Employee_management_system.entity.Department;
 import com.example.Employee_management_system.entity.Employee;
 import com.example.Employee_management_system.entity.EmployeeStatus;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +22,7 @@ public class DepartmentService {
 
     private final DepartmentRepository departmentRepo;
     private final EmployeeRepository employeeRepo;
+    private final AuditService audit;
 
     public List<Department> getAll() {
         return departmentRepo.findAllByOrderByNameAsc();
@@ -50,9 +53,20 @@ public class DepartmentService {
                 throw new BadRequestException("Trưởng phòng phải là người đang làm việc");
             }
         }
+        Long oldManagerId = department.getManagerId();
         department.setName(name);
         department.setManagerId(dto.getManagerId());
-        return departmentRepo.save(department);
+        Department saved = departmentRepo.save(department);
+        if (!Objects.equals(oldManagerId, dto.getManagerId())) {
+            audit.record(AuditAction.DEPARTMENT_MANAGER_CHANGED, saved.getId(), name,
+                    AuditService.change(managerName(oldManagerId), managerName(dto.getManagerId())));
+        }
+        return saved;
+    }
+
+    private String managerName(Long employeeId) {
+        return employeeId == null ? "chưa có"
+                : employeeRepo.findById(employeeId).map(AuditService::nameOf).orElse("không rõ");
     }
 
     /** Người đã nghỉ việc không cản việc xóa, hồ sơ của họ chỉ mất tên phòng ban. */
@@ -63,6 +77,10 @@ public class DepartmentService {
             throw new BadRequestException("Phòng ban còn nhân viên. Hãy chuyển họ sang phòng khác trước.");
         }
         departmentRepo.delete(department);
+        if (department.getManagerId() != null) {
+            audit.record(AuditAction.DEPARTMENT_MANAGER_CHANGED, id, department.getName(),
+                    managerName(department.getManagerId()) + " thôi làm trưởng phòng, do xóa phòng ban");
+        }
     }
 
     private Department find(Long id) {

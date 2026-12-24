@@ -58,6 +58,7 @@ public class GlobalExceptionHandler {
                 )
         );
     }
+
     // File lớn hơn spring.servlet.multipart.max-file-size
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<?> handleTooLarge(MaxUploadSizeExceededException ex) {
@@ -73,6 +74,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<?> handleConflict(DataIntegrityViolationException ex) {
         return handleBadRequest(new BadRequestException("Dữ liệu vừa bị người khác thay đổi hoặc bị trùng. Hãy tải lại trang rồi thử lại."));
+    }
+
+    // Quyền phụ thuộc dữ liệu, ví dụ trưởng phòng
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<?> handleForbidden(ForbiddenException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                Map.of(
+                        "timestamp", LocalDateTime.now(),
+                        "status", 403,
+                        "error", ex.getMessage()
+                )
+        );
     }
 
     // 4. RuntimeException (ví dụ: số điện thoại đã tồn tại)

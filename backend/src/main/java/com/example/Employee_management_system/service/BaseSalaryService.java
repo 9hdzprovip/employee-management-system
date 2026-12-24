@@ -1,7 +1,9 @@
 package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.dto.BaseSalaryDTO;
+import com.example.Employee_management_system.entity.AuditAction;
 import com.example.Employee_management_system.entity.BaseSalary;
+import com.example.Employee_management_system.entity.Employee;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.NotFoundException;
 import com.example.Employee_management_system.repository.BaseSalaryRepository;
@@ -24,6 +26,7 @@ public class BaseSalaryService {
     private final BaseSalaryRepository baseSalaryRepo;
     private final EmployeeRepository employeeRepo;
     private final PayrollMonthRepository payrollMonthRepo;
+    private final AuditService audit;
 
     /** Lương cơ bản của mọi nhân viên trong một tháng. Tháng trước mức đầu tiên thì dùng mức đầu tiên. */
     public Map<Long, BigDecimal> amountsFor(String month) {
@@ -53,20 +56,27 @@ public class BaseSalaryService {
     /** Thêm mức mới, hoặc sửa mức đã có của đúng tháng đó. Bảng lương đã tính không tự đổi theo. */
     @Transactional
     public BaseSalary save(Long employeeId, BaseSalaryDTO dto) {
-        lockEmployee(employeeId);
+        Employee employee = lockEmployee(employeeId);
         Map<String, BigDecimal> closedBefore = amountsInClosedMonths(employeeId);
         BaseSalary level = baseSalaryRepo.findByEmployeeIdAndEffectiveMonth(employeeId, dto.getEffectiveMonth())
                 .orElseGet(() -> BaseSalary.builder()
                         .employeeId(employeeId).effectiveMonth(dto.getEffectiveMonth()).build());
+        BigDecimal oldAmount = level.getAmount();
         level.setAmount(dto.getAmount());
         BaseSalary saved = baseSalaryRepo.saveAndFlush(level);
         requireClosedMonthsUnchanged(employeeId, closedBefore);
+        if (oldAmount == null) {
+            record(AuditAction.BASE_SALARY_ADDED, employee, level, AuditService.money(dto.getAmount()));
+        } else if (oldAmount.compareTo(dto.getAmount()) != 0) {
+            record(AuditAction.BASE_SALARY_CHANGED, employee, level,
+                    AuditService.change(AuditService.money(oldAmount), AuditService.money(dto.getAmount())));
+        }
         return saved;
     }
 
     @Transactional
     public void delete(Long employeeId, String effectiveMonth) {
-        lockEmployee(employeeId);
+        Employee employee = lockEmployee(employeeId);
         Map<String, BigDecimal> closedBefore = amountsInClosedMonths(employeeId);
         BaseSalary level = baseSalaryRepo.findByEmployeeIdAndEffectiveMonth(employeeId, effectiveMonth)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy mức lương này!"));
@@ -76,6 +86,12 @@ public class BaseSalaryService {
         baseSalaryRepo.delete(level);
         baseSalaryRepo.flush();
         requireClosedMonthsUnchanged(employeeId, closedBefore);
+        record(AuditAction.BASE_SALARY_DELETED, employee, level, AuditService.money(level.getAmount()));
+    }
+
+    private void record(AuditAction action, Employee employee, BaseSalary level, String amounts) {
+        audit.record(action, employee.getId(), AuditService.nameOf(employee),
+                "Mức từ " + AuditService.month(level.getEffectiveMonth()) + ": " + amounts);
     }
 
     private Map<String, BigDecimal> amountsInClosedMonths(Long employeeId) {
@@ -96,8 +112,8 @@ public class BaseSalaryService {
         });
     }
 
-    private void lockEmployee(Long employeeId) {
-        employeeRepo.findForUpdate(employeeId)
+    private Employee lockEmployee(Long employeeId) {
+        return employeeRepo.findForUpdate(employeeId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
     }
 
