@@ -19,7 +19,7 @@ import java.util.Map;
  * @param machinePeopleNotInFile người đã có ngày công từ máy trong khoảng này nhưng không có trong file, giữ nguyên
  * @param closedDates        ngày làm việc mà không ai chấm công
  * @param holidays           ngày lễ trong khoảng của file và tên
- * @param uncoveredHolidays  ngày lễ rơi vào ngày làm việc nhưng nằm ngoài khoảng của file, chưa ai có ngày công
+ * @param uncoveredHolidays  ngày lễ rơi vào ngày làm việc nhưng nằm ngoài khoảng của file, còn người trong file chưa có ngày công
  * @param keptManualDays     ngày đã sửa tay nên giữ nguyên
  * @param outsideEmployment  ngày có chấm công nhưng chưa vào làm hoặc đã nghỉ việc, không lưu
  * @param review             các ngày cần kiểm tra

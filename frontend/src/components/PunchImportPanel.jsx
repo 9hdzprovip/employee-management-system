@@ -74,7 +74,7 @@ function Summary({ summary: s, month, name }) {
                 <p><strong>Ngày lễ:</strong> {join(Object.entries(s.holidays), holiday)}. Ai nghỉ thì được tính nghỉ có phép, ai đi làm thì cần kiểm tra.</p>
             )}
             {Object.keys(s.uncoveredHolidays).length > 0 && (
-                <p className="notice"><strong>Ngày lễ chưa được tính công:</strong> {join(Object.entries(s.uncoveredHolidays), holiday)}, vì nằm ngoài khoảng ngày của file. Hãy thêm ngày này trong lịch của từng người.</p>
+                <p className="notice"><strong>Ngày lễ chưa được tính công:</strong> {join(Object.entries(s.uncoveredHolidays), holiday)}, vì nằm ngoài khoảng ngày của file này. Nếu không còn file nào khác của tháng, hãy thêm ngày lễ trong lịch của từng người.</p>
             )}
             {s.closedDates.length > 0 && (
                 <p><strong>Không ai chấm công:</strong> {join(s.closedDates, formatDay)}. Có thể công ty nghỉ, nên không tính vắng.</p>

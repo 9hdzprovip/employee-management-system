@@ -333,6 +333,8 @@ class AttendanceMachineTests {
         assertEquals("Lễ hội", attendance.getDays(an, MONTH).get(1).getHoliday());
         // Sửa tay ngày lễ cũng không tính đi muộn
         assertEquals(0, attendance.saveDay(edit(an, 3, AttendanceStatus.WORK).checkIn(LocalTime.of(10, 0)).build(), "hr").getLateMinutes());
+        for (Long id : List.of(an, binh)) attendance.saveDay(edit(id, 30, AttendanceStatus.LEAVE).build(), "hr");
+        assertEquals(Map.of(), punchImport.preview(aroundTheHoliday(), MONTH).uncoveredHolidays(), "Đã có ngày công thì không nhắc nữa");
     }
 
     @Test

@@ -104,7 +104,7 @@ public class PunchImportService {
         Set<LocalDate> dates = new TreeSet<>(punched);
         holidays.keySet().stream().filter(schedule::isWorkingDay).forEach(dates::add);
         Map<DayRef, AttendanceDay> saved = times.isEmpty() ? Map.of()
-                : dayRepo.findByEmployeeIdInAndWorkDateBetween(times.keySet(), from, to).stream()
+                : dayRepo.findByEmployeeIdInAndWorkDateBetween(times.keySet(), month.atDay(1), month.atEndOfMonth()).stream()
                         .collect(Collectors.toMap(d -> new DayRef(d.getEmployeeId(), d.getWorkDate()), Function.identity()));
         List<AttendanceDay> days = new ArrayList<>();
         List<DayRef> keptManual = new ArrayList<>();
@@ -136,6 +136,8 @@ public class PunchImportService {
                 holidays,
                 monthHolidays.entrySet().stream()
                         .filter(h -> !holidays.containsKey(h.getKey()) && schedule.isWorkingDay(h.getKey()))
+                        .filter(h -> employees.stream().anyMatch(e -> times.containsKey(e.getId()) && e.isEmployedOn(h.getKey())
+                                && !saved.containsKey(new DayRef(e.getId(), h.getKey()))))
                         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, TreeMap::new)),
                 keptManual, outside,
                 saved.values().stream().filter(d -> d.getSource() == DaySource.EXCEL && dates.contains(d.getWorkDate())).count(),
