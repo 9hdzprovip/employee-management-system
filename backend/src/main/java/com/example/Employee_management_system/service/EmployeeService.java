@@ -17,6 +17,7 @@ import com.example.Employee_management_system.repository.DepartmentRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -93,7 +94,7 @@ public class EmployeeService {
                 .attendanceCode(freeAttendanceCode(dto.getAttendanceCode(), null))
                 .build();
 
-        Employee saved = employeeRepository.save(employee);
+        Employee saved = saveNow(employee);
         baseSalaryService.save(saved.getId(),
                 new BaseSalaryDTO(YearMonth.from(dto.getHireDate()).toString(), dto.getBaseSalary()));
         return mapToResponse(saved);
@@ -163,7 +164,7 @@ public class EmployeeService {
         if (!changed) {
             throw new BadRequestException("Không có thay đổi nào để cập nhật!");
         }
-        Employee saved = employeeRepository.save(emp);
+        Employee saved = saveNow(emp);
         return mapToResponse(saved);
     }
 
@@ -215,6 +216,18 @@ public class EmployeeService {
                             + " (mã nhân viên " + other.getId() + ")");
                 });
         return code;
+    }
+
+    private Employee saveNow(Employee employee) {
+        try {
+            return employeeRepository.saveAndFlush(employee);
+        } catch (DataIntegrityViolationException e) {
+            // Hai người lưu cùng một mã cùng lúc nên cả hai đều qua được freeAttendanceCode
+            if (String.valueOf(e.getMessage()).contains("uq_employees_attendance_code")) {
+                throw new BadRequestException("Mã chấm công " + employee.getAttendanceCode() + " vừa được ghi cho nhân viên khác");
+            }
+            throw e;
+        }
     }
 
     private void requireDepartment(Long departmentId) {
