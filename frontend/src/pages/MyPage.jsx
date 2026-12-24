@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { getMyAttendance, getMyAttendanceDays, getMyProfile, getMySalary } from "../api/me.js";
+import { downloadMyPayslip, getMyAttendance, getMyAttendanceDays, getMyProfile, getMySalary } from "../api/me.js";
 import { DayCalendar } from "../components/DayCalendar.jsx";
+import { DownloadButton } from "../components/DownloadButton.jsx";
 import { ViewPanel } from "../components/Form.jsx";
 import { MyPersonalInfo } from "../components/MyPersonalInfo.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
@@ -34,6 +35,7 @@ const columns = (onOpen) => [
     { label: "Tiền tăng ca", num: true, minor: true, cell: (r) => money(r.overtimeSalary) },
     { label: "Phạt", num: true, cell: (r) => (r.absentPenalty ? <span className="bad">−{money(r.absentPenalty)}</span> : money(r.absentPenalty)) },
     { label: "Thực nhận (₫)", num: true, cell: (r) => <strong>{r.finalSalary == null ? "Chưa tính" : money(r.finalSalary)}</strong> },
+    { label: "Phiếu", num: true, cell: (r) => r.finalSalary != null && <DownloadButton label={`Tải phiếu lương ${monthName(r.month)}`} load={() => downloadMyPayslip(r.month)} /> },
 ];
 
 export function MyPage() {

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { getEmployees } from "../api/employees.js";
 import { getPayrollSettingFor } from "../api/payrollSettings.js";
-import { calculateSalary, closePayroll, getPayrollStatus, getSalaryByMonth, reopenPayroll } from "../api/salary.js";
+import { calculateSalary, closePayroll, downloadPayroll, downloadPayslip, getPayrollStatus, getSalaryByMonth, reopenPayroll } from "../api/salary.js";
+import { DownloadButton } from "../components/DownloadButton.jsx";
 import { Dialog } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
@@ -63,6 +64,7 @@ export function SalaryPage() {
         { label: "Tăng ca", num: true, minor: true, sort: (r) => r.overtimeSalary, cell: (r) => money(r.overtimeSalary) },
         { label: "Phạt", num: true, sort: (r) => r.absentPenalty, cell: (r) => <Penalty value={r.absentPenalty} /> },
         { label: "Thực nhận (₫)", num: true, sort: (r) => r.finalSalary, cell: (r) => <strong>{money(r.finalSalary)}</strong> },
+        { label: "Phiếu", num: true, cell: (r) => <DownloadButton label={`Tải phiếu lương của ${name(r)}`} load={() => downloadPayslip(r.month, r.employeeId)} /> },
     ];
 
     return (
@@ -77,13 +79,18 @@ export function SalaryPage() {
                     ["Phạt", formatMoney(-sum(rows, "absentPenalty")), sum(rows, "absentPenalty") ? "bad" : undefined],
                 ]} />
             )}
-            actions={status && !status.closed && !query.isPlaceholderData && (
+            actions={status && !query.isPlaceholderData && (
                 rows.length ? (
                     <>
-                        <button type="button" className="button" onClick={() => setConfirming("recalculate")}><Calculator aria-hidden />Tính lại lương</button>
-                        <button type="button" className="button button-primary" onClick={() => setConfirming("close")}><Lock aria-hidden />Chốt lương</button>
+                        <DownloadButton load={() => downloadPayroll(month)}>Tải Excel</DownloadButton>
+                        {!status.closed && (
+                            <>
+                                <button type="button" className="button" onClick={() => setConfirming("recalculate")}><Calculator aria-hidden />Tính lại lương</button>
+                                <button type="button" className="button button-primary" onClick={() => setConfirming("close")}><Lock aria-hidden />Chốt lương</button>
+                            </>
+                        )}
                     </>
-                ) : (
+                ) : !status.closed && (
                     <button type="button" className="button button-primary" disabled={pending || !query.data} onClick={calculateFirstTime}><Calculator aria-hidden />Tính lương</button>
                 )
             )}

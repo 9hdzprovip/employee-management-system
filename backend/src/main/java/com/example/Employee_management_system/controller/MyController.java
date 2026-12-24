@@ -12,9 +12,11 @@ import com.example.Employee_management_system.service.AccountService;
 import com.example.Employee_management_system.service.DependentService;
 import com.example.Employee_management_system.service.EmployeeProfileService;
 import com.example.Employee_management_system.service.EmployeeService;
+import com.example.Employee_management_system.service.PayrollExportService;
 import com.example.Employee_management_system.service.SalaryService;
 import com.example.Employee_management_system.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,6 +34,7 @@ public class MyController {
     private final SalaryService salaryService;
     private final EmployeeProfileService profileService;
     private final DependentService dependentService;
+    private final PayrollExportService payrollExport;
 
     @GetMapping("/profile")
     public EmployeeResponseDTO profile(@AuthenticationPrincipal AccountPrincipal principal) {
@@ -63,6 +66,11 @@ public class MyController {
     @GetMapping("/dependents")
     public List<Dependent> dependents(@AuthenticationPrincipal AccountPrincipal principal) {
         return dependentService.getAllMasked(employeeId(principal));
+    }
+
+    @GetMapping("/payslip")
+    public ResponseEntity<byte[]> payslip(@AuthenticationPrincipal AccountPrincipal principal, @RequestParam String month) {
+        return payrollExport.payslip(employeeId(principal), month).toResponse();
     }
 
     private Long employeeId(AccountPrincipal principal) {

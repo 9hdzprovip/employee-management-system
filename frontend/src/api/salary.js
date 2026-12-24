@@ -1,4 +1,4 @@
-import { request } from "./http.js";
+import { download, request } from "./http.js";
 
 export const calculateSalary = (month) =>
     request(`/salary/calculate?month=${encodeURIComponent(month)}`, { method: "POST", fallback: "Không thể tính lương" });
@@ -16,3 +16,9 @@ export const closePayroll = (month, total) =>
 
 export const reopenPayroll = (month) =>
     request(`/salary/reopen?month=${encodeURIComponent(month)}`, { method: "POST", fallback: "Không thể mở lại bảng lương" });
+
+export const downloadPayroll = (month) =>
+    download(`/salary/export?month=${encodeURIComponent(month)}`, "Không thể tải bảng lương");
+
+export const downloadPayslip = (month, employeeId) =>
+    download(`/salary/payslip?month=${encodeURIComponent(month)}&employeeId=${employeeId}`, "Không thể tải phiếu lương");
