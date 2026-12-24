@@ -1,0 +1,145 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { KeyRound, LogOut, Menu } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Navigate, NavLink, Route, Routes, useLocation } from "react-router";
+import { changePassword, getCurrentUser, logout } from "./api/auth.js";
+import { Dialog, Field } from "./components/Form.jsx";
+import { Empty } from "./components/Page.jsx";
+import { useToast } from "./components/Toast.jsx";
+import { ROLE_LABELS } from "./lib/format.js";
+import { MonthProvider, UserContext } from "./lib/session.jsx";
+import { AccountsPage } from "./pages/AccountsPage.jsx";
+import { AttendancePage } from "./pages/AttendancePage.jsx";
+import { EmployeesPage } from "./pages/EmployeesPage.jsx";
+import { LoginPage } from "./pages/LoginPage.jsx";
+import { MyPage } from "./pages/MyPage.jsx";
+import { OverviewPage } from "./pages/OverviewPage.jsx";
+import { SalaryPage } from "./pages/SalaryPage.jsx";
+
+const isManager = (user) => user.role === "ADMIN" || user.role === "HR";
+
+// Thêm trang mới: thêm một dòng ở đây. Quyền thật sự do backend kiểm tra (SecurityConfig).
+const PAGES = [
+    { path: "/tong-quan", label: "Tổng quan", Component: OverviewPage, allowed: isManager },
+    { path: "/nhan-vien", label: "Nhân viên", Component: EmployeesPage, allowed: isManager },
+    { path: "/cham-cong", label: "Chấm công", Component: AttendancePage, allowed: isManager },
+    { path: "/luong", label: "Bảng lương", Component: SalaryPage, allowed: isManager },
+    { path: "/tai-khoan", label: "Tài khoản", Component: AccountsPage, allowed: (user) => user.role === "ADMIN" },
+    { path: "/toi", label: "Lương của tôi", Component: MyPage, allowed: (user) => user.employeeId != null },
+];
+
+export function App() {
+    // undefined: đang kiểm tra phiên đăng nhập; null: chưa đăng nhập
+    const [user, setUser] = useState(undefined);
+    const [notice, setNotice] = useState("");
+    const [offline, setOffline] = useState(false);
+    const queryClient = useQueryClient();
+
+    function signOut(message) {
+        queryClient.clear();
+        sessionStorage.clear();
+        setNotice(message);
+        setUser(null);
+    }
+
+    function restoreSession() {
+        setOffline(false);
+        getCurrentUser().then(setUser, () => setOffline(true));
+    }
+
+    useEffect(() => {
+        restoreSession();
+        const onExpired = () => signOut("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+        window.addEventListener("session-expired", onExpired);
+        return () => window.removeEventListener("session-expired", onExpired);
+    }, []);
+
+    if (offline) {
+        return (
+            <main className="offline">
+                <Empty title="Không kết nối được máy chủ" action={<button type="button" className="button button-primary" onClick={restoreSession}>Thử lại</button>}>
+                    Kiểm tra backend đang chạy rồi thử lại.
+                </Empty>
+            </main>
+        );
+    }
+    if (user === undefined) return null;
+    if (user === null) return <LoginPage notice={notice} onLogin={setUser} />;
+    return (
+        <UserContext value={user}>
+            <MonthProvider>
+                <Shell user={user} onSignOut={signOut} />
+            </MonthProvider>
+        </UserContext>
+    );
+}
+
+function Shell({ user, onSignOut }) {
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [changingPassword, setChangingPassword] = useState(false);
+    const toast = useToast();
+    const { pathname } = useLocation();
+    const pages = PAGES.filter((p) => p.allowed(user));
+
+    useEffect(() => {
+        setMenuOpen(false);
+        window.scrollTo(0, 0);
+    }, [pathname]);
+
+    async function signOut() {
+        try {
+            await logout();
+            onSignOut("Bạn đã đăng xuất.");
+        } catch (e) {
+            toast(e.message, "error");
+        }
+    }
+
+    return (
+        <div className="shell">
+            <div className="rail">
+                <div className="rail-head">
+                    <span className="wordmark">Quản lý nhân viên</span>
+                    <button type="button" className="rail-toggle" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><Menu aria-hidden /></button>
+                </div>
+                <div className={menuOpen ? "rail-body is-open" : "rail-body"}>
+                    <nav aria-label="Menu chính">
+                        {pages.map((p) => <NavLink key={p.path} to={p.path}>{p.label}</NavLink>)}
+                    </nav>
+                    <div className="rail-user">
+                        <strong>{user.employeeName ?? user.username}</strong>
+                        <span>{ROLE_LABELS[user.role]}</span>
+                        <button type="button" onClick={() => setChangingPassword(true)}><KeyRound aria-hidden />Đổi mật khẩu</button>
+                        <button type="button" onClick={signOut}><LogOut aria-hidden />Đăng xuất</button>
+                    </div>
+                </div>
+            </div>
+            <main>
+                {pages.length ? (
+                    <Routes>
+                        {pages.map(({ path, Component }) => <Route key={path} path={path} element={<Component />} />)}
+                        <Route path="*" element={<Navigate to={pages[0].path} replace />} />
+                    </Routes>
+                ) : (
+                    <Empty title="Tài khoản chưa gắn với nhân viên">Liên hệ quản trị viên để được cập nhật.</Empty>
+                )}
+            </main>
+            {changingPassword && (
+                <Dialog
+                    title="Đổi mật khẩu"
+                    submitLabel="Đổi mật khẩu"
+                    onClose={() => setChangingPassword(false)}
+                    onSubmit={async ({ current, next, repeat }) => {
+                        if (next !== repeat) throw new Error("Hai lần nhập mật khẩu mới không giống nhau");
+                        await changePassword(current, next);
+                        onSignOut("Đã đổi mật khẩu. Vui lòng đăng nhập lại.");
+                    }}
+                >
+                    <Field label="Mật khẩu hiện tại"><input name="current" type="password" autoComplete="current-password" required /></Field>
+                    <Field label="Mật khẩu mới" hint="Ít nhất 8 ký tự"><input name="next" type="password" autoComplete="new-password" minLength={8} required /></Field>
+                    <Field label="Nhập lại mật khẩu mới"><input name="repeat" type="password" autoComplete="new-password" minLength={8} required /></Field>
+                </Dialog>
+            )}
+        </div>
+    );
+}
