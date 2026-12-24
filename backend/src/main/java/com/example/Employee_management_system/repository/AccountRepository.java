@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,6 +17,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     boolean existsByUsername(String username);
     boolean existsByRole(Role role);
     Optional<Account> findByEmployeeId(Long employeeId);
+    List<Account> findByEmployeeIdInAndEnabledTrueAndEmailNotNull(Collection<Long> employeeIds);
 
     /**
      * Khóa tài khoản đến hết transaction. Mỗi lần lưu ghi lại mọi cột, nên không khóa thì đổi mật khẩu

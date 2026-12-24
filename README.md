@@ -15,7 +15,8 @@
 - **Chấm công**: nhập file xuất từ máy chấm công, hệ thống tự ghép giờ vào, giờ ra và chỉ để lại các ngày bất thường cần kiểm tra. Cũng nhập được file Excel đã tổng hợp sẵn.
 - **Bảng lương**: tính lương tháng từ chấm công, lương cơ bản, phụ cấp, thưởng và khấu trừ; trừ bảo hiểm bắt buộc và thuế thu nhập cá nhân; xem từng khoản, thêm một khoản thưởng hay phụ cấp cho nhiều người cùng lúc, chốt lương, xuất bảng lương Excel và phiếu lương PDF.
 - **Cấu hình lương**: số ngày công chuẩn, hệ số tăng ca, phụ cấp đi lại, mức trần bảo hiểm và mức giảm trừ thuế, đổi theo tháng.
-- **Tài khoản**: tạo, khóa, phân quyền, đặt lại mật khẩu.
+- **Tài khoản**: tạo, khóa, phân quyền, đặt lại mật khẩu. Quên mật khẩu thì tự đặt lại bằng link gửi qua email.
+- **Thông báo qua email**: kết quả duyệt đơn và tin có phiếu lương, nếu có cấu hình máy chủ thư.
 - **Phòng tôi quản lý**: trưởng phòng xem ngày công của người trong phòng mình.
 - **Lương của tôi**: nhân viên tự xem ngày công, lương và hồ sơ của mình, tải phiếu lương.
 
@@ -67,6 +68,23 @@ docker compose logs backend | Select-String "admin"
 | Mở database bằng psql | `docker compose exec db psql -U postgres employee_management` |
 
 Muốn đổi cổng hoặc mật khẩu, sao chép `.env.example` thành `.env` rồi sửa trước lần chạy đầu tiên.
+
+### Gửi email
+
+Mặc định hệ thống không gửi thư, và người quên mật khẩu phải nhờ quản trị viên. Muốn bật thì điền các dòng `MAIL_...` trong `.env` rồi chạy lại `docker compose up -d`. Với Gmail, `MAIL_PASSWORD` là [mật khẩu ứng dụng](https://support.google.com/accounts/answer/185833), không phải mật khẩu Gmail. `APP_URL` phải là địa chỉ người dùng gõ vào trình duyệt, vì link trong thư lấy từ đó.
+
+Thư chỉ gửi tới email của **tài khoản**, do chủ tài khoản hoặc quản trị viên đặt, không dùng email trong hồ sơ nhân viên.
+
+Để xem thử mà không gửi thư thật, dùng hộp thư giả: điền vào `.env`
+
+```
+MAIL_HOST=mailpit
+MAIL_PORT=1025
+MAIL_FROM=nhansu@example.com
+MAIL_STARTTLS=false
+```
+
+rồi chạy `docker compose --profile mail up -d` và mở http://localhost:8025.
 
 ### Xem database bằng pgAdmin
 
@@ -230,7 +248,7 @@ Cách tính này áp dụng từ tháng sau tháng chốt lương gần nhất, 
 
 ## API
 
-Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay đổi dữ liệu phải gửi header `X-XSRF-TOKEN` lấy từ cookie `XSRF-TOKEN`.
+Mọi API đều cần đăng nhập, trừ `/auth/login` và các đường dẫn ghi "không cần đăng nhập". Yêu cầu làm thay đổi dữ liệu phải gửi header `X-XSRF-TOKEN` lấy từ cookie `XSRF-TOKEN`.
 
 | Phương thức | Đường dẫn | Mô tả |
 | --- | --- | --- |
@@ -238,6 +256,10 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | POST | `/auth/logout` | Đăng xuất |
 | GET | `/auth/me` | Tài khoản đang đăng nhập, `managesTeam` cho biết có đang là trưởng phòng |
 | PUT | `/auth/password` | Đổi mật khẩu của mình |
+| PUT | `/auth/email` | Đổi email nhận thư của mình (`currentPassword`, `email`; trống là không nhận nữa) |
+| GET | `/auth/mail` | Hệ thống có gửi được thư không (không cần đăng nhập) |
+| POST | `/auth/forgot-password` | Gửi link đặt lại mật khẩu (`username`), luôn trả lời giống nhau (không cần đăng nhập) |
+| POST | `/auth/reset-password` | Đặt mật khẩu mới bằng mã trong link (`token`, `newPassword`; không cần đăng nhập) |
 | GET | `/me/profile`, `/me/attendance`, `/me/salary` | Hồ sơ, chấm công, lương của mình |
 | GET | `/me/attendance/days?month=` | Chấm công từng ngày của mình |
 | GET | `/me/payslip?month=` | Phiếu lương PDF của mình |

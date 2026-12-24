@@ -17,4 +17,11 @@ public class AccountUpdateDTO {
     private Boolean enabled;
 
     private Long employeeId;
+
+    /** null là giữ nguyên, chuỗi rỗng là xóa */
+    private String email;
+
+    public AccountUpdateDTO(Role role, Boolean enabled, Long employeeId) {
+        this(role, enabled, employeeId, null);
+    }
 }

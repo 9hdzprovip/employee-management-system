@@ -22,4 +22,10 @@ public class AccountCreateDTO {
     private Role role;
 
     private Long employeeId;
+
+    private String email;
+
+    public AccountCreateDTO(String username, String password, Role role, Long employeeId) {
+        this(username, password, role, employeeId, null);
+    }
 }

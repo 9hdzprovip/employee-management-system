@@ -10,11 +10,16 @@ import com.example.Employee_management_system.entity.EmployeeStatus;
 import com.example.Employee_management_system.entity.Role;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.NotFoundException;
+import com.example.Employee_management_system.mail.SecurityNotice;
 import com.example.Employee_management_system.repository.AccountRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
@@ -22,7 +27,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import com.example.Employee_management_system.repository.PasswordResetRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -32,10 +39,16 @@ public class AccountService {
     // Giới hạn của BCrypt, tính theo byte
     private static final int MAX_PASSWORD_BYTES = 72;
 
+    private static final int MAX_EMAIL_LENGTH = 100;
+    // Giống EmployeeProfileDTO
+    private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+
     private final AccountRepository accountRepo;
     private final EmployeeRepository employeeRepo;
     private final PasswordEncoder passwordEncoder;
     private final AuditService audit;
+    private final PasswordResetRepository resetRepo;
+    private final ApplicationEventPublisher events;
 
     public List<AccountResponseDTO> getAll() {
         List<Account> accounts = accountRepo.findAllByOrderByIdAsc();
@@ -64,6 +77,7 @@ public class AccountService {
                 .role(dto.getRole())
                 .enabled(true)
                 .employeeId(dto.getEmployeeId())
+                .email(normalizeEmail(dto.getEmail()))
                 .build());
         record(AuditAction.ACCOUNT_CREATED, account, "Quyền " + label(account.getRole())
                 + (account.getEmployeeId() == null ? "" : ", gắn với " + employeeName(account.getEmployeeId())));
@@ -82,26 +96,84 @@ public class AccountService {
         account.setRole(dto.getRole());
         account.setEnabled(dto.getEnabled());
         account.setEmployeeId(dto.getEmployeeId());
+        if (dto.getEmail() != null) {
+            changeEmail(account, dto.getEmail());
+        }
         return toResponse(accountRepo.save(account));
     }
 
     @Transactional
     public void resetPassword(Long id, String newPassword) {
         Account account = findForUpdate(id);
-        account.setPasswordHash(hash(newPassword));
-        accountRepo.save(account);
+        changePassword(account, newPassword, "Quản trị viên vừa đặt lại mật khẩu của bạn.");
         record(AuditAction.ACCOUNT_PASSWORD_RESET, account, "Tài khoản bị đăng xuất khỏi mọi thiết bị");
     }
 
     @Transactional
     public void changeOwnPassword(Long id, String currentPassword, String newPassword) {
         Account account = findForUpdate(id);
-        if (currentPassword == null || !passwordEncoder.matches(currentPassword, account.getPasswordHash())) {
+        requirePassword(account, currentPassword);
+        changePassword(account, newPassword, "Mật khẩu của bạn vừa được đổi.");
+        record(AuditAction.ACCOUNT_PASSWORD_CHANGED, account, "Chủ tài khoản tự đổi");
+    }
+
+    /** Chỉ PasswordResetService gọi, sau khi đã khóa tài khoản và kiểm tra link. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recoverPassword(Account account, String newPassword) {
+        changePassword(account, newPassword, "Mật khẩu của bạn vừa được đặt lại bằng link gửi qua email.");
+        record(AuditAction.ACCOUNT_PASSWORD_RECOVERED, account, "Bằng link gửi tới email của tài khoản");
+    }
+
+    /** Phải nhập mật khẩu, để người dùng nhờ máy đang mở không chiếm được tài khoản qua email của họ. */
+    @Transactional
+    public void changeOwnEmail(Long id, String currentPassword, String email) {
+        Account account = findForUpdate(id);
+        requirePassword(account, currentPassword);
+        changeEmail(account, email == null ? "" : email);
+        accountRepo.save(account);
+    }
+
+    private void requirePassword(Account account, String password) {
+        if (password == null || !passwordEncoder.matches(password, account.getPasswordHash())) {
             throw new BadRequestException("Mật khẩu hiện tại không đúng");
         }
+    }
+
+    private void changePassword(Account account, String newPassword, String notice) {
         account.setPasswordHash(hash(newPassword));
-        accountRepo.save(account);
-        record(AuditAction.ACCOUNT_PASSWORD_CHANGED, account, "Chủ tài khoản tự đổi");
+        accountRepo.saveAndFlush(account);
+        resetRepo.deleteByAccount(account.getId());
+        events.publishEvent(new SecurityNotice(account.getEmail(), account.getUsername(), notice));
+    }
+
+    private void changeEmail(Account account, String newEmail) {
+        String before = account.getEmail();
+        String after = normalizeEmail(newEmail);
+        if (Objects.equals(before, after)) return;
+        account.setEmail(after);
+        // Link đã gửi tới hộp thư cũ không được dùng nữa
+        resetRepo.deleteByAccount(account.getId());
+        record(AuditAction.ACCOUNT_EMAIL_CHANGED, account, before == null ? "Thêm email nhận thư"
+                : after == null ? "Xóa email nhận thư" : "Đổi sang email khác");
+        events.publishEvent(new SecurityNotice(before, account.getUsername(),
+                "Tài khoản của bạn không còn dùng địa chỉ email này để nhận thư."));
+        events.publishEvent(new SecurityNotice(after, account.getUsername(),
+                "Địa chỉ email này vừa được dùng để nhận thư của tài khoản dưới đây."));
+    }
+
+    private static String normalizeEmail(String email) {
+        if (email == null || email.isBlank()) return null;
+        String value = email.trim().toLowerCase(Locale.ROOT);
+        try {
+            // Kiểm tra bằng chính lớp dùng để gửi, vì một địa chỉ sai làm hỏng cả lượt gửi cho nhiều người
+            new InternetAddress(value, true);
+        } catch (AddressException e) {
+            throw new BadRequestException("Email không đúng định dạng");
+        }
+        if (value.length() > MAX_EMAIL_LENGTH || !EMAIL.matcher(value).matches()) {
+            throw new BadRequestException("Email không đúng định dạng");
+        }
+        return value;
     }
 
     @Transactional
@@ -195,6 +267,6 @@ public class AccountService {
 
     private AccountResponseDTO toResponse(Account a, String employeeName) {
         return new AccountResponseDTO(a.getId(), a.getUsername(), a.getRole(), a.isEnabled(),
-                a.getEmployeeId(), employeeName);
+                a.getEmployeeId(), employeeName, a.getEmail());
     }
 }

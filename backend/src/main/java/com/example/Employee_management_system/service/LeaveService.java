@@ -5,10 +5,12 @@ import com.example.Employee_management_system.entity.*;
 import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.exception.ForbiddenException;
 import com.example.Employee_management_system.exception.NotFoundException;
+import com.example.Employee_management_system.mail.Notice;
 import com.example.Employee_management_system.repository.*;
 import com.example.Employee_management_system.service.TeamAccessService.SelfAccess;
 import com.example.Employee_management_system.util.PayrollText;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +46,7 @@ public class LeaveService {
     private final PayrollMonthService payrollMonths;
     private final TeamAccessService teamAccess;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
 
     // Xem
 
@@ -148,7 +151,9 @@ public class LeaveService {
 
     @Transactional
     public void cancelAsHr(Long requestId, String note, String username) {
-        cancel(requestRepo.findForUpdate(requestId).orElseThrow(LeaveService::notFound), username, note.trim());
+        LeaveRequest request = requestRepo.findForUpdate(requestId).orElseThrow(LeaveService::notFound);
+        cancel(request, username, note.trim());
+        notifyOwner(request, "đã bị nhân sự hủy");
     }
 
     private void decide(LeaveRequest request, LeaveDecisionDTO dto, String username) {
@@ -161,6 +166,7 @@ public class LeaveService {
                 throw new BadRequestException("Cần ghi lý do từ chối");
             }
             close(request, LeaveStatus.REJECTED, username, note);
+            notifyOwner(request, "bị từ chối");
             return;
         }
 
@@ -177,6 +183,7 @@ public class LeaveService {
         leaveDayRepo.saveAll(dates.stream().map(date -> LeaveDay.builder().requestId(request.getId())
                 .employeeId(employee.getId()).leaveDate(date).build()).toList());
         months.forEach(month -> addToAttendance(employee.getId(), month, dates));
+        notifyOwner(request, "đã được duyệt");
         audit.record(AuditAction.LEAVE_APPROVED, employee.getId(), AuditService.nameOf(employee),
                 "Nghỉ phép " + range(request) + ", " + dates.size() + " ngày");
     }
@@ -197,6 +204,11 @@ public class LeaveService {
                     "Hủy đơn nghỉ phép đã duyệt " + range(request) + ", trả lại " + dates.size() + " ngày");
         }
         close(request, LeaveStatus.CANCELLED, username, note);
+    }
+
+    private void notifyOwner(LeaveRequest request, String result) {
+        events.publishEvent(new Notice(request.getEmployeeId(), "Đơn nghỉ phép " + result,
+                "Đơn nghỉ phép " + range(request) + " của bạn " + result + ".", "/nghi-phep-cua-toi"));
     }
 
     private void close(LeaveRequest request, LeaveStatus status, String username, String note) {

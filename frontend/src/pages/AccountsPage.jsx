@@ -24,8 +24,8 @@ function AccountPanel({ account, isSelf, accounts, employees, onClose, onSaved, 
     const [role, setRole] = useState(account?.role ?? "EMPLOYEE");
     const taken = new Set(accounts.filter((a) => a.id !== account?.id).map((a) => a.employeeId));
 
-    async function save({ username, password, employeeId, enabled }) {
-        const access = { role, employeeId: employeeId ? Number(employeeId) : null };
+    async function save({ username, password, employeeId, email, enabled }) {
+        const access = { role, employeeId: employeeId ? Number(employeeId) : null, email };
         if (account) await updateAccount(account.id, { ...access, enabled: isSelf || enabled === "on" });
         else await createAccount({ username, password, ...access });
         onSaved(account ? "Đã lưu thay đổi" : `Đã tạo tài khoản ${username}`);
@@ -67,6 +67,7 @@ function AccountPanel({ account, isSelf, accounts, employees, onClose, onSaved, 
                     {employees.filter((e) => !taken.has(e.id) && (isWorking(e) || e.id === account?.employeeId)).map((e) => <option key={e.id} value={e.id}>{employeeCode(e.id)} {e.name}</option>)}
                 </select>
             </Field>
+            <Field label="Email nhận thư" hint="Không bắt buộc. Nhận link khi quên mật khẩu và các thông báo"><input type="email" name="email" autoComplete="off" maxLength={100} defaultValue={account?.email ?? ""} /></Field>
             {account && !isSelf && (
                 <label className="check"><input type="checkbox" name="enabled" defaultChecked={account.enabled} />Cho phép đăng nhập</label>
             )}
@@ -96,6 +97,7 @@ export function AccountsPage() {
         { label: "Tên đăng nhập", sort: (a) => a.username, cell: (a) => <><button type="button" className="row-link" onClick={() => setOpen(a.id)}>{a.username}</button>{a.id === user.id && <span className="muted"> (bạn)</span>}</> },
         { label: "Quyền", sort: (a) => ROLE_LABELS[a.role], cell: (a) => ROLE_LABELS[a.role] },
         { label: "Nhân viên", minor: true, sort: (a) => a.employeeName ?? "", cell: (a) => a.employeeName ?? <span className="muted">Không gắn</span> },
+        { label: "Email", minor: true, sort: (a) => a.email ?? "", cell: (a) => a.email ?? <span className="muted">Chưa có</span> },
         { label: "Đăng nhập", cell: (a) => (a.enabled ? "Được phép" : <span className="bad">Đã khóa</span>) },
     ];
 

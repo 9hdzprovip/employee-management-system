@@ -50,6 +50,8 @@ const ACTION_LABELS = {
     ACCOUNT_LINK_CHANGED: "Đổi nhân viên gắn kèm",
     ACCOUNT_PASSWORD_RESET: "Đặt lại mật khẩu",
     ACCOUNT_PASSWORD_CHANGED: "Đổi mật khẩu",
+    ACCOUNT_PASSWORD_RECOVERED: "Đặt lại mật khẩu qua email",
+    ACCOUNT_EMAIL_CHANGED: "Đổi email nhận thư",
     ACCOUNT_DELETED: "Xóa tài khoản",
     DEPARTMENT_MANAGER_CHANGED: "Đổi trưởng phòng",
 };

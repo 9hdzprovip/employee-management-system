@@ -4,12 +4,14 @@ import com.example.Employee_management_system.dto.ContractTerms;
 import com.example.Employee_management_system.dto.PayInput;
 import com.example.Employee_management_system.entity.*;
 import com.example.Employee_management_system.exception.BadRequestException;
+import com.example.Employee_management_system.mail.Notice;
 import com.example.Employee_management_system.repository.AttendanceDayRepository;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import com.example.Employee_management_system.repository.WorkScheduleRepository;
 import com.example.Employee_management_system.util.PayCalculator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +43,7 @@ public class SalaryService {
     private final HolidayService holidayService;
     private final WorkScheduleRepository scheduleRepo;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
 
     // Lỗi giữa chừng thì hoàn tác toàn bộ, không làm mất bảng lương cũ của tháng
     @Transactional
@@ -91,6 +94,8 @@ public class SalaryService {
         row.setClosedBy(username);
         row.setClosedAt(Instant.now());
         audit.record(AuditAction.PAYROLL_CLOSED, month, "Bảng lương " + AuditService.month(month), describe(saved));
+        events.publishEvent(new Notice(saved.stream().map(SalaryMonthly::getEmployeeId).toList(),
+                "Phiếu lương " + AuditService.month(month), "Lương " + AuditService.month(month) + " của bạn đã được chốt.", "/toi"));
         return row;
     }
 
