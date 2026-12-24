@@ -1,5 +1,5 @@
 ---
-name: Quản lý nhân viên
+name: StaffRoll
 description: Giao diện văn phòng lấy màu từ tờ lịch bloc
 colors:
   xanh-gay-lich: "#0d3b2b"
@@ -52,7 +52,7 @@ components:
     rounded: "{rounded.md}"
 ---
 
-# Design System: Quản lý nhân viên
+# Design System: StaffRoll
 
 ## Overview
 

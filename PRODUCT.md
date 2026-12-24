@@ -33,6 +33,8 @@ Mọi việc xoay quanh tháng: nhập file chấm công, kiểm tra các ngày 
 
 ## Brand Commitments
 
+Tên hệ thống là **StaffRoll**: *staff* là nhân viên, *roll* gợi cả điểm danh (*roll call*) lẫn bảng lương (*payroll*). Dòng phụ: "Nhân sự, chấm công và tiền lương".
+
 Giao diện, thông báo và chú thích trong mã nguồn đều bằng tiếng Việt.
 
 ## Product Principles

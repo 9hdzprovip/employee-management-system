@@ -6,6 +6,7 @@ import { changeEmail, changePassword, getCurrentUser, isMailEnabled, logout } fr
 import { Dialog, Field, PasswordField } from "./components/Form.jsx";
 import { Empty } from "./components/Page.jsx";
 import { useToast } from "./components/Toast.jsx";
+import { APP_NAME } from "./lib/app.js";
 import { ROLE_LABELS } from "./lib/format.js";
 import { MonthProvider, UserContext } from "./lib/session.jsx";
 import { AccountsPage } from "./pages/AccountsPage.jsx";
@@ -143,7 +144,7 @@ function Shell({ user, onSignOut, onUserChange }) {
         <div className="shell">
             <div className="rail">
                 <div className="rail-head">
-                    <span className="wordmark">Quản lý nhân viên</span>
+                    <span className="wordmark"><img src="/logo.svg" alt="" width="32" height="32" />{APP_NAME}</span>
                     <button type="button" className="rail-toggle" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><Menu aria-hidden /></button>
                 </div>
                 <div className={menuOpen ? "rail-body is-open" : "rail-body"}>

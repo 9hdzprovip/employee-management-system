@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, Route, Routes, useSearchParams } from "react-router";
 import { getCurrentUser, isMailEnabled, login, requestPasswordReset, resetPassword } from "../api/auth.js";
 import { Field, PasswordField } from "../components/Form.jsx";
 import { OfficeScene } from "../components/OfficeScene.jsx";
+import { APP_NAME, APP_TAGLINE, usePageTitle } from "../lib/app.js";
 import { useSubmit } from "../lib/useSubmit.js";
 
 export const RESET_PATH = "/dat-lai-mat-khau";
@@ -23,10 +24,6 @@ export function LoginPage({ notice, onLogin, onReset }) {
     );
 }
 
-const useTitle = (title) => useEffect(() => {
-    document.title = `${title} – Quản lý nhân viên`;
-}, [title]);
-
 const Logo = () => <img src="/logo.svg" alt="" width="56" height="56" />;
 
 function LoginForm({ notice, onLogin }) {
@@ -35,12 +32,15 @@ function LoginForm({ notice, onLogin }) {
         await login(username, password);
         onLogin(await getCurrentUser());
     });
-    useTitle("Đăng nhập");
+    usePageTitle("Đăng nhập");
 
     return (
         <form onSubmit={onSubmit}>
             <Logo />
-            <h1>Quản lý nhân viên</h1>
+            <div>
+                <h1>{APP_NAME}</h1>
+                <p className="muted">{APP_TAGLINE}</p>
+            </div>
             {notice && !error && <p className="notice" role="status">{notice}</p>}
             <Field label="Tên đăng nhập"><input name="username" autoComplete="username" autoCapitalize="none" required autoFocus /></Field>
             <PasswordField label="Mật khẩu" name="password" autoComplete="current-password" />
@@ -57,7 +57,7 @@ function ForgotForm() {
         await requestPasswordReset(username);
         setSent(true);
     });
-    useTitle("Quên mật khẩu");
+    usePageTitle("Quên mật khẩu");
 
     return (
         <form onSubmit={onSubmit}>
@@ -87,7 +87,7 @@ function ResetForm({ onReset }) {
         await resetPassword(token, next);
         await onReset();
     });
-    useTitle("Đặt lại mật khẩu");
+    usePageTitle("Đặt lại mật khẩu");
 
     return (
         <form onSubmit={onSubmit}>

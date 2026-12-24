@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Monorepo for an employee management system: employees, attendance imported from time clock files or Excel, monthly payroll, and role-based accounts.
+Monorepo for StaffRoll, an employee management system (the name shown to users is in `frontend/src/lib/app.js` and `Mailer.java`): employees, attendance imported from time clock files or Excel, monthly payroll, and role-based accounts.
 
 - `backend/`: Spring Boot 3.5, Java 17, Spring Security, Spring Data JPA, Flyway, PostgreSQL
 - `frontend/`: React 19 SPA (plain JSX, no TypeScript) built with Vite, React Router and TanStack Query
