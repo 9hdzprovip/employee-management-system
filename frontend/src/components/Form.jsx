@@ -1,4 +1,4 @@
-import { Eye, X } from "lucide-react";
+import { Eye, FileUp, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useSubmit } from "../lib/useSubmit.js";
 
@@ -36,11 +36,34 @@ export function PasswordField({ label, hint, ...input }) {
     );
 }
 
-/** Nút đã mở khung. Ghi lại lúc render, vì khi đổi thẳng sang khung khác thì khung cũ trả con trỏ về nút của nó trước khi effect chạy. */
-const useOpener = () => useState(() => document.activeElement)[0];
+/** Ô chọn hoặc kéo thả một file, gửi trong form với tên "file" */
+export function FileDrop({ hint, accept, onChange }) {
+    const [name, setName] = useState("");
+    const [over, setOver] = useState(false);
+    return (
+        <label className={over ? "dropzone is-over" : "dropzone"} onDragOver={() => setOver(true)} onDragLeave={() => setOver(false)} onDrop={() => setOver(false)}>
+            <FileUp aria-hidden />
+            <strong>{name || "Chọn hoặc kéo file vào đây"}</strong>
+            <span>{hint}</span>
+            <input type="file" name="file" accept={accept} required onChange={(e) => { setName(e.target.files[0]?.name ?? ""); onChange?.(); }} />
+        </label>
+    );
+}
+
+let lastOpener = null;
+
+/**
+ * Nút đã mở khung. Ghi lại lúc render, vì khi đổi thẳng sang khung khác thì khung cũ trả con trỏ về nút của nó trước khi effect chạy.
+ * Khung mở từ trong một khung khác thì dùng lại nút của khung đầu tiên, vì nút bên trong đã mất khi đóng.
+ */
+const useOpener = () => useState(() => {
+    const active = document.activeElement;
+    if (active !== document.body && !active.closest(".panel")) lastOpener = active;
+    return lastOpener;
+})[0];
 
 /** Form ở cột bên phải, để vẫn nhìn thấy bảng khi nhập. onSubmit ném lỗi thì form giữ nguyên và báo lỗi. */
-export function Panel({ title, submitLabel, onSubmit, onClose, extra, children }) {
+export function Panel({ title, submitLabel, pendingLabel = "Đang lưu…", onSubmit, onClose, extra, children }) {
     const form = useSubmit(onSubmit);
     const ref = useRef(null);
     const opener = useOpener();
@@ -62,7 +85,7 @@ export function Panel({ title, submitLabel, onSubmit, onClose, extra, children }
                     {form.error && <p className="form-error" role="alert">{form.error}</p>}
                 </div>
                 <footer>
-                    <button className="button button-primary" disabled={form.pending}>{form.pending ? "Đang lưu…" : submitLabel}</button>
+                    <button className="button button-primary" disabled={form.pending}>{form.pending ? pendingLabel : submitLabel}</button>
                     <button type="button" className="button" onClick={onClose}>Hủy</button>
                 </footer>
             </form>
