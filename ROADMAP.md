@@ -41,7 +41,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 
 ### 1.3 Chốt bảng lương
 
-- [ ] **Vấn đề:** bảng lương đã trả vẫn có thể bị tính lại hoặc ghi đè.
+- [x] **Vấn đề:** bảng lương đã trả vẫn có thể bị tính lại hoặc ghi đè.
 - **Hướng làm:** lưu trạng thái của từng tháng (nháp, đã chốt), kèm người chốt và thời điểm. Tháng đã chốt thì chặn cả tính lương lẫn tải lại chấm công. Chỉ `ADMIN` được mở lại.
 - **Xong khi:** backend từ chối cả hai thao tác trên tháng đã chốt, có test.
 
@@ -115,4 +115,5 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Cho nghỉ việc chỉ tự khóa tài khoản `EMPLOYEE`. Tài khoản `ADMIN` và `HR` do quản trị viên tự khóa, để không vô tình khóa mất người quản trị cuối cùng.
 - 2026-12-24: Lương cơ bản đổi theo tháng, không theo ngày. Hệ thống chưa lưu công từng ngày nên không chia được lương khi đổi giữa tháng; xem lại sau khi làm 2.1.
 - 2026-12-24: Migration V5 dựng lại lịch sử lương từ các bảng lương đã tính. Mức hiện tại nếu khác lần trả gần nhất thì áp dụng từ tháng kế tiếp.
+- 2026-12-24: `HR` được chốt lương, chỉ `ADMIN` được mở lại. Bảng lương đã cũ so với chấm công hoặc lương cơ bản thì không cho chốt.
 - 2026-12-24: Giữ `ON DELETE CASCADE` trong V1 vì khóa ngoại không có tên. `EmployeeService.deleteEmployee` chặn xóa khi còn chấm công hoặc lương.

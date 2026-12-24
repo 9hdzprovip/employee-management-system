@@ -56,7 +56,7 @@ The modules form a pipeline keyed by a `month` string in `YYYY-MM` format:
 2. `POST /salary/calculate?month=` reads those attendance rows plus the base salary in force that month (`BaseSalaryService.amountsFor`) and writes `salary_monthly`. It fails if the month has no attendance.
 3. `/stats/*` reads the aggregated tables.
 
-Steps 1 and 2 replace all existing rows for the month. Re-uploading attendance does not recalculate salaries, so step 2 must be run again. Both service methods are `@Transactional`, so an error partway through, such as an invalid status, keeps the month's old data.
+Steps 1 and 2 replace all existing rows for the month. Re-uploading attendance does not recalculate salaries, so step 2 must be run again. Both call `PayrollMonthService.lockOpenMonth` first, which locks the month's row and rejects closed months; any new code that changes a month's attendance or pay must do the same. Both service methods are `@Transactional`, so an error partway through, such as an invalid status, keeps the month's old data.
 
 The payroll formula and its constants (26 working days, 50,000 per overtime hour, 100,000 penalty per absent day, 500,000 travel allowance) are hardcoded in `SalaryService.calculateSalaryMonthly`. The travel allowance is included in `finalSalary` but has no column of its own.
 
@@ -78,7 +78,7 @@ The payroll formula and its constants (26 working days, 50,000 per overtime hour
 
 - Routes use the hash (`#/luong`), because paths such as `/salary` belong to the API. A new page is one entry in `PAGES` in `src/App.jsx`; its `allowed` only hides the page, the backend enforces access.
 - `src/api/` wraps `fetch` with one file per backend controller. `http.js` throws an `Error` with the backend's `error` text and a `status`, and fires the window event `session-expired` on a 401.
-- Pages load data with TanStack Query and render it through `<Loaded>`, which handles loading, error and stale states. Query keys: `employees`, `["base-salaries", id]`, `accounts`, `["attendance", month]`, `["salary", month]`, `["salary-total", month]`, `["me", ...]`. Invalidate them after a change. Never store payroll data in `localStorage`; signing out clears the query cache.
+- Pages load data with TanStack Query and render it through `<Loaded>`, which handles loading, error and stale states. Query keys: `employees`, `["base-salaries", id]`, `accounts`, `["attendance", month]`, `["salary", month]`, `["salary-status", month]`, `["salary-total", month]`, `["me", ...]`. Invalidate them after a change. Never store payroll data in `localStorage`; signing out clears the query cache.
 - The selected month is shared by all pages through `useMonth()` and is changed with the calendar leaf that `<Page monthly>` shows.
 - Forms are uncontrolled: `Panel` (side panel for entering data) and `Dialog` (confirmations and passwords) pass the `FormData` as an object to `onSubmit`, and show whatever error it throws.
 - `Table` hides columns marked `minor` when its container is narrow. Digits in tables come from Figtree, because those in Be Vietnam Pro are not tabular.
