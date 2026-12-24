@@ -1,7 +1,6 @@
 // src/pages/EmployeesPage.js
 import {
     getEmployees,
-    getEmployee,
     searchEmployees,
     createEmployee,
     updateEmployee,

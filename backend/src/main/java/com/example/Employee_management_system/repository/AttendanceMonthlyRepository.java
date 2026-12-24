@@ -8,7 +8,6 @@ import java.util.List;
 
 public interface AttendanceMonthlyRepository extends JpaRepository<AttendanceMonthly, Long> {
     List<AttendanceMonthly> findByMonth(String month);
-    AttendanceMonthly findByEmployeeIdAndMonth(Long employeeId, String month);
     @Modifying
     @Transactional
     void deleteByMonth(String month);

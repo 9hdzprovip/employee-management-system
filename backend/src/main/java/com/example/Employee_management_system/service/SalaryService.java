@@ -19,11 +19,6 @@ public class SalaryService {
     private final AttendanceMonthlyRepository attendanceRepo;
     private final SalaryMonthlyRepository salaryRepo;
     private final EmployeeRepository employeeRepo;
-    public long getTotalSalary(String month) {
-        Long total = salaryRepo.getTotalSalaryByMonth(month);
-        return total != null ? total : 0;
-    }
-
 
     public void calculateSalaryMonthly(String month) {
 

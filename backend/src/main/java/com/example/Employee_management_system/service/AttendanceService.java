@@ -2,7 +2,6 @@ package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
-import com.example.Employee_management_system.entity.Employee;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,13 +18,9 @@ public class AttendanceService {
     private final AttendanceMonthlyRepository attendanceRepo;
     private final EmployeeRepository employeeRepo;
     public List<AttendanceMonthly> getAttendanceByMonth(String month) {
+
         return attendanceRepo.findByMonth(month);
     }
-    public List<AttendanceMonthly> getTopOvertime(String month) {
-        return attendanceRepo.findTop5ByMonthOrderByOvertimeHoursDesc(month);
-    }
-
-
 
     public void processAttendance(List<DailyRecord> records, String month) {
 

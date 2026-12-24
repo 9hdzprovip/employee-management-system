@@ -113,14 +113,8 @@ public class EmployeeService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên!"));
         return mapToResponse(employee);
     }
-    public long getTotalEmployees() {
-        return employeeRepository.count();
-    }
+
     public List<Employee> searchByName(String name) {
         return employeeRepository.findByNameContainingIgnoreCase(name);
     }
-
-
-
-
 }
