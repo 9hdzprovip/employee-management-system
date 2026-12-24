@@ -16,3 +16,12 @@ export const resignEmployee = (id, lastWorkDate) =>
 
 export const reinstateEmployee = (id) =>
     request(`/employees/${id}/reinstate`, { method: "POST", fallback: "Không thể nhận lại nhân viên" });
+
+export const getBaseSalaries = (id) =>
+    request(`/employees/${id}/base-salaries`, { fallback: "Không thể tải lịch sử lương cơ bản" });
+
+export const saveBaseSalary = (id, effectiveMonth, amount) =>
+    request(`/employees/${id}/base-salaries`, { method: "PUT", json: { effectiveMonth, amount }, fallback: "Không thể lưu lương cơ bản" });
+
+export const deleteBaseSalary = (id, effectiveMonth) =>
+    request(`/employees/${id}/base-salaries/${effectiveMonth}`, { method: "DELETE", fallback: "Không thể xóa mức lương" });

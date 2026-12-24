@@ -83,13 +83,13 @@ export function SalaryPage() {
                     </>
                 ) : (
                     <Empty title={`Chưa tính lương ${monthName(month)}`} action={<Link to="/cham-cong">Xem chấm công {monthName(month)}</Link>}>
-                        Lương được tính từ chấm công của tháng và lương cơ bản hiện tại của từng người.
+                        Lương được tính từ chấm công của tháng và lương cơ bản áp dụng cho tháng đó.
                     </Empty>
                 )}
             </Loaded>
             {confirming && (
                 <Dialog title={`Tính lại lương ${monthName(month)}?`} submitLabel="Tính lại lương" onClose={() => setConfirming(false)} onSubmit={calculate}>
-                    <p>Bảng lương hiện có được thay bằng kết quả mới, theo chấm công và lương cơ bản hiện tại. Nếu lương cơ bản đã đổi sau tháng này, số tiền sẽ khác.</p>
+                    <p>Bảng lương hiện có được thay bằng kết quả mới, theo chấm công mới nhất và lương cơ bản áp dụng cho tháng này.</p>
                 </Dialog>
             )}
         </Page>
