@@ -222,6 +222,7 @@ Mọi API đều cần đăng nhập, trừ `/auth/login`. Yêu cầu làm thay 
 | GET | `/payroll-settings/effective?month=` | Cấu hình áp dụng cho một tháng |
 | PUT | `/payroll-settings` | Thêm hoặc sửa mức của một tháng (chỉ `ADMIN`) |
 | DELETE | `/payroll-settings/{YYYY-MM}` | Xóa một mức (chỉ `ADMIN`) |
+| GET | `/audit-logs?group=&from=&to=&page=&size=` | Nhật ký đổi lương và đổi quyền, mới nhất trước, mọi tham số đều tùy chọn (chỉ `ADMIN`) |
 | GET | `/stats/employees/total` | Số nhân viên đang làm việc |
 | GET | `/stats/attendance/top-overtime?month=` | 5 người tăng ca nhiều nhất |
 | GET | `/stats/salary/total?month=` | Tổng quỹ lương |
