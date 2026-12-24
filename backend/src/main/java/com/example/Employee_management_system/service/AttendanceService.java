@@ -2,6 +2,7 @@ package com.example.Employee_management_system.service;
 
 import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.entity.AttendanceMonthly;
+import com.example.Employee_management_system.exception.BadRequestException;
 import com.example.Employee_management_system.repository.AttendanceMonthlyRepository;
 import com.example.Employee_management_system.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
@@ -58,14 +59,28 @@ public class AttendanceService {
             }
         }
 
-        // 4) Group theo employeeId
+        // 4) Mỗi người chỉ có một dòng cho mỗi ngày, nếu không ngày công bị cộng hai lần
+        Set<String> seen = new HashSet<>();
+        for (DailyRecord r : records) {
+            if (!seen.add(r.getEmployeeId() + "|" + r.getDate())) {
+                throw new BadRequestException("Nhân viên " + r.getEmployeeId()
+                        + " có nhiều dòng cho ngày " + r.getDate());
+            }
+            // Viết theo chiều khẳng định để loại được cả NaN
+            if (!(r.getOvertimeHours() >= 0 && r.getOvertimeHours() <= 24)) {
+                throw new BadRequestException("Giờ tăng ca phải từ 0 đến 24: nhân viên " + r.getEmployeeId()
+                        + ", ngày " + r.getDate());
+            }
+        }
+
+        // 5) Group theo employeeId
         Map<Long, List<DailyRecord>> grouped =
                 records.stream().collect(Collectors.groupingBy(DailyRecord::getEmployeeId));
 
-        // 5) Xóa dữ liệu cũ của tháng này (nếu upload lại)
+        // 6) Xóa dữ liệu cũ của tháng này (nếu upload lại)
         attendanceRepo.deleteByMonth(month);
 
-        // 6) Tổng hợp từng nhân viên
+        // 7) Tổng hợp từng nhân viên
         for (Map.Entry<Long, List<DailyRecord>> entry : grouped.entrySet()) {
             Long empId = entry.getKey();
             List<DailyRecord> list = entry.getValue();

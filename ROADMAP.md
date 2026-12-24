@@ -47,7 +47,7 @@ Lập ngày 2026-12-24, dựa trên việc đọc code (chưa chạy app).
 
 ### 1.4 Chặn chấm công trùng ngày
 
-- [ ] **Vấn đề:** file Excel có hai dòng cùng nhân viên, cùng ngày thì bị cộng hai lần.
+- [x] **Vấn đề:** file Excel có hai dòng cùng nhân viên, cùng ngày thì bị cộng hai lần.
 - **Hướng làm:** kiểm tra trong `AttendanceService.processAttendance`, báo rõ nhân viên và ngày bị trùng. Tiện thể chặn giờ tăng ca âm.
 - **Xong khi:** file trùng bị từ chối và dữ liệu cũ của tháng giữ nguyên, có test.
 

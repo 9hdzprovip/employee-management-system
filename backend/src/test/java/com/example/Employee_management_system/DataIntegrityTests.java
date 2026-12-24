@@ -14,6 +14,8 @@ import com.example.Employee_management_system.service.EmployeeService;
 import com.example.Employee_management_system.service.SalaryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,6 +28,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -78,6 +81,30 @@ class DataIntegrityTests {
         List<AttendanceMonthly> rows = attendanceRepo.findByMonth(MONTH);
         assertEquals(2, rows.size());
         assertEquals(2, rows.stream().mapToInt(AttendanceMonthly::getWorkDays).sum());
+    }
+
+    @Test
+    void rejectsTwoRowsForTheSameDayAndKeepsOldData() {
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "LEAVE", 0.0)), MONTH);
+
+        BadRequestException error = assertThrows(BadRequestException.class,
+                () -> attendanceService.processAttendance(List.of(
+                        new DailyRecord(an, DAY, "WORK", 1.0),
+                        new DailyRecord(binh, DAY, "WORK", 0.0),
+                        new DailyRecord(an, DAY, "WORK", 1.0)), MONTH));
+
+        assertTrue(error.getMessage().contains(an.toString()) && error.getMessage().contains(DAY.toString()));
+        List<AttendanceMonthly> rows = attendanceRepo.findByMonth(MONTH);
+        assertEquals(1, rows.size());
+        assertEquals(1, rows.get(0).getLeaveDays());
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = {-1, 24.5, Double.NaN})
+    void rejectsImpossibleOvertime(double hours) {
+        assertThrows(BadRequestException.class, () -> attendanceService.processAttendance(
+                List.of(new DailyRecord(an, DAY, "WORK", hours)), MONTH));
+        assertEquals(0, attendanceRepo.count());
     }
 
     @Test
