@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { formatDateTime, LEAVE_LABELS } from "../lib/format.js";
 import { Dialog, Field, Panel, ViewPanel } from "./Form.jsx";
+import { RequestTag } from "./Tag.jsx";
 
-export const RequestState = ({ request }) => (request.status === "PENDING" ? <strong>{LEAVE_LABELS.PENDING}</strong> : LEAVE_LABELS[request.status]);
+export const RequestState = ({ request }) => <RequestTag status={request.status} labels={LEAVE_LABELS} />;
 
 function Details({ request: r, children }) {
     return (

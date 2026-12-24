@@ -10,6 +10,7 @@ import { Empty, Loaded, Page } from "../components/Page.jsx";
 import { PayItemsDialog } from "../components/PayItemsDialog.jsx";
 import { ProfileDialog } from "../components/ProfileDialog.jsx";
 import { Table } from "../components/Table.jsx";
+import { Tag } from "../components/Tag.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { employeeCode, formatDate, formatNumber, isWorking, nameSortKey, searchable, STATUS_LABELS, today } from "../lib/format.js";
 
@@ -203,7 +204,7 @@ export function EmployeesPage() {
         { label: "Vào làm", minor: true, sort: (e) => e.hireDate, cell: (e) => formatDate(e.hireDate) },
         resigned
             ? { label: "Ngày làm cuối", sort: (e) => e.lastWorkDate, cell: (e) => formatDate(e.lastWorkDate) }
-            : { label: "Trạng thái", minor: true, sort: (e) => STATUS_LABELS[e.status], cell: (e) => STATUS_LABELS[e.status] },
+            : { label: "Trạng thái", minor: true, sort: (e) => STATUS_LABELS[e.status], cell: (e) => <Tag tone={e.status === "ACTIVE" ? "good" : "idle"}>{STATUS_LABELS[e.status]}</Tag> },
         { label: "Lương cơ bản (₫)", num: true, sort: (e) => e.baseSalary, cell: (e) => formatNumber(e.baseSalary, 0) },
     ];
     const addButton = <button type="button" className="button button-primary" onClick={() => setOpen("new")}><Plus aria-hidden />Thêm nhân viên</button>;
@@ -245,7 +246,7 @@ export function EmployeesPage() {
                                 {resigned ? "Người đã nghỉ việc hiện ở đây, kèm toàn bộ hồ sơ cũ." : "Chọn “Đã nghỉ việc” ở bộ lọc để xem hồ sơ cũ."}
                             </Empty>
                         ) : (
-                            <Empty title="Không tìm thấy ai" action={<button type="button" className="button" onClick={() => { setText(""); setPosition(""); setDepartment(""); }}>Bỏ bộ lọc</button>}>
+                            <Empty picture={null} title="Không tìm thấy ai" action={<button type="button" className="button" onClick={() => { setText(""); setPosition(""); setDepartment(""); }}>Bỏ bộ lọc</button>}>
                                 Thử từ khóa khác. Có thể gõ không dấu.
                             </Empty>
                         )}

@@ -3,6 +3,7 @@ import { formatDateTime, formatDay, formatNumber, LEAVE_LABELS, nameSortKey } fr
 import { Empty } from "./Page.jsx";
 import { RequestPanel, RequestState } from "./RequestPanel.jsx";
 import { Table } from "./Table.jsx";
+import { Tag } from "./Tag.jsx";
 
 export const hoursText = (hours) => `${formatNumber(hours)} giờ`;
 
@@ -23,7 +24,7 @@ export function OvertimeTable({ requests, year, selected, onOpen }) {
         { label: "Số giờ", num: true, sort: (r) => r.hours, cell: (r) => formatNumber(r.hours) },
         { label: "Được tính", num: true, minor: true, cell: countedText },
         { label: "Lý do", minor: true, cell: (r) => r.reason },
-        { label: "Tình trạng", cell: (r) => <><RequestState request={r} />{r.warnings.length > 0 && <span className="bad"> · vượt mức</span>}</> },
+        { label: "Tình trạng", cell: (r) => <><RequestState request={r} />{r.warnings.length > 0 && <> <Tag tone="bad">Vượt mức</Tag></>}</> },
     ];
     return (
         <>
@@ -41,7 +42,7 @@ export function OvertimeTable({ requests, year, selected, onOpen }) {
             {rows.length ? (
                 <Table caption={`Đơn tăng ca năm ${year}`} columns={columns} rows={rows} selected={selected} initialSort={null} />
             ) : (
-                <Empty title="Không có đơn nào khớp bộ lọc">Chọn tình trạng hoặc tháng khác.</Empty>
+                <Empty picture={null} title="Không có đơn nào khớp bộ lọc">Chọn tình trạng hoặc tháng khác.</Empty>
             )}
         </>
     );

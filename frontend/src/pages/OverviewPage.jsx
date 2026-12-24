@@ -9,11 +9,13 @@ import { getOvertime } from "../api/overtime.js";
 import { getWaitingProfileRequests } from "../api/profileRequests.js";
 import { getPayrollStatus, getSalaryByMonth } from "../api/salary.js";
 import { getTotalSalary } from "../api/stats.js";
-import { Loaded, Page } from "../components/Page.jsx";
-import { daysUntil, formatDateTime, formatMoney, formatMoneyShort, formatNumber, isEmployedIn, isWorking, monthName, sum, today, toMonth } from "../lib/format.js";
+import { Figures, Loaded, Page } from "../components/Page.jsx";
+import { daysUntil, formatDateTime, formatMoney, formatMoneyShort, formatNumber, isEmployedIn, isWorking, monthName, shiftMonth, sum, today, toMonth } from "../lib/format.js";
 import { useMonth } from "../lib/session.jsx";
 
 const STATE_ICONS = { done: CircleCheck, todo: CircleDashed, warning: TriangleAlert, overdue: TriangleAlert };
+
+const listNames = (people) => people.slice(0, 3).map((e) => e.name).join(", ") + (people.length > 3 ? ` và ${people.length - 3} người khác` : "");
 
 function Step({ state, title, children, to, action }) {
     const Icon = STATE_ICONS[state];
@@ -26,83 +28,85 @@ function Step({ state, title, children, to, action }) {
     );
 }
 
-const listNames = (people) => people.slice(0, 3).map((e) => e.name).join(", ") + (people.length > 3 ? ` và ${people.length - 3} người khác` : "");
-
-/** Ba việc phải xong mỗi tháng: nhập chấm công, tính lương, chốt lương */
+/** Ba việc phải xong mỗi tháng, theo thứ tự: nhập chấm công, tính lương, chốt lương */
 function MonthlySteps({ month, employees, attendance, review, salary, status }) {
     const recorded = new Set(attendance.map((r) => r.employeeId));
     const paid = new Set(salary.map((r) => r.employeeId));
     const missing = employees.filter((e) => isEmployedIn(e, month) && !recorded.has(e.id));
     const outdated = salary.length > 0 && (recorded.size !== paid.size || [...recorded].some((id) => !paid.has(id)));
+    const issues = review.issues.length;
 
     return (
-        <ol className="steps">
+        <ol className="progress" aria-label={`Việc của ${monthName(month)}`}>
             {!attendance.length ? (
                 <Step state="todo" title="Chưa nhập chấm công" to="/cham-cong" action="Nhập chấm công">Nhập file {monthName(month)} của máy chấm công hoặc file Excel để bắt đầu.</Step>
+            ) : issues ? (
+                <Step state="warning" title={`${issues} ngày công cần kiểm tra`} to="/cham-cong" action="Kiểm tra">Phải xử lý xong thì mới chốt được lương.{missing.length > 0 && ` Còn thiếu chấm công của ${missing.length} người.`}</Step>
             ) : missing.length ? (
                 <Step state="warning" title={`Thiếu chấm công của ${missing.length} người`} to="/cham-cong" action="Xem chấm công">{listNames(missing)}.</Step>
             ) : (
                 <Step state="done" title="Đã nhập chấm công" to="/cham-cong" action="Xem chấm công">Đủ {attendance.length} người.</Step>
-            )}
-            {review.issues.length > 0 && (
-                <Step state="warning" title={`${review.issues.length} ngày công cần kiểm tra`} to="/cham-cong" action="Kiểm tra">Phải xử lý xong thì mới chốt được lương.</Step>
             )}
             {!salary.length ? (
                 <Step state="todo" title="Chưa tính lương" to={attendance.length > 0 && "/luong"} action="Tính lương">{attendance.length ? "Chấm công đã có, có thể tính lương." : "Cần có chấm công trước."}</Step>
             ) : outdated ? (
                 <Step state="warning" title="Bảng lương đã cũ" to="/luong" action="Tính lại lương">Danh sách chấm công đã thay đổi sau lần tính lương gần nhất.</Step>
             ) : (
-                <Step state="done" title="Đã tính lương" to="/luong" action="Xem bảng lương">{formatMoney(sum(salary, "finalSalary"))} cho {salary.length} người.</Step>
+                <Step state="done" title="Đã tính lương" to="/luong" action="Xem bảng lương">Cho {salary.length} người.</Step>
             )}
             {status.closed ? (
-                <Step state="done" title="Đã chốt lương" to="/luong" action="Xem bảng lương">{status.closedBy} chốt lúc {formatDateTime(status.closedAt)}.</Step>
+                <Step state="done" title="Đã chốt lương">{status.closedBy} chốt lúc {formatDateTime(status.closedAt)}.</Step>
             ) : (
-                <Step state="todo" title="Chưa chốt lương" to={salary.length > 0 && !outdated && "/luong"} action="Chốt lương">Chốt sau khi kiểm tra xong, để số liệu không bị đổi nữa.</Step>
+                <Step state="todo" title="Chưa chốt lương" to={salary.length > 0 && !outdated && !issues && "/luong"} action="Chốt lương">Chốt sau khi kiểm tra xong, để số liệu không bị đổi nữa.</Step>
             )}
         </ol>
     );
 }
 
-/** Chỉ hiện khi có người đang làm cần ký hợp đồng mới. Không phụ thuộc tháng đang xem. */
-function ContractReminder({ expiring, terminated, names }) {
+/** Người đang làm cần ký hợp đồng mới. Không phụ thuộc tháng đang xem. */
+function contractTask(expiring, terminated, names) {
     const contracts = [...expiring, ...terminated];
-    if (!contracts.length) return null;
     const overdue = expiring.filter((c) => daysUntil(c.endDate) < 0).length;
     const soon = expiring.length - overdue;
     const uncovered = terminated.some((c) => daysUntil(c.terminatedOn) < 0);
-    const title = [overdue && `${overdue} hợp đồng đã quá hạn`, soon && `${soon} hợp đồng sắp hết hạn`, terminated.length && `${terminated.length} hợp đồng chấm dứt mà chưa ký mới`].filter(Boolean).join(", ");
-    return (
-        <ol className="steps">
-            <Step state={overdue || uncovered ? "overdue" : "warning"} title={title} to="/hop-dong?loc=can-ky" action="Xem hợp đồng">
-                {listNames(contracts.map((c) => ({ name: names.get(c.employeeId) ?? "Không rõ" })))}.
-            </Step>
-        </ol>
-    );
+    return {
+        title: [overdue && `${overdue} hợp đồng đã quá hạn`, soon && `${soon} hợp đồng sắp hết hạn`, terminated.length && `${terminated.length} hợp đồng chấm dứt mà chưa ký mới`].filter(Boolean).join(", "),
+        state: overdue || uncovered ? "overdue" : "warning",
+        to: "/hop-dong?loc=can-ky",
+        action: "Xem hợp đồng",
+        people: contracts.map((c) => names.get(c.employeeId) ?? "Không rõ"),
+    };
 }
 
-/** Chỉ hiện khi có đơn chờ duyệt trong năm nay. kind: "nghỉ phép" hoặc "tăng ca" */
-function PendingReminder({ kind, requests, to }) {
+/** Đơn chờ duyệt trong năm nay. kind: "nghỉ phép" hoặc "tăng ca" */
+function requestTask(kind, requests, to) {
     const pending = requests.filter((r) => r.status === "PENDING");
-    if (!pending.length) return null;
+    return { title: `${pending.length} đơn ${kind} chờ duyệt`, to, action: "Xem đơn", people: pending.map((r) => r.employeeName) };
+}
+
+/** Việc cần xử lý ngoài ba bước của tháng. Không có việc nào thì không hiện gì. */
+function Tasks({ tasks }) {
+    const open = tasks.filter((t) => t.people.length);
+    if (!open.length) return null;
     return (
-        <ol className="steps">
-            <Step state="warning" title={`${pending.length} đơn ${kind} chờ duyệt`} to={to} action="Xem đơn">
-                {listNames([...new Set(pending.map((r) => r.employeeName))].map((name) => ({ name })))}.
-            </Step>
-        </ol>
+        <section>
+            <h2>Cần xử lý</h2>
+            <ul className="steps">
+                {open.map((t) => (
+                    <Step key={t.to} state={t.state ?? "warning"} title={t.title} to={t.to} action={t.action}>
+                        {listNames([...new Set(t.people)].map((name) => ({ name })))}.
+                    </Step>
+                ))}
+            </ul>
+        </section>
     );
 }
 
-/** Chỉ hiện khi có yêu cầu chờ duyệt */
-function ProfileRequestReminder({ names }) {
-    if (!names.length) return null;
-    return (
-        <ol className="steps">
-            <Step state="warning" title={`${names.length} yêu cầu sửa thông tin chờ duyệt`} to="/yeu-cau-sua-thong-tin" action="Xem yêu cầu">
-                {listNames(names.map((name) => ({ name })))}.
-            </Step>
-        </ol>
-    );
+/** "Tăng 12,4 tr (3,2%)". Tăng hay giảm quỹ lương không phải là tốt hay xấu, nên không tô màu */
+function changeText(total, previous) {
+    const change = total - previous;
+    if (!change) return "Không đổi";
+    return `${change > 0 ? "Tăng" : "Giảm"} ${formatMoneyShort(Math.abs(change))} (${formatNumber((Math.abs(change) / previous) * 100, 1)}%)`;
 }
 
 /** Quỹ lương cả năm; bấm vào một tháng để chuyển sang tháng đó */
@@ -177,13 +181,35 @@ export function OverviewPage() {
     const contractsQuery = useQuery({ queryKey: ["contracts", "expiring"], queryFn: getExpiringContracts });
     const terminatedQuery = useQuery({ queryKey: ["contracts", "terminated"], queryFn: getTerminatedContracts });
 
+    const previousMonth = shiftMonth(month, -1);
+    const { data: previousTotal } = useQuery({ queryKey: ["salary-total", previousMonth], queryFn: () => getTotalSalary(previousMonth), placeholderData: undefined });
+
     const thisYear = Number(today().slice(0, 4));
     const leaveQuery = useQuery({ queryKey: ["leave", thisYear], queryFn: () => getLeave(thisYear), staleTime: 0 });
     const overtimeQuery = useQuery({ queryKey: ["overtime", thisYear], queryFn: () => getOvertime(thisYear), staleTime: 0 });
     const profileRequestsQuery = useQuery({ queryKey: ["profile-requests", "waiting"], queryFn: getWaitingProfileRequests, staleTime: 0 });
 
+    const salary = salaryQuery.data ?? [];
+    const attendance = attendanceQuery.data ?? [];
+    const total = sum(salary, "finalSalary");
+    const absent = sum(attendance, "absentDays");
+
     return (
-        <Page title="Tổng quan" monthly>
+        <Page
+            title="Tổng quan"
+            monthly
+            summary={salaryQuery.data && attendanceQuery.data && employeesQuery.data && (
+                <Figures lead items={[
+                    [`Quỹ lương ${monthName(month)}`, salary.length ? formatMoney(total) : "Chưa tính", salary.length ? undefined : "muted"],
+                    ...(salary.length && previousTotal > 0 && !salaryQuery.isPlaceholderData ? [[`So với ${monthName(previousMonth)}`, changeText(total, previousTotal)]] : []),
+                    ["Đang làm việc", `${employeesQuery.data.filter(isWorking).length} người`],
+                    ...(attendance.length ? [
+                        ["Nghỉ không phép", `${formatNumber(absent)} ngày`, absent ? "bad" : undefined],
+                        ["Tăng ca", `${formatNumber(sum(attendance, "overtimeHours"))} giờ`],
+                    ] : []),
+                ]} />
+            )}
+        >
             <Loaded queries={[employeesQuery, attendanceQuery, reviewQuery, salaryQuery, statusQuery, contractsQuery, terminatedQuery, leaveQuery, overtimeQuery, profileRequestsQuery]}>
                 {(employees, attendance, review, salary, status, expiring, terminated, leave, overtime, waiting) => {
                     const working = employees.filter(isWorking);
@@ -200,10 +226,12 @@ export function OverviewPage() {
                     return (
                         <div className="overview">
                             <MonthlySteps month={month} employees={employees} attendance={attendance} review={review} salary={salary} status={status} />
-                            <ContractReminder expiring={expiring} terminated={terminated} names={names} />
-                            <PendingReminder kind="nghỉ phép" requests={leave} to="/nghi-phep" />
-                            <PendingReminder kind="tăng ca" requests={overtime} to="/tang-ca" />
-                            <ProfileRequestReminder names={waiting} />
+                            <Tasks tasks={[
+                                contractTask(expiring, terminated, names),
+                                requestTask("nghỉ phép", leave, "/nghi-phep"),
+                                requestTask("tăng ca", overtime, "/tang-ca"),
+                                { title: `${waiting.length} yêu cầu sửa hồ sơ chờ duyệt`, to: "/yeu-cau-sua-thong-tin", action: "Xem yêu cầu", people: waiting },
+                            ]} />
                             <YearStrip month={month} />
                             <div className="overview-lists">
                                 <Ranking title="Nghỉ không phép" tone="bad" rows={top("absentDays", "ngày")} empty={attendance.length ? "Không ai nghỉ không phép." : noAttendance} />

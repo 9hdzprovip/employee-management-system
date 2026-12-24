@@ -7,6 +7,7 @@ import { getEmployees } from "../api/employees.js";
 import { Dialog, Field, Panel } from "../components/Form.jsx";
 import { Empty, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
+import { Tag } from "../components/Tag.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { CONTRACT_LABELS, daysUntil, employeeCode, formatDate, isWorking, nameSortKey, searchable, today } from "../lib/format.js";
 
@@ -64,19 +65,19 @@ function ContractPanel({ contract, employees, onClose, onSaved, onDelete }) {
 const lastDay = (c) => c.terminatedOn ?? c.endDate;
 
 /** needsRenewal: backend xếp vào danh sách cần ký mới, vì sắp hoặc đã hết hạn, hoặc đã chấm dứt mà người đó còn làm */
-function ContractState({ contract, employee, needsRenewal }) {
+function stateOf(contract, employee, needsRenewal) {
     if (contract.terminatedOn) {
-        if (contract.terminatedOn >= today()) return needsRenewal ? <strong>Sắp chấm dứt, chưa ký mới</strong> : "Sắp chấm dứt";
-        return needsRenewal ? <span className="bad">Đã chấm dứt, chưa ký mới</span> : <span className="muted">Đã chấm dứt</span>;
+        if (contract.terminatedOn >= today()) return needsRenewal ? ["warn", "Sắp chấm dứt, chưa ký mới"] : ["idle", "Sắp chấm dứt"];
+        return needsRenewal ? ["bad", "Đã chấm dứt, chưa ký mới"] : ["idle", "Đã chấm dứt"];
     }
     if (needsRenewal) {
         const days = daysUntil(contract.endDate);
-        if (days < 0) return <span className="bad">Quá hạn {-days} ngày</span>;
-        return <strong>{days === 0 ? "Hết hạn hôm nay" : `Còn ${days} ngày`}</strong>;
+        if (days < 0) return ["bad", `Quá hạn ${-days} ngày`];
+        return ["warn", days === 0 ? "Hết hạn hôm nay" : `Còn ${days} ngày`];
     }
-    if (contract.endDate && contract.endDate < today()) return <span className="muted">Đã kết thúc</span>;
-    if (employee && !isWorking(employee)) return <span className="muted">Đã nghỉ việc</span>;
-    return contract.startDate > today() ? "Chưa bắt đầu" : "Đang hiệu lực";
+    if (contract.endDate && contract.endDate < today()) return ["idle", "Đã kết thúc"];
+    if (employee && !isWorking(employee)) return ["idle", "Đã nghỉ việc"];
+    return contract.startDate > today() ? ["idle", "Chưa bắt đầu"] : ["good", "Đang hiệu lực"];
 }
 
 export function ContractsPage() {
@@ -108,12 +109,15 @@ export function ContractsPage() {
     }
 
     const needle = searchable(text.trim());
+    const state = (c) => stateOf(c, people.get(c.employeeId), renewal.has(c.id));
+    // Cần ký mới đứng đầu, gấp nhất trước; rồi đến đang hiệu lực, cuối cùng là đã xong. Cùng hạng thì theo tên.
+    const urgency = (c) => (renewal.has(c.id) ? daysUntil(lastDay(c)) : state(c)[0] === "good" ? 1e6 : 2e6);
     const found = contracts.filter(
         (c) => (!type || c.type === type)
             && (term !== "renewal" || renewal.has(c.id))
             && (term !== "terminated" || c.terminatedOn)
             && [nameOf(c), employeeCode(c.employeeId), c.contractNumber].some((v) => searchable(v).includes(needle)),
-    );
+    ).toSorted((a, b) => nameSortKey(nameOf(a)).localeCompare(nameSortKey(nameOf(b)), "vi"));
 
     const columns = [
         { label: "Nhân viên", sort: (c) => nameSortKey(nameOf(c)), cell: (c) => <button type="button" className="row-link" onClick={() => setOpen(c.id)}>{nameOf(c)}</button> },
@@ -122,7 +126,14 @@ export function ContractsPage() {
         { label: "Bắt đầu", minor: true, sort: (c) => c.startDate, cell: (c) => formatDate(c.startDate) },
         // Không có ngày kết thúc thì xếp sau cùng
         { label: "Kết thúc", sort: (c) => lastDay(c) ?? "9999", cell: (c) => formatDate(lastDay(c)) },
-        { label: "Tình trạng", cell: (c) => <ContractState contract={c} employee={people.get(c.employeeId)} needsRenewal={renewal.has(c.id)} /> },
+        {
+            label: "Tình trạng",
+            sort: urgency,
+            cell: (c) => {
+                const [tone, text] = state(c);
+                return <Tag tone={tone}>{text}</Tag>;
+            },
+        },
     ];
 
     return (
@@ -152,14 +163,13 @@ export function ContractsPage() {
                             <span role="status">{found.length === contracts.length ? `${contracts.length} hợp đồng` : `${found.length} trong ${contracts.length} hợp đồng`}</span>
                         </div>
                         {found.length ? (
-                            // Danh sách cần ký mới xếp theo ngày kết thúc, gấp nhất lên đầu
-                            <Table key={term} caption="Danh sách hợp đồng" columns={columns} rows={found} selected={open} initialSort={term === "renewal" ? 4 : 0} />
+                            <Table caption="Danh sách hợp đồng" columns={columns} rows={found} selected={open} initialSort={5} />
                         ) : term === "renewal" && !text && !type ? (
                             <Empty title="Không có hợp đồng nào cần ký mới" action={<button type="button" className="button" onClick={() => setTerm("")}>Xem mọi hợp đồng</button>}>
                                 Hợp đồng sắp hoặc đã hết hạn, và hợp đồng đã chấm dứt mà người đó vẫn làm việc, sẽ hiện ở đây.
                             </Empty>
                         ) : (
-                            <Empty title="Không tìm thấy hợp đồng" action={<button type="button" className="button" onClick={() => { setText(""); setType(""); setTerm(""); }}>Bỏ bộ lọc</button>}>
+                            <Empty picture={null} title="Không tìm thấy hợp đồng" action={<button type="button" className="button" onClick={() => { setText(""); setType(""); setTerm(""); }}>Bỏ bộ lọc</button>}>
                                 Thử từ khóa khác. Có thể gõ không dấu.
                             </Empty>
                         )}

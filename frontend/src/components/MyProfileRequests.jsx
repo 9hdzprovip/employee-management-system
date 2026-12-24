@@ -5,6 +5,7 @@ import { formatDateTime, PROFILE_FIELD_LABELS, profileValue, REQUEST_LABELS, tod
 import { Dialog, Field, Panel } from "./Form.jsx";
 import { Loaded } from "./Page.jsx";
 import { Table } from "./Table.jsx";
+import { RequestTag } from "./Tag.jsx";
 import { useToast } from "./Toast.jsx";
 
 const BASIC_FIELDS = ["name", "birthDate", "phone"];
@@ -70,7 +71,7 @@ export function MyProfileRequests() {
     const columns = [
         { label: "Gửi lúc", minor: true, cell: (r) => formatDateTime(r.createdAt) },
         { label: "Thông tin mới", cell: (r) => r.changes.map((c) => <div key={c.field}>{PROFILE_FIELD_LABELS[c.field]}: <strong>{profileValue(c.field, c.requested)}</strong></div>) },
-        { label: "Tình trạng", cell: (r) => <>{r.status === "PENDING" ? <strong>{REQUEST_LABELS.PENDING}</strong> : REQUEST_LABELS[r.status]}{r.decisionNote && <span className="muted">: {r.decisionNote}</span>}</> },
+        { label: "Tình trạng", cell: (r) => <><RequestTag status={r.status} labels={REQUEST_LABELS} />{r.decisionNote && <span className="muted"> {r.decisionNote}</span>}</> },
         { label: "Rút lại", cell: (r) => r.status === "PENDING" && <button type="button" className="button button-small" onClick={() => setWithdrawing(r)}>Rút yêu cầu</button> },
     ];
     return (

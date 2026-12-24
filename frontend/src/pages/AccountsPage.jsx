@@ -6,6 +6,7 @@ import { getEmployees } from "../api/employees.js";
 import { Dialog, Field, Panel, PasswordField } from "../components/Form.jsx";
 import { Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
+import { Tag } from "../components/Tag.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { employeeCode, isWorking, ROLE_LABELS } from "../lib/format.js";
 import { useUser } from "../lib/session.jsx";
@@ -98,7 +99,7 @@ export function AccountsPage() {
         { label: "Quyền", sort: (a) => ROLE_LABELS[a.role], cell: (a) => ROLE_LABELS[a.role] },
         { label: "Nhân viên", minor: true, sort: (a) => a.employeeName ?? "", cell: (a) => a.employeeName ?? <span className="muted">Không gắn</span> },
         { label: "Email", minor: true, sort: (a) => a.email ?? "", cell: (a) => a.email ?? <span className="muted">Chưa có</span> },
-        { label: "Đăng nhập", cell: (a) => (a.enabled ? "Được phép" : <span className="bad">Đã khóa</span>) },
+        { label: "Đăng nhập", cell: (a) => <Tag tone={a.enabled ? "good" : "bad"}>{a.enabled ? "Được phép" : "Đã khóa"}</Tag> },
     ];
 
     return (

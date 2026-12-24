@@ -1,6 +1,6 @@
-# Hệ thống quản lý nhân viên
+# StaffRoll
 
-Ứng dụng web quản lý nhân viên, chấm công và tính lương theo tháng, có đăng nhập và phân quyền. Đồ án Project I, kỳ 2025.1.
+Nhân sự, chấm công và tiền lương trong một chỗ. Ứng dụng web quản lý nhân viên, chấm công và tính lương theo tháng, có đăng nhập và phân quyền. Đồ án Project I, kỳ 2025.1.
 
 ## Chức năng
 

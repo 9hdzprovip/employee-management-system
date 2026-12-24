@@ -21,7 +21,7 @@ import java.util.List;
 @Component
 public class Mailer {
 
-    private static final String SENDER_NAME = "Quản lý nhân viên";
+    private static final String SENDER_NAME = "StaffRoll";
 
     private final JavaMailSender sender;
     private final String from;

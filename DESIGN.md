@@ -1,5 +1,5 @@
 ---
-name: Quản lý nhân viên
+name: StaffRoll
 description: Giao diện văn phòng lấy màu từ tờ lịch bloc
 colors:
   xanh-gay-lich: "#0d3b2b"
@@ -11,6 +11,7 @@ colors:
   do-chu-nhat: "#c21f30"
   do-dam: "#9c1524"
   ho-phach: "#8a5200"
+  ho-phach-nen: "#fdf3de"
   giay: "#ffffff"
   muc: "#13231b"
   muc-phu: "#53655b"
@@ -52,7 +53,7 @@ components:
     rounded: "{rounded.md}"
 ---
 
-# Design System: Quản lý nhân viên
+# Design System: StaffRoll
 
 ## Overview
 
@@ -78,7 +79,7 @@ Một họ màu xanh lá và một màu đỏ, trên giấy trắng.
 - **Xanh nhạt** (#8cc4a8): cột không được chọn, ngày nghỉ có phép.
 
 ### Secondary
-- **Hổ phách** (#8a5200): dấu tam giác báo việc cần xem lại, chưa phải lỗi.
+- **Hổ phách** (#8a5200): dấu tam giác và nhãn báo việc cần xem lại, chưa phải lỗi. Nền nhạt (#fdf3de) chỉ dùng cho nhãn.
 - **Đỏ Chủ nhật** (#c21f30): nghỉ không phép, tiền phạt, tài khoản bị khóa, thao tác xóa, lỗi.
 
 ### Neutral
@@ -86,7 +87,7 @@ Một họ màu xanh lá và một màu đỏ, trên giấy trắng.
 - **Mực** (#13231b), **mực phụ** (#53655b), **đường kẻ** (#dbe4de).
 
 ### Tranh đăng nhập
-- **Ánh đèn** (#f8e0a8, #fcefcf), **gỗ** (#b98a55), màu da và màu tóc chỉ dùng trong tranh `OfficeScene`, không dùng cho giao diện.
+- **Ánh đèn** (#f8e0a8, #fcefcf), **gỗ** (#b98a55), màu da và màu tóc chỉ dùng trong tranh `OfficeScene` và ô cửa ở trang trống, không dùng cho giao diện.
 
 ### Named Rules
 **The Chủ nhật Rule.** Màu đỏ chỉ dành cho điều bất lợi hoặc không hoàn tác được, và luôn đi kèm chữ, dấu trừ hoặc tên cột.
@@ -98,12 +99,13 @@ Be Vietnam Pro cho toàn bộ giao diện, vì dấu tiếng Việt rõ. Các ch
 ### Hierarchy
 - **Headline** (800, 1.75rem): tên trang.
 - **Title** (600, 1rem): tên phần.
+- **Con số chính** (800, 2.25rem): quỹ lương ở Tổng quan, lương thực nhận ở Lương của tôi. Mỗi trang nhiều nhất một số.
 - **Body** (400, 0.9375rem/1.5): nội dung. Đoạn văn rộng tối đa 60–70ch.
 - **Label** (600, 0.8125rem): tiêu đề cột bảng.
 
 ## Layout
 
-Menu trái 13.5rem, nội dung rộng tối đa 78rem. Khung nhập liệu 23.5rem mở bên phải để vẫn thấy bảng. Dưới 68rem khung này đè lên nội dung; dưới 48rem menu chuyển lên đầu trang. Bảng tự ẩn cột phụ (`minor`) theo bề rộng của vùng chứa, không phải của màn hình.
+Menu trái 14.5rem, nội dung rộng tối đa 78rem. Khung nhập liệu 23.5rem mở bên phải để vẫn thấy bảng. Dưới 68rem khung này đè lên nội dung; dưới 48rem menu chuyển lên đầu trang. Bảng tự ẩn cột phụ (`minor`) theo bề rộng của vùng chứa, không phải của màn hình.
 
 ## Elevation & Depth
 
@@ -120,8 +122,11 @@ Bo góc 5px, hộp thoại 8px. Đường đứt nét chỉ dùng cho ô thả f
 - **Trang đăng nhập (`LoginPage`):** đăng nhập, quên mật khẩu và đặt lại mật khẩu dùng chung khung này; chuyển qua lại thì tranh không chạy lại.
 - **Ô mật khẩu (`PasswordField`):** có nút con mắt để hiện hoặc ẩn mật khẩu.
 - **Tranh đăng nhập (`OfficeScene`):** toà văn phòng lúc chiều tối, mỗi ô cửa sáng đèn là một người đang làm việc. Vẽ bằng SVG, mảng màu phẳng. Khi mở trang, đèn các phòng lần lượt bật lên trong khoảng 1,4 giây.
-- **Menu:** trang đang mở là thẻ trắng nối liền vào mặt giấy.
-- **Bảng:** đường kẻ đầu bảng 2px, tiêu đề cột bấm để sắp xếp. Số căn phải, đơn vị ghi ở tên cột.
+- **Menu:** chia nhóm theo việc (Nhân sự, Thời gian làm việc, Tiền lương, Hệ thống, Cá nhân, Phòng của tôi), mỗi trang có biểu tượng Lucide và số đơn đang chờ duyệt. Chỉ có một nhóm thì không ghi tên nhóm. Trang đang mở là thẻ trắng nối liền vào mặt giấy. Màn hình thấp thì chỉ danh sách trang cuộn.
+- **Các con số đầu trang (`Figures`):** nhãn nhỏ ở trên, giá trị ở dưới. `lead` viết lớn số đầu tiên. Không đóng khung từng số.
+- **Ba bước của tháng (`progress`):** thanh tiến trình ở Tổng quan: xanh là xong, hổ phách là cần kiểm tra, xám là chưa làm. Việc khác đang chờ nằm trong danh sách "Cần xử lý" ngay dưới, hợp đồng quá hạn đứng đầu.
+- **Nhãn tình trạng (`Tag`):** dấu tròn kèm chữ. Chỉ `warn` (cần xử lý) và `bad` (bất lợi) có nền màu; `good` và `idle` không có, để lướt bảng dài là thấy ngay dòng cần xem.
+- **Bảng:** đường kẻ đầu bảng 2px, tiêu đề cột bấm để sắp xếp. Số căn phải, đơn vị ghi ở tên cột. Số 0 viết mờ (`Count`). Ô có nhiều mức thì ghi tên từng mức, không gộp thành "150% / 200% / 300%".
 - **Lịch từng ngày (`DayCalendar`):** một tháng của một người, tuần bắt đầu từ thứ hai. Vạch trên mỗi ngày dùng cùng màu với bảng chấm công và luôn có chữ Làm, Phép, Lễ, Vắng; tên ngày lễ ghi ở dưới lịch. Dưới đó là giờ vào, giờ ra, số phút muộn hoặc sớm. Ngày cần kiểm tra có dấu tam giác màu hổ phách, chú thích ở dưới lịch. Nhân sự bấm vào ngày để sửa, nhân viên chỉ xem.
 - **Từng khoản lương (`PayLines`):** tên khoản, cách tính ghi nhỏ ở dưới, số tiền căn phải. Khoản trừ có dấu trừ, cùng màu chữ thường; chỉ tiền phạt của các tháng cũ dùng màu đỏ.
 - **Khung nhập liệu (`Panel`):** thêm, sửa, tải file. Lỗi hiện ngay trên nút lưu.
@@ -129,7 +134,7 @@ Bo góc 5px, hộp thoại 8px. Đường đứt nét chỉ dùng cho ô thả f
 - **Thêm khoản cho nhiều người (`BulkPayItemsPanel`):** nhập mức chung, danh sách bên dưới hiện số tiền của từng người để sửa hoặc bỏ chọn. Nút ghi rõ số người, tổng tiền ở đầu danh sách. Cuối khung là các khoản đang có trong tháng, xóa được cả nhóm khi nhập nhầm.
 - **Sửa một ngày (`DayPanel`):** nói vì sao cần kiểm tra và đang tính là gì, có nút giữ nguyên đặt tên theo kết quả ("Đúng là vắng", "Không tăng ca"). Form điền sẵn giá trị hợp lý; lưu xong tự sang ngày tiếp theo.
 - **Hộp thoại (`Dialog`):** để xác nhận thao tác mất dữ liệu, đổi mật khẩu hoặc email nhận thư, và vài thiết lập ngắn (lương cơ bản, giờ làm việc).
-- **Trạng thái:** đang tải hiện khung chờ, lỗi có nút "Thử lại", trang trống nói rõ bước tiếp theo.
+- **Trạng thái:** đang tải hiện khung chờ, lỗi có nút "Thử lại", trang trống nói rõ bước tiếp theo, kèm ô cửa có con mèo của tranh đăng nhập (`OfficeWindow`). Mất kết nối thì là ô cửa tắt đèn. Bộ lọc không khớp thì không có tranh.
 
 ## Do's and Don'ts
 
@@ -139,5 +144,6 @@ Bo góc 5px, hộp thoại 8px. Đường đứt nét chỉ dùng cho ô thả f
 
 ### Don't:
 - **Don't** dùng màu đỏ để trang trí hoặc nhấn mạnh.
+- **Don't** tô nền màu cho tình trạng bình thường.
 - **Don't** thêm lưới thẻ số liệu, thẻ lồng thẻ, gradient hay avatar chữ cái.
 - **Don't** mở hộp thoại cho việc làm được trong khung nhập liệu.

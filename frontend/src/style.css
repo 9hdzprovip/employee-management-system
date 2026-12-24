@@ -20,6 +20,7 @@
     --red-dark: #9c1524;
     --red-50: #fdeeee;
     --amber: #8a5200;
+    --amber-50: #fdf3de;
     --paper: #ffffff;
     --ink: #13231b;
     --ink-soft: #53655b;
@@ -133,7 +134,7 @@ svg {
 /* Khung */
 .shell {
     display: grid;
-    grid-template-columns: 13.5rem minmax(0, 1fr);
+    grid-template-columns: 14.5rem minmax(0, 1fr);
     min-height: 100dvh;
 }
 
@@ -154,11 +155,14 @@ svg {
 }
 
 .wordmark {
-    display: block;
-    padding: 0 0.75rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0 0.75rem 1.25rem;
     font-weight: 800;
-    font-size: 1.0625rem;
+    font-size: 1.1875rem;
     line-height: 1.2;
+    letter-spacing: -0.01em;
 }
 
 .rail-toggle {
@@ -172,16 +176,65 @@ svg {
     min-height: 0;
 }
 
+/* Màn hình thấp thì chỉ danh sách trang cuộn, tên người dùng và nút đăng xuất luôn thấy */
 .rail nav {
     display: grid;
-    gap: 2px;
+    flex: 0 1 auto;
+    align-content: start;
+    gap: 0.875rem;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--green-600) transparent;
+}
+
+.rail nav > div {
+    display: grid;
+    gap: 1px;
+}
+
+.rail-group {
+    padding: 0 0.75rem 0.1875rem;
+    color: #a9cdb9;
+    font-size: 0.75rem;
+    font-weight: 500;
 }
 
 .rail nav a {
-    padding: 0.5625rem 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.375rem 0.75rem;
     border-radius: var(--radius) 0 0 var(--radius);
     color: #d5e8dd;
     text-decoration: none;
+}
+
+.rail nav a svg {
+    color: var(--green-300);
+}
+
+.rail nav a[aria-current] svg {
+    color: var(--green-600);
+}
+
+.rail-count {
+    min-width: 1.375rem;
+    margin-left: auto;
+    padding: 0 0.375rem;
+    border-radius: 1rem;
+    background: var(--green-300);
+    color: var(--green-900);
+    font-family: var(--numbers);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.375rem;
+    text-align: center;
+}
+
+.rail nav a[aria-current] .rail-count {
+    background: var(--green-800);
+    color: #ffffff;
 }
 
 .rail nav a:hover {
@@ -200,7 +253,9 @@ svg {
     display: grid;
     justify-items: start;
     margin-top: auto;
-    padding: 0 0.75rem;
+    margin-right: 0.75rem;
+    padding: 0.875rem 0.75rem 0;
+    border-top: 1px solid var(--green-800);
 }
 
 .rail-user span {
@@ -279,6 +334,19 @@ svg {
 .figures dd {
     font-size: 1.0625rem;
     font-weight: 600;
+}
+
+/* Trang mà người dùng mở chủ yếu để xem một con số: số đó đứng riêng một hàng */
+.figures-lead > :first-child {
+    flex-basis: 100%;
+}
+
+.figures-lead > :first-child dd {
+    font-family: var(--numbers);
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
 }
 
 /* Thanh chọn tháng */
@@ -820,6 +888,54 @@ tfoot td {
     text-underline-offset: 3px;
 }
 
+/* Nhãn tình trạng. Lề trái âm để dấu tròn thẳng với tên cột, nền màu tràn ra ngoài */
+.tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    margin-left: -0.5rem;
+    padding: 0.0625rem 0.5rem;
+    border-radius: var(--radius);
+}
+
+.tag::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.tag + .tag {
+    margin-left: 0;
+}
+
+.tag-good::before {
+    color: var(--green-600);
+}
+
+.tag-idle {
+    color: var(--ink-soft);
+}
+
+.tag-idle::before {
+    background: none;
+}
+
+.tag-warn {
+    background: var(--amber-50);
+    color: var(--amber);
+    font-weight: 600;
+}
+
+.tag-bad {
+    background: var(--red-50);
+    color: var(--red-dark);
+    font-weight: 600;
+}
+
 .table-note {
     max-width: 70ch;
     margin-top: 1rem;
@@ -1050,6 +1166,13 @@ tfoot td {
     border-top: 2px solid var(--green-800);
 }
 
+/* Một ô cửa của tranh đăng nhập */
+.empty-window {
+    width: 8.5rem;
+    height: auto;
+    margin-bottom: 0.75rem;
+}
+
 .empty h2 {
     font-size: 1.125rem;
 }
@@ -1072,8 +1195,67 @@ tfoot td {
     gap: 2.75rem;
 }
 
+/* Ba bước của tháng: vạch màu trên mỗi bước nối thành thanh tiến trình */
+.progress {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+}
+
+.progress .step {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: 0 0.625rem;
+    padding: 0.75rem 1rem 0 0;
+    border-top: 0.375rem solid var(--line);
+    border-bottom: 0;
+}
+
+.progress .step-done {
+    border-top-color: var(--green-600);
+}
+
+.progress .step-warning {
+    border-top-color: var(--amber);
+}
+
+.progress .step p {
+    font-size: 0.875rem;
+}
+
+.progress .step a {
+    grid-column: 2;
+    justify-self: start;
+}
+
 .steps {
+    margin: 0.625rem 0 0;
+    padding: 0;
     border-top: 2px solid var(--green-800);
+    list-style: none;
+}
+
+/* Đủ cao để bấm bằng ngón tay */
+.step a {
+    padding: 0.375rem 0;
+}
+
+@container page (max-width: 40rem) {
+    .progress {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+    }
+
+    .steps .step {
+        grid-template-columns: auto minmax(0, 1fr);
+        row-gap: 0;
+    }
+
+    .steps .step a {
+        grid-column: 2;
+        justify-self: start;
+    }
 }
 
 .step {
@@ -1440,6 +1622,10 @@ dialog h2 {
     margin-top: 2.75rem;
 }
 
+.my-profile {
+    margin-top: 2.75rem;
+}
+
 .personal dd {
     overflow-wrap: anywhere;
 }
@@ -1544,6 +1730,22 @@ dialog:has(.months) {
 
 .month-items .button {
     margin: 0;
+}
+
+/* Vài mức có tên trong một ô của bảng */
+.levels {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    gap: 0 0.75rem;
+    text-align: right;
+}
+
+.levels > div {
+    display: contents;
+}
+
+.levels dt {
+    color: var(--ink-soft);
 }
 
 /* Từng khoản của phiếu lương */
@@ -1691,6 +1893,33 @@ dialog:has(.months) {
     padding: 2rem 1.5rem;
 }
 
+/* Màn hình thấp, như máy tính xách tay: thu gọn để menu ít phải cuộn */
+@media (min-width: 48.01rem) and (max-height: 50rem) {
+    .rail {
+        padding-block: 1rem 0.75rem;
+    }
+
+    .wordmark {
+        padding-bottom: 0.75rem;
+    }
+
+    .rail nav {
+        gap: 0.5rem;
+    }
+
+    .rail nav a {
+        padding-block: 0.1875rem;
+    }
+
+    .rail-user {
+        padding-top: 0.625rem;
+    }
+
+    .rail-user button {
+        padding-block: 0.1875rem;
+    }
+}
+
 /* Màn hình nhỏ */
 @media (max-width: 68rem) {
     .page.has-panel {
@@ -1747,10 +1976,17 @@ dialog:has(.months) {
 
     .rail-body.is-open {
         display: flex;
+        max-height: calc(100dvh - 3.5rem);
+        overflow-y: auto;
+    }
+
+    .rail nav {
+        flex: none;
+        overflow: visible;
     }
 
     .rail nav a {
-        padding-block: 0.75rem;
+        padding-block: 0.6875rem;
         border-radius: var(--radius);
     }
 

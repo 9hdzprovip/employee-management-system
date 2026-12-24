@@ -4,7 +4,7 @@ import { getTeamAttendance, getTeamAttendanceDays, getTeamMembers } from "../api
 import { DayCalendar } from "../components/DayCalendar.jsx";
 import { ViewPanel } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
-import { Table } from "../components/Table.jsx";
+import { Count, Table } from "../components/Table.jsx";
 import { employeeCode, formatNumber, isWorking, monthName, nameSortKey, sum } from "../lib/format.js";
 import { useMonth } from "../lib/session.jsx";
 
@@ -26,10 +26,10 @@ const columns = (onOpen, manyDepartments) => [
     },
     ...(manyDepartments ? [{ label: "Phòng ban", minor: true, sort: (r) => r.departmentName, cell: (r) => r.departmentName }] : []),
     { label: "Chức vụ", minor: true, sort: (r) => r.position, cell: (r) => isWorking(r) ? r.position : `${r.position} (đã nghỉ việc)` },
-    { label: "Đi làm", num: true, sort: (r) => r.attendance?.workDays, cell: (r) => r.attendance?.workDays ?? "—" },
-    { label: "Có phép", num: true, sort: (r) => r.attendance?.leaveDays, cell: (r) => r.attendance?.leaveDays ?? "—" },
-    { label: "Không phép", num: true, sort: (r) => r.attendance?.absentDays, cell: (r) => <span className={r.attendance?.absentDays ? "bad" : undefined}>{r.attendance?.absentDays ?? "—"}</span> },
-    { label: "Tăng ca (giờ)", num: true, sort: (r) => r.attendance?.overtimeHours, cell: (r) => r.attendance ? formatNumber(r.attendance.overtimeHours) : "—" },
+    { label: "Đi làm", num: true, sort: (r) => r.attendance?.workDays, cell: (r) => <Count value={r.attendance?.workDays} /> },
+    { label: "Có phép", num: true, sort: (r) => r.attendance?.leaveDays, cell: (r) => <Count value={r.attendance?.leaveDays} /> },
+    { label: "Không phép", num: true, sort: (r) => r.attendance?.absentDays, cell: (r) => <Count value={r.attendance?.absentDays} bad /> },
+    { label: "Tăng ca (giờ)", num: true, sort: (r) => r.attendance?.overtimeHours, cell: (r) => <Count value={r.attendance?.overtimeHours} /> },
 ];
 
 /** Trang của trưởng phòng: ngày công của người trong các phòng mình quản lý */
