@@ -14,6 +14,7 @@ import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
@@ -53,13 +54,14 @@ public class PunchReader {
         return DateTimeFormatter.ofPattern(pattern).withResolverStyle(ResolverStyle.STRICT);
     }
 
-    public List<Punch> read(String filename, InputStream in) throws IOException {
+    /** month: tháng đang nhập. File thường có cả các tháng khác, nên trả về hết để đếm số lần bị bỏ qua. */
+    public List<Punch> read(String filename, InputStream in, YearMonth month) throws IOException {
         String name = filename == null ? "" : filename.toLowerCase(Locale.ROOT);
         List<Punch> punches;
         if (name.endsWith(".dat") || name.endsWith(".txt")) {
             punches = readText(new String(in.readAllBytes(), StandardCharsets.UTF_8));
         } else if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
-            punches = readExcel(in);
+            punches = readExcel(in, month);
         } else {
             throw new BadRequestException("Chỉ nhận file .xlsx, .xls, .dat hoặc .txt xuất từ máy chấm công");
         }
@@ -82,14 +84,15 @@ public class PunchReader {
                 throw new BadRequestException("Dòng " + (i + 1) + " không đúng dạng của file attlog.dat. "
                         + "Cần mã, dấu tab, rồi ngày giờ dạng 2026-11-02 07:58:30");
             }
-            punches.add(new Punch(Employee.normalizeCode(code), at, i + 1));
+            punches.add(new Punch(Employee.normalizeCode(code), at));
         }
         return punches;
     }
 
-    private List<Punch> readExcel(InputStream in) {
+    // File 7 MB chiếm khoảng 600 MB bộ nhớ khi mở, nên chỉ đọc từng file một
+    private synchronized List<Punch> readExcel(InputStream in, YearMonth month) {
         try (Workbook workbook = WorkbookFactory.create(in)) {
-            return readSheet(workbook.getSheetAt(0));
+            return readSheet(workbook.getSheetAt(0), month);
         } catch (BadRequestException e) {
             throw e;
         } catch (IOException | RuntimeException e) {
@@ -97,10 +100,10 @@ public class PunchReader {
         }
     }
 
-    private List<Punch> readSheet(Sheet sheet) {
+    private List<Punch> readSheet(Sheet sheet, YearMonth month) {
         for (int i = sheet.getFirstRowNum(); i >= 0 && i <= Math.min(HEADER_ROWS - 1, sheet.getLastRowNum()); i++) {
             Columns columns = findColumns(sheet.getRow(i));
-            if (columns != null) return readRows(sheet, i + 1, columns);
+            if (columns != null) return readRows(sheet, i + 1, columns, month);
         }
         throw new BadRequestException("Không tìm thấy dòng tiêu đề trong " + HEADER_ROWS + " dòng đầu. Cần cột mã (ví dụ “Mã chấm công”) "
                 + "và cột “Ngày giờ”, hoặc “Ngày” và “Giờ”, hoặc “Ngày”, “Giờ vào” và “Giờ ra”");
@@ -134,7 +137,7 @@ public class PunchReader {
                 .toLowerCase(Locale.ROOT).replace('đ', 'd').replaceAll("[^a-z0-9]+", " ").trim();
     }
 
-    private List<Punch> readRows(Sheet sheet, int first, Columns c) {
+    private List<Punch> readRows(Sheet sheet, int first, Columns c, YearMonth month) {
         List<Punch> punches = new ArrayList<>();
         for (int i = first; i <= sheet.getLastRowNum(); i++) {
             Row row = sheet.getRow(i);
@@ -143,19 +146,19 @@ public class PunchReader {
 
             String code = readCode(row, c.code);
             if (c.date < 0 || (c.moment < 0 && c.in < 0 && c.out < 0)) {
-                punches.add(new Punch(code, readDateTime(row, c.date < 0 ? c.moment : c.date), i + 1));
+                punches.add(new Punch(code, readDateTime(row, c.date < 0 ? c.moment : c.date)));
             } else if (c.in < 0 && c.out < 0) {
-                punches.add(new Punch(code, readDate(row, c.date).atTime(readTime(row, c.moment)), i + 1));
+                punches.add(new Punch(code, readDate(row, c.date).atTime(readTime(row, c.moment))));
             } else {
                 // Trống cả giờ vào lẫn giờ ra là ngày không chấm, máy vẫn xuất ra một dòng
                 LocalDate date = readDate(row, c.date);
                 LocalTime in = isBlank(row, c.in) ? null : readTime(row, c.in);
                 LocalTime out = isBlank(row, c.out) ? null : readTime(row, c.out);
-                if (in != null && out != null && out.isBefore(in)) {
+                if (in != null && out != null && out.isBefore(in) && YearMonth.from(date).equals(month)) {
                     throw error(row, c.out, "giờ ra sau giờ vào trong cùng ngày. Hệ thống chưa hỗ trợ ca đêm");
                 }
-                if (in != null) punches.add(new Punch(code, date.atTime(in), i + 1));
-                if (out != null) punches.add(new Punch(code, date.atTime(out), i + 1));
+                if (in != null) punches.add(new Punch(code, date.atTime(in)));
+                if (out != null) punches.add(new Punch(code, date.atTime(out)));
             }
         }
         return punches;
@@ -185,8 +188,9 @@ public class PunchReader {
 
     private LocalDateTime readDateTime(Row row, int column) {
         LocalDateTime at = dateTimeCell(row, column);
-        // Ô chỉ có ngày thì phần giờ là 00:00, không phải một lần chấm lúc nửa đêm
-        if (at != null && !at.toLocalTime().equals(LocalTime.MIDNIGHT)) return at;
+        // Ô kiểu chỉ có ngày thì phần giờ là 00:00, không phải một lần chấm lúc nửa đêm
+        if (at != null && (!at.toLocalTime().equals(LocalTime.MIDNIGHT)
+                || row.getCell(column).getCellStyle().getDataFormatString().toLowerCase(Locale.ROOT).contains("h"))) return at;
         at = at == null ? parseDateTime(text(row, column)) : null;
         if (at == null) throw error(row, column, "cả ngày và giờ, ví dụ 2026-11-02 07:58 hoặc 02/11/2026 07:58");
         return at;

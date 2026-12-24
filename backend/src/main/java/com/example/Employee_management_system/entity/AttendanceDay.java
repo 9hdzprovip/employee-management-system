@@ -38,4 +38,7 @@ public class AttendanceDay {
     private String note;
     /** Người sửa tay hoặc xác nhận ngày này */
     private String editedBy;
+    /** Tên ngày lễ rơi vào ngày này theo danh sách hiện tại, null nếu là ngày thường. Không lưu trong bảng này. */
+    @Transient
+    private String holiday;
 }

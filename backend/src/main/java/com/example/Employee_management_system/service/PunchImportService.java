@@ -34,6 +34,7 @@ public class PunchImportService {
     private final PayrollMonthService payrollMonths;
     private final AttendanceDayRepository dayRepo;
     private final EmployeeRepository employeeRepo;
+    private final HolidayService holidayService;
 
     /** Tính như khi nhập nhưng không ghi gì. */
     @Transactional(readOnly = true)
@@ -43,7 +44,7 @@ public class PunchImportService {
         return plan(punches, range).summary();
     }
 
-    /** Chỉ thay các ngày có trong file, của những người có trong file. */
+    /** Chỉ thay các ngày có trong file và ngày lễ xen giữa, của những người có trong file. */
     @Transactional
     public PunchSummary importPunches(List<Punch> punches, String month) {
         YearMonth range = attendance.parseMonth(month);
@@ -51,23 +52,26 @@ public class PunchImportService {
         Plan plan = plan(punches, range);
         if (!plan.employeeIds().isEmpty()) {
             dayRepo.deleteImported(plan.employeeIds(), plan.dates());
+            dayRepo.deleteHolidays(plan.employeeIds(), plan.summary().from(), plan.summary().to());
             dayRepo.saveAll(plan.days());
             attendance.refreshTotals(range, plan.employeeIds());
         }
         return plan.summary();
     }
 
-    /** dates: các ngày có ít nhất một người chấm công */
+    /** dates: các ngày được ghi, gồm ngày có ít nhất một người chấm công và ngày lễ rơi vào ngày làm việc */
     private record Plan(PunchSummary summary, List<AttendanceDay> days, Set<Long> employeeIds, Set<LocalDate> dates) {
     }
 
-    private Plan plan(List<Punch> punches, YearMonth month) {
+    private Plan plan(List<Punch> all, YearMonth month) {
         attendance.requireDays(month);
-        for (Punch p : punches) {
-            if (!YearMonth.from(p.at()).equals(month)) {
-                throw new BadRequestException("Dòng " + p.row() + ": ngày " + p.at().toLocalDate() + " không thuộc tháng " + month
-                        + ". Hãy xuất file chỉ gồm các ngày của tháng này.");
-            }
+        // Máy thường xuất mọi lần chấm từ khi lắp đặt
+        List<Punch> punches = all.stream().filter(p -> YearMonth.from(p.at()).equals(month)).toList();
+        if (punches.isEmpty()) {
+            LocalDate first = all.stream().map(p -> p.at().toLocalDate()).min(Comparator.naturalOrder()).orElseThrow();
+            LocalDate last = all.stream().map(p -> p.at().toLocalDate()).max(Comparator.naturalOrder()).orElseThrow();
+            throw new BadRequestException("File không có lần chấm nào trong tháng " + month + ", chỉ có từ ngày " + first
+                    + " đến ngày " + last);
         }
 
         // 1) Ghép mã trong file với nhân viên: mã chấm công được ưu tiên hơn mã nhân viên
@@ -76,12 +80,12 @@ public class PunchImportService {
         employees.stream().filter(e -> e.getAttendanceCode() == null).forEach(e -> byCode.put(e.getId().toString(), e));
         employees.stream().filter(e -> e.getAttendanceCode() != null).forEach(e -> byCode.put(e.getAttendanceCode(), e));
 
-        NavigableSet<LocalDate> dates = new TreeSet<>();
+        NavigableSet<LocalDate> punched = new TreeSet<>();
         Map<String, Integer> unknown = new TreeMap<>();
         Map<Long, Map<LocalDate, List<LocalTime>>> times = new HashMap<>();
         for (Punch p : punches) {
             LocalDate date = p.at().toLocalDate();
-            dates.add(date);
+            punched.add(date);
             Employee employee = byCode.get(p.code());
             if (employee == null) {
                 unknown.merge(p.code(), 1, Integer::sum);
@@ -90,11 +94,15 @@ public class PunchImportService {
                         .computeIfAbsent(date, d -> new ArrayList<>()).add(p.at().toLocalTime());
             }
         }
-        LocalDate from = dates.first();
-        LocalDate to = dates.last();
+        LocalDate from = punched.first();
+        LocalDate to = punched.last();
 
         // 2) Tính từng ngày của từng người có trong file
         WorkSchedule schedule = attendance.getSchedule();
+        NavigableMap<LocalDate, String> monthHolidays = holidayService.namesIn(month);
+        Map<LocalDate, String> holidays = monthHolidays.subMap(from, true, to, true);
+        Set<LocalDate> dates = new TreeSet<>(punched);
+        holidays.keySet().stream().filter(schedule::isWorkingDay).forEach(dates::add);
         Map<DayRef, AttendanceDay> saved = times.isEmpty() ? Map.of()
                 : dayRepo.findByEmployeeIdInAndWorkDateBetween(times.keySet(), from, to).stream()
                         .collect(Collectors.toMap(d -> new DayRef(d.getEmployeeId(), d.getWorkDate()), Function.identity()));
@@ -112,18 +120,23 @@ public class PunchImportService {
                 } else if (old != null && old.getSource() == DaySource.MANUAL) {
                     keptManual.add(ref);
                 } else if (!own.isEmpty() || schedule.isWorkingDay(date)) {
-                    days.add(keepConfirmation(toDay(ref, own, schedule), old));
+                    days.add(keepConfirmation(toDay(ref, own, schedule, holidays.get(date)), old));
                 }
             }
         }
 
         List<AttendanceDay> review = days.stream().filter(d -> d.getIssue() != null).toList();
-        PunchSummary summary = new PunchSummary(from, to, times.size(), days.size(),
+        PunchSummary summary = new PunchSummary(from, to, all.size() - punches.size(), times.size(), days.size(),
                 review.stream().collect(Collectors.groupingBy(AttendanceDay::getIssue,
                         () -> new EnumMap<>(DayIssue.class), Collectors.counting())),
                 unknown.entrySet().stream().map(e -> new UnknownCode(e.getKey(), e.getValue())).toList(),
                 employees.stream().filter(e -> !times.containsKey(e.getId()) && worksDuring(e, from, to)).map(Employee::getId).toList(),
-                from.datesUntil(to).filter(d -> !dates.contains(d)).toList(),
+                dayRepo.findEmployeeIdsWithDays(from, to, DaySource.MACHINE).stream().filter(id -> !times.containsKey(id)).toList(),
+                from.datesUntil(to).filter(d -> schedule.isWorkingDay(d) && !dates.contains(d)).toList(),
+                holidays,
+                monthHolidays.entrySet().stream()
+                        .filter(h -> !holidays.containsKey(h.getKey()) && schedule.isWorkingDay(h.getKey()))
+                        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, TreeMap::new)),
                 keptManual, outside,
                 saved.values().stream().filter(d -> d.getSource() == DaySource.EXCEL && dates.contains(d.getWorkDate())).count(),
                 review);
@@ -134,9 +147,16 @@ public class PunchImportService {
         return !e.getHireDate().isAfter(to) && (e.getLastWorkDate() == null || !e.getLastWorkDate().isBefore(from));
     }
 
-    private AttendanceDay toDay(DayRef ref, List<LocalTime> punches, WorkSchedule schedule) {
+    /** holiday: tên ngày lễ, null nếu là ngày thường */
+    private AttendanceDay toDay(DayRef ref, List<LocalTime> punches, WorkSchedule schedule, String holiday) {
         AttendanceDay day = AttendanceDay.builder().employeeId(ref.employeeId()).workDate(ref.workDate())
                 .source(DaySource.MACHINE).build();
+        if (punches.isEmpty() && holiday != null) {
+            // Nghỉ lễ được hưởng lương như nghỉ có phép
+            day.setStatus(AttendanceStatus.LEAVE);
+            day.setNote("Nghỉ lễ: " + holiday);
+            return day;
+        }
         if (punches.isEmpty()) {
             day.setStatus(AttendanceStatus.ABSENT);
             day.setIssue(DayIssue.NO_PUNCH);
@@ -150,6 +170,11 @@ public class PunchImportService {
         day.setStatus(AttendanceStatus.WORK);
         day.setCheckIn(onlyOut ? null : first);
         day.setCheckOut(single && !onlyOut ? null : last);
+        if (holiday != null) {
+            day.setIssue(DayIssue.REST_DAY);
+            day.setNote("Ngày lễ: " + holiday);
+            return day;
+        }
         day.setLateMinutes(schedule.lateMinutes(ref.workDate(), day.getCheckIn()));
         day.setEarlyMinutes(schedule.earlyMinutes(ref.workDate(), day.getCheckOut()));
         if (single) {
@@ -172,7 +197,9 @@ public class PunchImportService {
     /** Nhập lại cùng dữ liệu thì không bắt nhân sự xác nhận lần nữa. */
     private AttendanceDay keepConfirmation(AttendanceDay day, AttendanceDay old) {
         if (old != null && old.getEditedBy() != null && old.getStatus() == day.getStatus()
-                && Objects.equals(old.getCheckIn(), day.getCheckIn()) && Objects.equals(old.getCheckOut(), day.getCheckOut())) {
+                && Objects.equals(old.getCheckIn(), day.getCheckIn()) && Objects.equals(old.getCheckOut(), day.getCheckOut())
+                // Ngày vừa thành ngày lễ, hoặc không còn là ngày lễ, thì điều đã xác nhận không còn đúng
+                && (old.getNote() == null) == (day.getNote() == null)) {
             day.setIssue(null);
             day.setEditedBy(old.getEditedBy());
         }

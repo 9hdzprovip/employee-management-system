@@ -14,10 +14,11 @@ import java.time.MonthDay;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.stream.Collectors;
 
 /**
  * Ngày lễ quyết định hệ số tăng ca, nên mọi thay đổi phải khóa tháng của ngày đó
@@ -58,9 +59,15 @@ public class HolidayService {
 
     /** Các ngày lễ trong một tháng, dùng khi xét đơn nghỉ phép và tính hệ số tăng ca. */
     public Set<LocalDate> datesIn(YearMonth month) {
-        return holidayRepo.findByDateBetweenOrderByDateAsc(month.atDay(1), month.atEndOfMonth()).stream()
-                .map(Holiday::getDate)
-                .collect(Collectors.toSet());
+        return namesIn(month).keySet();
+    }
+
+    /** Ngày lễ và tên trong một tháng, xếp theo ngày. */
+    public NavigableMap<LocalDate, String> namesIn(YearMonth month) {
+        NavigableMap<LocalDate, String> names = new TreeMap<>();
+        holidayRepo.findByDateBetweenOrderByDateAsc(month.atDay(1), month.atEndOfMonth())
+                .forEach(h -> names.put(h.getDate(), h.getName()));
+        return names;
     }
 
     @Transactional

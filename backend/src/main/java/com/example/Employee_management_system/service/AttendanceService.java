@@ -37,6 +37,7 @@ public class AttendanceService {
     private final EmployeeRepository employeeRepo;
     private final WorkScheduleRepository scheduleRepo;
     private final PayrollMonthService payrollMonths;
+    private final HolidayService holidays;
 
     public List<AttendanceMonthly> getAttendanceByMonth(String month) {
         return attendanceRepo.findByMonth(month);
@@ -49,15 +50,22 @@ public class AttendanceService {
     /** Từng ngày của một người. Rỗng nếu tháng đó được nhập từ khi hệ thống chỉ lưu số tổng. */
     public List<AttendanceDay> getDays(Long employeeId, String month) {
         YearMonth range = parseMonth(month);
-        return dayRepo.findByEmployeeIdAndWorkDateBetweenOrderByWorkDateAsc(
-                employeeId, range.atDay(1), range.atEndOfMonth());
+        return withHolidays(range, dayRepo.findByEmployeeIdAndWorkDateBetweenOrderByWorkDateAsc(
+                employeeId, range.atDay(1), range.atEndOfMonth()));
+    }
+
+    private List<AttendanceDay> withHolidays(YearMonth month, List<AttendanceDay> days) {
+        Map<LocalDate, String> names = holidays.namesIn(month);
+        days.forEach(day -> day.setHoliday(names.get(day.getWorkDate())));
+        return days;
     }
 
     public AttendanceReviewDTO getReview(String month) {
         YearMonth range = parseMonth(month);
         LocalDate from = range.atDay(1);
         LocalDate to = range.atEndOfMonth();
-        return new AttendanceReviewDTO(dayRepo.findByWorkDateBetweenAndIssueNotNullOrderByWorkDateAscEmployeeIdAsc(from, to),
+        return new AttendanceReviewDTO(
+                withHolidays(range, dayRepo.findByWorkDateBetweenAndIssueNotNullOrderByWorkDateAscEmployeeIdAsc(from, to)),
                 dayRepo.countByWorkDateBetweenAndSource(from, to, DaySource.MANUAL), hasOnlyTotals(range));
     }
 
@@ -98,8 +106,9 @@ public class AttendanceService {
         day.setStatus(dto.getStatus());
         day.setCheckIn(dto.getCheckIn() == null ? null : dto.getCheckIn().truncatedTo(ChronoUnit.MINUTES));
         day.setCheckOut(dto.getCheckOut() == null ? null : dto.getCheckOut().truncatedTo(ChronoUnit.MINUTES));
-        day.setLateMinutes(schedule.lateMinutes(day.getWorkDate(), day.getCheckIn()));
-        day.setEarlyMinutes(schedule.earlyMinutes(day.getWorkDate(), day.getCheckOut()));
+        boolean holiday = holidays.datesIn(month).contains(day.getWorkDate());
+        day.setLateMinutes(holiday ? 0 : schedule.lateMinutes(day.getWorkDate(), day.getCheckIn()));
+        day.setEarlyMinutes(holiday ? 0 : schedule.earlyMinutes(day.getWorkDate(), day.getCheckOut()));
         day.setOvertimeHours(round(overtime));
         day.setSource(DaySource.MANUAL);
         day.setIssue(null);

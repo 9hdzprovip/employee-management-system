@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -29,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Các dạng file của máy chấm công */
 class PunchReaderTests {
+
+    private static final YearMonth MONTH = YearMonth.of(2026, 11);
 
     private final PunchReader reader = new PunchReader();
 
@@ -70,11 +73,11 @@ class PunchReaderTests {
     }
 
     private List<String> read(Object[]... rows) throws IOException {
-        return show(reader.read("cham-cong.XLSX", new ByteArrayInputStream(excel(new XSSFWorkbook(), rows))));
+        return show(reader.read("cham-cong.XLSX", new ByteArrayInputStream(excel(new XSSFWorkbook(), rows)), MONTH));
     }
 
     private List<String> readText(String text) throws IOException {
-        return show(reader.read("1_attlog.dat", new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8))));
+        return show(reader.read("1_attlog.dat", new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), MONTH));
     }
 
     private List<String> show(List<Punch> punches) {
@@ -123,7 +126,7 @@ class PunchReaderTests {
         workbook.getCreationHelper().createFormulaEvaluator().evaluateAll();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         workbook.write(out);
-        assertEquals(List.of("5 2026-11-02T08:00"), show(reader.read("a.xls", new ByteArrayInputStream(out.toByteArray()))));
+        assertEquals(List.of("5 2026-11-02T08:00"), show(reader.read("a.xls", new ByteArrayInputStream(out.toByteArray()), MONTH)));
     }
 
     @Test
@@ -160,11 +163,25 @@ class PunchReaderTests {
     }
 
     @Test
+    void otherMonthsOnlyFailWhenARowCannotBeRead() throws IOException {
+        Object[] header = {"Mã", "Ngày", "Giờ vào", "Giờ ra"};
+        // Ca đêm của tháng khác không cản việc nhập tháng này
+        assertEquals(3, read(header, new Object[]{5, "02/10/2026", "22:00", "06:00"}, new Object[]{5, "02/11/2026", "08:00", null}).size());
+        assertTrue(errorOf(header, new Object[]{5, "31/09/2026", "08:00", null}).contains("Dòng 2, cột B"));
+    }
+
+    @Test
+    void midnightIsARealPunchWhenTheCellShowsTheTime() throws IOException {
+        assertEquals(List.of("5 2026-11-02T00:00"), read(new Object[]{"Mã", "Ngày giờ"},
+                new Object[]{5, LocalDateTime.of(2026, 11, 2, 0, 0)}));
+    }
+
+    @Test
     void unusableFilesAreRejected() {
         assertTrue(errorOf(new Object[]{"Họ tên", "Ngày"}, new Object[]{"An", "02/11/2026"}).contains("dòng tiêu đề"));
         assertTrue(errorOf(new Object[]{"Mã", "Ngày", "Giờ"}).contains("không có lần chấm công nào"));
         for (String name : new String[]{"a.pdf", "a.xlsx", "a.dat"}) {
-            assertThrows(BadRequestException.class, () -> reader.read(name, new ByteArrayInputStream(new byte[0])));
+            assertThrows(BadRequestException.class, () -> reader.read(name, new ByteArrayInputStream(new byte[0]), MONTH));
         }
     }
 }

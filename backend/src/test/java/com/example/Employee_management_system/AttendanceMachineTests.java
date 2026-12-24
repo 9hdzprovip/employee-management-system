@@ -51,6 +51,8 @@ class AttendanceMachineTests {
     @Autowired private SalaryService salaryService;
     @Autowired private BaseSalaryService baseSalaryService;
     @Autowired private PayrollMonthService payrollMonths;
+    @Autowired private HolidayService holidayService;
+    @Autowired private HolidayRepository holidayRepo;
     @Autowired private EmployeeRepository employeeRepo;
     @Autowired private AttendanceMonthlyRepository attendanceRepo;
     @Autowired private AttendanceDayRepository dayRepo;
@@ -66,6 +68,7 @@ class AttendanceMachineTests {
         attendanceRepo.deleteAll();
         employeeRepo.deleteAll();
         payrollMonthRepo.deleteAll();
+        holidayRepo.deleteAll();
         attendance.saveSchedule(new WorkSchedule(1, LocalTime.of(8, 0), LocalTime.of(17, 0), 5, "123456"));
         an = saveEmployee("An", "0900000001", "5");
         binh = saveEmployee("Bình", "0900000002", null);
@@ -86,7 +89,7 @@ class AttendanceMachineTests {
 
     private static List<Punch> punches(String code, int day, String... times) {
         List<Punch> list = new ArrayList<>();
-        for (String time : times) list.add(new Punch(code, day(day).atTime(LocalTime.parse(time)), list.size() + 1));
+        for (String time : times) list.add(new Punch(code, day(day).atTime(LocalTime.parse(time))));
         return list;
     }
 
@@ -176,6 +179,8 @@ class AttendanceMachineTests {
         assertEquals(day(2), summary.from());
         assertEquals(day(8), summary.to());
         assertEquals(List.of(day(4), day(5), day(6), day(7)), summary.closedDates());
+        assertEquals(List.of(), punchImport.preview(all(punches("5", 7, "08:00"), punches("5", 9, "08:00")), MONTH).closedDates(),
+                "Chủ nhật vốn không làm việc nên không liệt kê");
         assertEquals(DayIssue.NO_PUNCH, saved(an, 3).getIssue());
         assertEquals(AttendanceStatus.ABSENT, saved(an, 3).getStatus());
         assertNull(saved(an, 4));
@@ -274,12 +279,114 @@ class AttendanceMachineTests {
     @Test
     void errorsKeepOldData() {
         punchImport.importPunches(punches("5", 2, "08:00", "17:00"), MONTH);
-        List<Punch> wrongMonth = List.of(new Punch("5", day(2).atTime(9, 0), 1),
-                new Punch("5", LocalDateTime.of(2026, 12, 1, 8, 0), 2));
+        List<Punch> wrongMonth = List.of(new Punch("5", LocalDateTime.of(2026, 10, 31, 8, 0)),
+                new Punch("5", LocalDateTime.of(2026, 12, 1, 8, 0)));
         BadRequestException error = assertThrows(BadRequestException.class, () -> punchImport.importPunches(wrongMonth, MONTH));
-        assertTrue(error.getMessage().contains("Dòng 2") && error.getMessage().contains("2026-12-01"));
+        assertTrue(error.getMessage().contains("không có lần chấm nào trong tháng 2026-11")
+                && error.getMessage().contains("2026-10-31") && error.getMessage().contains("2026-12-01"), error.getMessage());
         assertEquals(LocalTime.of(8, 0), saved(an, 2).getCheckIn());
         assertThrows(BadRequestException.class, () -> punchImport.preview(wrongMonth, "2026/11"));
+    }
+
+    @Test
+    void punchesOfOtherMonthsAreSkipped() {
+        List<Punch> history = new ArrayList<>(all(punches("5", 3, "08:00", "17:00"), punches("5", 4, "08:00", "17:00")));
+        history.add(0, new Punch("999", LocalDateTime.of(2025, 3, 3, 8, 0)));
+        history.add(new Punch("5", LocalDateTime.of(2026, 10, 31, 23, 59)));
+        history.add(new Punch("5", LocalDateTime.of(2026, 12, 1, 0, 0)));
+        PunchSummary summary = punchImport.importPunches(history, MONTH);
+
+        assertEquals(3, summary.skippedPunches());
+        assertEquals(List.of(day(3), day(4)), List.of(summary.from(), summary.to()));
+        assertEquals(List.of(), summary.unknownCodes(), "Mã lạ ở tháng khác không cần báo");
+        assertEquals(2, dayRepo.count());
+    }
+
+    // Ngày lễ
+
+    /** Thứ hai 2/11 đi làm; thứ ba 3/11 nghỉ lễ, không ai chấm; thứ tư 4/11 cả hai đi làm. */
+    private List<Punch> aroundTheHoliday() {
+        return all(punches("5", 2, "08:00", "17:00"), punches("5", 4, "08:00", "17:00"),
+                punches(binh.toString(), 2, "08:00", "17:00"), punches(binh.toString(), 4, "08:00", "17:00"));
+    }
+
+    @Test
+    void holidaysArePaidLeaveAndWorkingOnThemIsReviewed() {
+        holidayService.create(new HolidayDTO(day(3), "Lễ hội"));
+        holidayService.create(new HolidayDTO(day(8), "Lễ chủ nhật"));
+        holidayService.create(new HolidayDTO(day(30), "Lễ cuối tháng"));
+        PunchSummary summary = punchImport.importPunches(all(aroundTheHoliday(), punches(binh.toString(), 3, "09:30", "20:00"),
+                punches("5", 9, "08:00", "17:00")), MONTH);
+
+        AttendanceDay off = saved(an, 3);
+        assertEquals(List.of(AttendanceStatus.LEAVE, DaySource.MACHINE, "Nghỉ lễ: Lễ hội"), List.of(off.getStatus(), off.getSource(), off.getNote()));
+        assertNull(off.getIssue());
+        AttendanceDay worked = saved(binh, 3);
+        assertEquals(List.of(AttendanceStatus.WORK, DayIssue.REST_DAY, 0, 0),
+                List.of(worked.getStatus(), worked.getIssue(), worked.getLateMinutes(), worked.getEarlyMinutes()));
+        assertNull(saved(an, 8), "Lễ trùng chủ nhật không thêm ngày công");
+        assertEquals(Map.of(day(3), "Lễ hội", day(8), "Lễ chủ nhật"), summary.holidays());
+        assertEquals(Map.of(day(30), "Lễ cuối tháng"), summary.uncoveredHolidays());
+        assertEquals(List.of(day(5), day(6), day(7)), summary.closedDates());
+        assertEquals(List.of(3, 1, 0), List.of(total(an).getWorkDays(), total(an).getLeaveDays(), total(an).getAbsentDays()));
+
+        assertEquals("Lễ hội", attendance.getDays(an, MONTH).get(1).getHoliday());
+        // Sửa tay ngày lễ cũng không tính đi muộn
+        assertEquals(0, attendance.saveDay(edit(an, 3, AttendanceStatus.WORK).checkIn(LocalTime.of(10, 0)).build(), "hr").getLateMinutes());
+    }
+
+    @Test
+    void importingAgainFollowsHolidayChanges() {
+        List<Punch> file = all(aroundTheHoliday(), punches("999", 5, "08:00"), punches("5", 6, "08:00", "18:00"));
+        punchImport.importPunches(file, MONTH);
+        assertNull(saved(an, 3), "Không ai chấm công thì chưa ghi gì");
+        assertEquals(DayIssue.NO_PUNCH, saved(an, 5).getIssue());
+        attendance.confirmDay(an, day(5), "hr");
+        attendance.confirmDay(an, day(6), "hr");
+
+        List<Long> added = java.util.stream.Stream.of(3, 5, 6).map(d -> holidayService.create(new HolidayDTO(day(d), "Lễ")).getId()).toList();
+        punchImport.importPunches(file, MONTH);
+        assertEquals(List.of(AttendanceStatus.LEAVE, AttendanceStatus.LEAVE), List.of(saved(an, 3).getStatus(), saved(an, 5).getStatus()));
+        assertEquals(DayIssue.REST_DAY, saved(an, 6).getIssue(), "Xác nhận không tăng ca của ngày thường không dùng cho ngày lễ");
+        attendance.saveDay(edit(binh, 3, AttendanceStatus.ABSENT).build(), "hr");
+
+        added.forEach(holidayService::delete);
+        punchImport.importPunches(file, MONTH);
+        assertNull(saved(an, 3), "Ngày lễ bị gỡ thì ngày nghỉ lễ cũng mất");
+        assertEquals(DayIssue.NO_PUNCH, saved(an, 5).getIssue());
+        assertEquals(DayIssue.OVERTIME, saved(an, 6).getIssue());
+        assertEquals(DaySource.MANUAL, saved(binh, 3).getSource());
+        assertEquals(List.of(3, 0, 1), List.of(total(an).getWorkDays(), total(an).getLeaveDays(), total(an).getAbsentDays()));
+    }
+
+    @Test
+    void namesPeopleWithMachineDaysWhoAreNotInTheFile() {
+        punchImport.importPunches(aroundTheHoliday(), MONTH);
+        PunchSummary summary = punchImport.importPunches(all(punches("5", 2, "08:00", "17:00"), punches("5", 4, "08:00", "17:00")), MONTH);
+        assertEquals(List.of(binh), summary.machinePeopleNotInFile());
+        assertEquals(2, total(binh).getWorkDays(), "Không tự xóa dữ liệu của ai");
+        assertEquals(List.of(), punchImport.preview(punches("5", 9, "08:00"), MONTH).machinePeopleNotInFile());
+    }
+
+    @Test
+    void savingTheSameCodeAtOnceGivesAClearError() throws Exception {
+        for (int round = 1; round <= 5; round++) {
+            String code = "7" + round;
+            List<String> errors = java.util.Collections.synchronizedList(new ArrayList<>());
+            java.util.concurrent.CyclicBarrier start = new java.util.concurrent.CyclicBarrier(2);
+            List<Thread> threads = java.util.stream.Stream.of(an, binh).map(id -> new Thread(() -> {
+                try {
+                    start.await();
+                    employeeService.updateEmployee(id, EmployeeUpdateDTO.builder().attendanceCode(code).build());
+                } catch (Exception e) {
+                    errors.add(e.getMessage());
+                }
+            })).toList();
+            threads.forEach(Thread::start);
+            for (Thread thread : threads) thread.join();
+            assertEquals(1, errors.size());
+            assertTrue(errors.get(0).startsWith("Mã chấm công " + code), errors.get(0));
+        }
     }
 
     @Test
@@ -360,6 +467,35 @@ class AttendanceMachineTests {
         assertEquals(26, total(an).getWorkDays());
     }
 
+    @Test
+    @WithMockUser(username = "hr", roles = "HR")
+    void theSummarisedExcelKeepsRowsBelowABlankOneAndNamesBadRows() throws Exception {
+        Object[] header = {"Mã", "Ngày", "Trạng thái", "Tăng ca"};
+        byte[] file = PunchReaderTests.excel(new org.apache.poi.xssf.usermodel.XSSFWorkbook(), header,
+                new Object[]{an, day(2), "WORK", 1.5}, new Object[]{}, new Object[]{" "}, new Object[]{an, day(3).toString(), "LEAVE"});
+        // Dòng trống không có trong file, khác với dòng có ô trống
+        org.apache.poi.xssf.usermodel.XSSFWorkbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(file));
+        workbook.getSheetAt(0).removeRow(workbook.getSheetAt(0).getRow(2));
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        workbook.write(out);
+        mockMvc.perform(uploadExcel(out.toByteArray())).andExpect(status().isOk());
+        assertEquals(List.of(1, 1), List.of(total(an).getWorkDays(), total(an).getLeaveDays()));
+
+        mockMvc.perform(uploadExcel(PunchReaderTests.excel(new org.apache.poi.xssf.usermodel.XSSFWorkbook(), header,
+                        new Object[]{an, "02/11/2026", "WORK"}))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.startsWith("Dòng 2 không đọc được")));
+        mockMvc.perform(uploadExcel("PK hỏng".getBytes())).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.startsWith("Không mở được file Excel")));
+        mockMvc.perform(uploadExcel(new byte[5 * 1024 * 1024 + 1])).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("File Excel quá lớn, tối đa 5 MB"));
+        assertEquals(2, dayRepo.count());
+    }
+
+    private MockHttpServletRequestBuilder uploadExcel(byte[] content) {
+        return multipart("/attendance/upload").file(new MockMultipartFile("file", "a.xlsx", null, content))
+                .param("month", MONTH).with(csrf());
+    }
+
     // Chốt lương
 
     @Test
@@ -429,6 +565,9 @@ class AttendanceMachineTests {
         mockMvc.perform(get("/attendance/schedule")).andExpect(jsonPath("$.startTime").value("08:30:00"))
                 .andExpect(jsonPath("$.workingDays").value("12345")).andExpect(jsonPath("$.id").doesNotExist());
 
+        mockMvc.perform(put("/attendance/schedule").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body.formatted("25:00", 0, "12345"))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Dữ liệu gửi lên không đúng định dạng"));
         punchImport.importPunches(all(punches("5", 2, "08:31", "17:30"), punches("5", 7, "08:31", "17:30")), MONTH);
         assertEquals(1, saved(an, 2).getLateMinutes());
         assertEquals(DayIssue.REST_DAY, saved(an, 7).getIssue());

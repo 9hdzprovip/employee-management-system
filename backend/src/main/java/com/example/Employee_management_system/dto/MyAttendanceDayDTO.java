@@ -9,10 +9,10 @@ import java.time.LocalTime;
 
 /** Ngày công nhân viên tự xem: không có ghi chú và tên người sửa của bộ phận nhân sự. */
 public record MyAttendanceDayDTO(LocalDate workDate, AttendanceStatus status, Double overtimeHours, LocalTime checkIn,
-                                 LocalTime checkOut, Integer lateMinutes, Integer earlyMinutes, DayIssue issue) {
+                                 LocalTime checkOut, Integer lateMinutes, Integer earlyMinutes, DayIssue issue, String holiday) {
 
     public static MyAttendanceDayDTO from(AttendanceDay d) {
         return new MyAttendanceDayDTO(d.getWorkDate(), d.getStatus(), d.getOvertimeHours(), d.getCheckIn(),
-                d.getCheckOut(), d.getLateMinutes(), d.getEarlyMinutes(), d.getIssue());
+                d.getCheckOut(), d.getLateMinutes(), d.getEarlyMinutes(), d.getIssue(), d.getHoliday());
     }
 }
