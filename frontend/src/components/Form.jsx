@@ -36,13 +36,16 @@ export function PasswordField({ label, hint, ...input }) {
     );
 }
 
+/** Nút đã mở khung. Ghi lại lúc render, vì khi đổi thẳng sang khung khác thì khung cũ trả con trỏ về nút của nó trước khi effect chạy. */
+const useOpener = () => useState(() => document.activeElement)[0];
+
 /** Form ở cột bên phải, để vẫn nhìn thấy bảng khi nhập. onSubmit ném lỗi thì form giữ nguyên và báo lỗi. */
 export function Panel({ title, submitLabel, onSubmit, onClose, extra, children }) {
     const form = useSubmit(onSubmit);
     const ref = useRef(null);
+    const opener = useOpener();
 
     useEffect(() => {
-        const opener = document.activeElement;
         ref.current.querySelector("input, select")?.focus();
         return () => opener?.isConnected && opener.focus();
     }, []);
@@ -71,9 +74,9 @@ export function Panel({ title, submitLabel, onSubmit, onClose, extra, children }
 /** Cột bên phải chỉ để xem. Đóng thì trả con trỏ về nút đã mở. */
 export function ViewPanel({ title, onClose, children }) {
     const ref = useRef(null);
+    const opener = useOpener();
 
     useEffect(() => {
-        const opener = document.activeElement;
         ref.current.querySelector("button").focus();
         return () => opener?.isConnected && opener.focus();
     }, []);
