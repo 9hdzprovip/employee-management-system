@@ -42,7 +42,7 @@ export function OvertimeTable({ requests, year, selected, onOpen }) {
             {rows.length ? (
                 <Table caption={`Đơn tăng ca năm ${year}`} columns={columns} rows={rows} selected={selected} initialSort={null} />
             ) : (
-                <Empty title="Không có đơn nào khớp bộ lọc">Chọn tình trạng hoặc tháng khác.</Empty>
+                <Empty picture={null} title="Không có đơn nào khớp bộ lọc">Chọn tình trạng hoặc tháng khác.</Empty>
             )}
         </>
     );

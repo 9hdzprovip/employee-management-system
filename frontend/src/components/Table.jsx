@@ -1,7 +1,11 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
+import { formatNumber } from "../lib/format.js";
 
 const compare = (a, b) => (typeof a === "string" ? a.localeCompare(b ?? "", "vi") : (a ?? 0) - (b ?? 0));
+
+/** Số đếm trong bảng. Số 0 viết mờ để các số khác nổi lên; bad: khác 0 là điều bất lợi */
+export const Count = ({ value, bad }) => (value ? <span className={bad ? "bad" : undefined}>{formatNumber(value)}</span> : <span className="muted">{value == null ? "—" : 0}</span>);
 
 /**
  * columns: [{ label, cell(row), num, sort(row), minor }]

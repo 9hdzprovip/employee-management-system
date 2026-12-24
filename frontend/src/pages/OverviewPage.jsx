@@ -200,7 +200,7 @@ export function OverviewPage() {
             monthly
             summary={salaryQuery.data && attendanceQuery.data && employeesQuery.data && (
                 <Figures lead items={[
-                    [`Quỹ lương ${monthName(month)}`, salary.length ? formatMoney(total) : "Chưa tính"],
+                    [`Quỹ lương ${monthName(month)}`, salary.length ? formatMoney(total) : "Chưa tính", salary.length ? undefined : "muted"],
                     ...(salary.length && previousTotal > 0 && !salaryQuery.isPlaceholderData ? [[`So với ${monthName(previousMonth)}`, changeText(total, previousTotal)]] : []),
                     ["Đang làm việc", `${employeesQuery.data.filter(isWorking).length} người`],
                     ...(attendance.length ? [

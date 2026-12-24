@@ -8,7 +8,7 @@ import { MyPersonalInfo } from "../components/MyPersonalInfo.jsx";
 import { ProfileRequestPanel } from "../components/MyProfileRequests.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
 import { Money, PayLines, sumLines } from "../components/PayLines.jsx";
-import { Table } from "../components/Table.jsx";
+import { Count, Table } from "../components/Table.jsx";
 import { employeeCode, formatDate, formatMoney, formatNumber, monthName } from "../lib/format.js";
 
 const money = (value) => (value == null ? "—" : formatNumber(value, 0));
@@ -30,10 +30,10 @@ const columns = (onOpen, hadPenalty, hasDeductions) => [
             <button type="button" className="row-link" aria-label={`Xem lương và từng ngày của ${monthName(r.month)}`} onClick={() => onOpen(r.month)}>{shortMonth(r.month)}</button>
         ),
     },
-    { label: "Đi làm", num: true, cell: (r) => r.workDays ?? "—" },
-    { label: "Có phép", num: true, minor: true, cell: (r) => r.leaveDays ?? "—" },
-    { label: "Không phép", num: true, minor: true, cell: (r) => <span className={r.absentDays ? "bad" : undefined}>{r.absentDays ?? "—"}</span> },
-    { label: "Tăng ca (giờ)", num: true, minor: true, cell: (r) => (r.overtimeHours == null ? "—" : formatNumber(r.overtimeHours)) },
+    { label: "Đi làm", num: true, cell: (r) => <Count value={r.workDays} /> },
+    { label: "Có phép", num: true, minor: true, cell: (r) => <Count value={r.leaveDays} /> },
+    { label: "Không phép", num: true, minor: true, cell: (r) => <Count value={r.absentDays} bad /> },
+    { label: "Tăng ca (giờ)", num: true, minor: true, cell: (r) => <Count value={r.overtimeHours} /> },
     { label: "Tiền tăng ca", num: true, minor: true, cell: (r) => money(r.overtimeSalary) },
     // Chỉ các tháng cũ còn tiền phạt
     ...(hadPenalty ? [{ label: "Phạt", num: true, cell: (r) => (r.absentPenalty ? <span className="bad">−{money(r.absentPenalty)}</span> : money(r.absentPenalty)) }] : []),

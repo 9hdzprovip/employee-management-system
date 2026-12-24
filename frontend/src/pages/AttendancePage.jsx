@@ -10,7 +10,7 @@ import { FileDrop, Panel, ViewPanel } from "../components/Form.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
 import { PunchImportPanel } from "../components/PunchImportPanel.jsx";
 import { ScheduleDialog } from "../components/ScheduleDialog.jsx";
-import { Table } from "../components/Table.jsx";
+import { Count, Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { employeeCode, formatDay, formatNumber, formatTime, isEmployedIn, ISSUES, monthName, nameSortKey, sum } from "../lib/format.js";
 import { useMonth } from "../lib/session.jsx";
@@ -166,10 +166,10 @@ export function AttendancePage() {
         { label: "Mã", minor: true, sort: (r) => r.employeeId, cell: (r) => employeeCode(r.employeeId) },
         { label: "Họ tên", sort: (r) => nameSortKey(name(r)), cell: (r) => <button type="button" className="row-link" onClick={() => show(r.employeeId)}>{name(r)}</button> },
         { label: "Phân bổ ngày công", minor: true, cell: (r) => <DaysBar row={r} /> },
-        { label: "Đi làm", num: true, swatch: "key", sort: (r) => r.workDays, cell: (r) => r.workDays },
-        { label: "Có phép", num: true, swatch: "key key-leave", sort: (r) => r.leaveDays, cell: (r) => r.leaveDays },
-        { label: "Không phép", num: true, swatch: "key key-absent", sort: (r) => r.absentDays, cell: (r) => <span className={r.absentDays ? "bad" : undefined}>{r.absentDays}</span> },
-        { label: "Tăng ca (giờ)", num: true, sort: (r) => r.overtimeHours, cell: (r) => formatNumber(r.overtimeHours) },
+        { label: "Đi làm", num: true, swatch: "key", sort: (r) => r.workDays, cell: (r) => <Count value={r.workDays} /> },
+        { label: "Có phép", num: true, swatch: "key key-leave", sort: (r) => r.leaveDays, cell: (r) => <Count value={r.leaveDays} /> },
+        { label: "Không phép", num: true, swatch: "key key-absent", sort: (r) => r.absentDays, cell: (r) => <Count value={r.absentDays} bad /> },
+        { label: "Tăng ca (giờ)", num: true, sort: (r) => r.overtimeHours, cell: (r) => <Count value={r.overtimeHours} /> },
     ];
 
     function panel() {

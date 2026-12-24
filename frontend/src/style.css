@@ -253,7 +253,9 @@ svg {
     display: grid;
     justify-items: start;
     margin-top: auto;
-    padding: 1rem 0.75rem 0;
+    margin-right: 0.75rem;
+    padding: 0.875rem 0.75rem 0;
+    border-top: 1px solid var(--green-800);
 }
 
 .rail-user span {
@@ -342,7 +344,7 @@ svg {
 .figures-lead > :first-child dd {
     font-family: var(--numbers);
     font-size: 2.25rem;
-    font-weight: 700;
+    font-weight: 800;
     line-height: 1.2;
     letter-spacing: -0.02em;
 }
@@ -1164,6 +1166,13 @@ tfoot td {
     border-top: 2px solid var(--green-800);
 }
 
+/* Một ô cửa của tranh đăng nhập */
+.empty-window {
+    width: 8.5rem;
+    height: auto;
+    margin-bottom: 0.75rem;
+}
+
 .empty h2 {
     font-size: 1.125rem;
 }
@@ -1723,6 +1732,22 @@ dialog:has(.months) {
     margin: 0;
 }
 
+/* Vài mức có tên trong một ô của bảng */
+.levels {
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    gap: 0 0.75rem;
+    text-align: right;
+}
+
+.levels > div {
+    display: contents;
+}
+
+.levels dt {
+    color: var(--ink-soft);
+}
+
 /* Từng khoản của phiếu lương */
 .pay-lines td {
     white-space: normal;
@@ -1866,6 +1891,33 @@ dialog:has(.months) {
     width: min(27rem, 100%);
     margin: 0 auto;
     padding: 2rem 1.5rem;
+}
+
+/* Màn hình thấp, như máy tính xách tay: thu gọn để menu ít phải cuộn */
+@media (min-width: 48.01rem) and (max-height: 50rem) {
+    .rail {
+        padding-block: 1rem 0.75rem;
+    }
+
+    .wordmark {
+        padding-bottom: 0.75rem;
+    }
+
+    .rail nav {
+        gap: 0.5rem;
+    }
+
+    .rail nav a {
+        padding-block: 0.1875rem;
+    }
+
+    .rail-user {
+        padding-top: 0.625rem;
+    }
+
+    .rail-user button {
+        padding-block: 0.1875rem;
+    }
 }
 
 /* Màn hình nhỏ */

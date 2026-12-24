@@ -1,6 +1,7 @@
 import { CircleAlert } from "lucide-react";
 import { usePageTitle } from "../lib/app.js";
 import { MonthPicker } from "./MonthPicker.jsx";
+import { OfficeWindow } from "./OfficeScene.jsx";
 
 /** Khung trang. monthly: trang có dữ liệu theo tháng, hiện thanh chọn tháng cạnh tiêu đề. picker: bộ chọn khác ở cùng chỗ đó. */
 export function Page({ title, monthly = false, picker, summary, actions, panel, children }) {
@@ -27,7 +28,7 @@ export function Page({ title, monthly = false, picker, summary, actions, panel, 
     );
 }
 
-/** Các con số chính của trang: [[nhãn, giá trị, "bad"?], ...]. lead: số đầu tiên là số quan trọng nhất, viết lớn */
+/** Các con số chính của trang: [[nhãn, giá trị, "bad" hoặc "muted"], ...]. lead: số đầu tiên là số quan trọng nhất, viết lớn */
 export const Figures = ({ items, lead = false }) => (
     <dl className={lead ? "figures figures-lead" : "figures"}>
         {items.map(([label, value, tone]) => (
@@ -39,8 +40,10 @@ export const Figures = ({ items, lead = false }) => (
     </dl>
 );
 
-export const Empty = ({ title, children, action }) => (
+/** Trang trống. picture: "cat" chưa có dữ liệu, "dark" mất kết nối, null khi chỉ là bộ lọc không khớp */
+export const Empty = ({ title, children, action, picture = "cat" }) => (
     <div className="empty">
+        {picture && <OfficeWindow lit={picture === "cat"} />}
         <h2>{title}</h2>
         <p>{children}</p>
         {action}

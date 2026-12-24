@@ -127,6 +127,20 @@ const ROOMS = [
     null,
 ];
 
+// Con mèo bên cửa sổ
+const CAT_ROOM = 8;
+
+/** Một ô cửa của tranh, cho trang trống. lit: phòng sáng đèn có con mèo, ngược lại là phòng tắt đèn */
+export const OfficeWindow = ({ lit = true }) => (
+    <svg className="empty-window" viewBox="-10 -4 124 104" aria-hidden="true">
+        <rect x="-4" y="-4" width="112" height="96" fill={WALL} />
+        <rect width="104" height="88" fill={lit ? LIGHT : DEEP} />
+        <path d={lit ? "M0 0H62L20 88H0Z" : "M58 0H78L36 88H16ZM86 0H92L50 88H44Z"} fill={lit ? LIGHT_SOFT : WALL} opacity="0.7" />
+        {lit && ROOMS[CAT_ROOM]}
+        <rect x="-10" y="92" width="124" height="6" fill={MINT} />
+    </svg>
+);
+
 const COLUMNS = 3;
 
 function Window({ room, index }) {

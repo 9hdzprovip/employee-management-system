@@ -32,7 +32,7 @@ export function LeaveTable({ requests, year, selected, onOpen }) {
             {rows.length ? (
                 <Table key={status} caption={`Đơn nghỉ phép năm ${year}`} columns={columns} rows={rows} selected={selected} />
             ) : (
-                <Empty title="Không có đơn nào khớp bộ lọc">Chọn tình trạng khác.</Empty>
+                <Empty picture={null} title="Không có đơn nào khớp bộ lọc">Chọn tình trạng khác.</Empty>
             )}
         </>
     );

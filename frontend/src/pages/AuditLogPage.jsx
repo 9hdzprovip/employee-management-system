@@ -100,7 +100,7 @@ export function AuditLogPage() {
                         <Pager page={page} total={total} count={items.length} onChange={turnTo} />
                     </>
                 ) : filtered ? (
-                    <Empty title="Không có thao tác nào khớp bộ lọc">Thử khoảng ngày rộng hơn hoặc nhóm khác.</Empty>
+                    <Empty picture={null} title="Không có thao tác nào khớp bộ lọc">Thử khoảng ngày rộng hơn hoặc nhóm khác.</Empty>
                 ) : (
                     <Empty title="Chưa có thao tác nào">Các lần đổi lương, chốt lương và đổi quyền từ nay sẽ hiện ở đây.</Empty>
                 )}

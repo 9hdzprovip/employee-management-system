@@ -78,6 +78,9 @@ function SettingPanel({ level, current, levels, isFirst, onClose, onSaved, onDel
     );
 }
 
+/** Các mức có tên trong một ô của bảng: [[tên, giá trị], ...] */
+const Levels = ({ items }) => <dl className="levels">{items.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>;
+
 export function PayrollSettingsPage() {
     const canEdit = useUser().role === "ADMIN";
     const query = useQuery({ queryKey: ["payroll-settings"], queryFn: getPayrollSettings });
@@ -110,12 +113,12 @@ export function PayrollSettingsPage() {
             ),
         },
         { label: "Ngày công", num: true, minor: true, cell: (l) => formatNumber(l.standardWorkDays) },
-        { label: "Tăng ca", num: true, cell: (l) => (l.statutory ? OVERTIME_FIELDS.map(([key]) => `${formatNumber(l[key])}%`).join(" / ") : `${formatNumber(l.overtimeRate)} ₫/giờ`) },
+        { label: "Tăng ca", num: true, cell: (l) => (l.statutory ? <Levels items={OVERTIME_FIELDS.map(([key, name]) => [name.replace(" (%)", ""), `${formatNumber(l[key])}%`])} /> : `${formatNumber(l.overtimeRate)} ₫/giờ`) },
         // Chỉ các mức cũ còn tiền phạt
         ...(hadPenalty ? [{ label: "Phạt (₫/ngày)", num: true, cell: (l) => formatNumber(l.absentPenalty) }] : []),
         { label: "Phụ cấp đi lại (₫)", num: true, cell: (l) => formatNumber(l.travelAllowance) },
-        { label: "Trần bảo hiểm (triệu ₫)", num: true, minor: true, cell: (l) => (l.statutory ? `${millions(l.insuranceCeiling)} / ${millions(l.unemploymentCeiling)}` : "Không trừ") },
-        { label: "Giảm trừ thuế (triệu ₫)", num: true, minor: true, cell: (l) => (l.statutory ? `${millions(l.personalDeduction)} + ${millions(l.dependentDeduction)}/người` : "Không trừ") },
+        { label: "Trần bảo hiểm (triệu ₫)", num: true, minor: true, cell: (l) => (l.statutory ? <Levels items={[["BHXH, BHYT", millions(l.insuranceCeiling)], ["BHTN", millions(l.unemploymentCeiling)]]} /> : "Không trừ") },
+        { label: "Giảm trừ thuế (triệu ₫)", num: true, minor: true, cell: (l) => (l.statutory ? <Levels items={[["Bản thân", millions(l.personalDeduction)], ["Mỗi người phụ thuộc", millions(l.dependentDeduction)]]} /> : "Không trừ") },
     ];
 
     return (
@@ -131,7 +134,7 @@ export function PayrollSettingsPage() {
                     <>
                         <Table caption="Các mức cấu hình lương, mới nhất trước" columns={columns} rows={levels.toReversed()} rowKey={(l) => l.effectiveMonth} selected={open} />
                         <p className="table-note">
-                            Tăng ca ghi theo thứ tự ngày thường / ngày nghỉ / ngày lễ. Trần bảo hiểm ghi theo thứ tự BHXH và BHYT / BHTN. Mức trần bảo hiểm thường đổi vào tháng 1 và tháng 7, khi lương tối thiểu và lương cơ sở đổi: hãy thêm mức mới từ tháng đó.
+                            Phần trăm tăng ca so với lương một giờ làm việc thường. Mức trần bảo hiểm thường đổi vào tháng 1 và tháng 7, khi lương tối thiểu và lương cơ sở đổi: hãy thêm mức mới từ tháng đó.
                         </p>
                         <p className="table-note">
                             {hadPenalty && "Tiền phạt nghỉ không phép đã bỏ, chỉ còn ở các mức cũ để tháng đã trả lương giữ đúng số. "}

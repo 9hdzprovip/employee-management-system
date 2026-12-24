@@ -246,7 +246,7 @@ export function EmployeesPage() {
                                 {resigned ? "Người đã nghỉ việc hiện ở đây, kèm toàn bộ hồ sơ cũ." : "Chọn “Đã nghỉ việc” ở bộ lọc để xem hồ sơ cũ."}
                             </Empty>
                         ) : (
-                            <Empty title="Không tìm thấy ai" action={<button type="button" className="button" onClick={() => { setText(""); setPosition(""); setDepartment(""); }}>Bỏ bộ lọc</button>}>
+                            <Empty picture={null} title="Không tìm thấy ai" action={<button type="button" className="button" onClick={() => { setText(""); setPosition(""); setDepartment(""); }}>Bỏ bộ lọc</button>}>
                                 Thử từ khóa khác. Có thể gõ không dấu.
                             </Empty>
                         )}

@@ -169,7 +169,7 @@ export function ContractsPage() {
                                 Hợp đồng sắp hoặc đã hết hạn, và hợp đồng đã chấm dứt mà người đó vẫn làm việc, sẽ hiện ở đây.
                             </Empty>
                         ) : (
-                            <Empty title="Không tìm thấy hợp đồng" action={<button type="button" className="button" onClick={() => { setText(""); setType(""); setTerm(""); }}>Bỏ bộ lọc</button>}>
+                            <Empty picture={null} title="Không tìm thấy hợp đồng" action={<button type="button" className="button" onClick={() => { setText(""); setType(""); setTerm(""); }}>Bỏ bộ lọc</button>}>
                                 Thử từ khóa khác. Có thể gõ không dấu.
                             </Empty>
                         )}

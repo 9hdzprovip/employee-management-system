@@ -68,7 +68,7 @@ const MENU = [
             { path: "/nhan-vien", label: "Nhân viên", icon: Users, Component: EmployeesPage, allowed: isManager },
             { path: "/phong-ban", label: "Phòng ban", icon: Building2, Component: DepartmentsPage, allowed: isManager },
             { path: "/hop-dong", label: "Hợp đồng", icon: FileSignature, Component: ContractsPage, allowed: isManager },
-            { path: "/yeu-cau-sua-thong-tin", label: "Yêu cầu sửa hồ sơ", icon: UserPen, waiting: waiting.profile, Component: ProfileRequestsPage, allowed: isManager },
+            { path: "/yeu-cau-sua-thong-tin", label: "Duyệt sửa hồ sơ", icon: UserPen, waiting: waiting.profile, Component: ProfileRequestsPage, allowed: isManager },
         ],
     },
     {
@@ -143,7 +143,7 @@ export function App() {
     if (offline) {
         return (
             <main className="offline">
-                <Empty title="Không kết nối được máy chủ" action={<button type="button" className="button button-primary" onClick={restoreSession}>Thử lại</button>}>
+                <Empty picture="dark" title="Không kết nối được máy chủ" action={<button type="button" className="button button-primary" onClick={restoreSession}>Thử lại</button>}>
                     Kiểm tra backend đang chạy rồi thử lại.
                 </Empty>
             </main>
@@ -192,6 +192,8 @@ function Shell({ user, onSignOut, onUserChange }) {
     useEffect(() => {
         setMenuOpen(false);
         window.scrollTo(0, 0);
+        // Menu dài hơn màn hình thì cuộn tới trang đang mở
+        document.querySelector(".rail nav [aria-current]")?.scrollIntoView({ block: "nearest" });
     }, [pathname]);
 
     async function signOut() {
