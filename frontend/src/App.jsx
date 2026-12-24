@@ -10,6 +10,7 @@ import { ROLE_LABELS } from "./lib/format.js";
 import { MonthProvider, UserContext } from "./lib/session.jsx";
 import { AccountsPage } from "./pages/AccountsPage.jsx";
 import { AttendancePage } from "./pages/AttendancePage.jsx";
+import { ContractsPage } from "./pages/ContractsPage.jsx";
 import { DepartmentsPage } from "./pages/DepartmentsPage.jsx";
 import { EmployeesPage } from "./pages/EmployeesPage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
@@ -24,6 +25,7 @@ const PAGES = [
     { path: "/tong-quan", label: "Tổng quan", Component: OverviewPage, allowed: isManager },
     { path: "/nhan-vien", label: "Nhân viên", Component: EmployeesPage, allowed: isManager },
     { path: "/phong-ban", label: "Phòng ban", Component: DepartmentsPage, allowed: isManager },
+    { path: "/hop-dong", label: "Hợp đồng", Component: ContractsPage, allowed: isManager },
     { path: "/cham-cong", label: "Chấm công", Component: AttendancePage, allowed: isManager },
     { path: "/luong", label: "Bảng lương", Component: SalaryPage, allowed: isManager },
     { path: "/tai-khoan", label: "Tài khoản", Component: AccountsPage, allowed: (user) => user.role === "ADMIN" },

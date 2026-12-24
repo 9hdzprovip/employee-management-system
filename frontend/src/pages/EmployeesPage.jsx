@@ -144,7 +144,7 @@ function ActionDialog({ type, employee, onClose, onDone }) {
                 onDone(`Đã xóa ${name}`);
             }}
         >
-            <p>Chỉ xóa được người chưa có chấm công và lương. Hồ sơ và tài khoản nhân viên sẽ mất, không thể hoàn tác.</p>
+            <p>Chỉ xóa được người chưa có chấm công, lương và hợp đồng. Hồ sơ và tài khoản nhân viên sẽ mất, không thể hoàn tác.</p>
         </Dialog>
     );
 }

@@ -1226,6 +1226,11 @@ dialog h2 {
     }
 }
 
+/* Hợp đồng: mục nhắc ở trang Tổng quan khi có hợp đồng quá hạn */
+.step-overdue svg {
+    color: var(--red);
+}
+
 /* Đăng nhập */
 .login {
     display: grid;
