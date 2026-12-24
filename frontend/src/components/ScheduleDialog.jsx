@@ -48,7 +48,7 @@ export function ScheduleDialog({ onClose }) {
                     </div>
                 )}
             </Loaded>
-            <p className="muted">Áp dụng cho lần nhập và sửa sau này. Ngày công đã lưu không đổi. Đi muộn, về sớm chỉ để theo dõi, không trừ lương.</p>
+            <p className="muted">Áp dụng cho lần nhập và sửa sau này. Ngày công đã lưu không đổi, nhưng đổi ngày làm việc trong tuần thì tháng chưa chốt sẽ tính lương theo lịch mới. Đi muộn, về sớm chỉ để theo dõi, không trừ lương.</p>
         </Dialog>
     );
 }

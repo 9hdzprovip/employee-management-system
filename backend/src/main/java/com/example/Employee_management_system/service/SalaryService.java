@@ -10,6 +10,7 @@ import com.example.Employee_management_system.repository.AttendanceMonthlyReposi
 import com.example.Employee_management_system.repository.SalaryMonthlyRepository;
 import com.example.Employee_management_system.repository.WorkScheduleRepository;
 import com.example.Employee_management_system.util.PayCalculator;
+import com.example.Employee_management_system.util.PayrollText;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -72,6 +73,11 @@ public class SalaryService {
         long unchecked = dayRepo.countByWorkDateBetweenAndIssueNotNull(range.atDay(1), range.atEndOfMonth());
         if (unchecked > 0) {
             throw new BadRequestException("Còn " + unchecked + " ngày công cần kiểm tra ở trang Chấm công trước khi chốt lương");
+        }
+        List<String> outside = dayRepo.findNamesPaidOutsideEmployment(range.atDay(1), range.atEndOfMonth());
+        if (!outside.isEmpty()) {
+            throw new BadRequestException("Có ngày công trước ngày vào làm hoặc sau ngày nghỉ việc của " + PayrollText.names(outside)
+                    + ". Hãy xóa các ngày đó ở trang Chấm công rồi tính lại lương.");
         }
         List<SalaryMonthly> saved = salaryRepo.findByMonth(month);
         if (saved.isEmpty()) {

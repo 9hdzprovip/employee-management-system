@@ -3,10 +3,12 @@ import { useState } from "react";
 import { cancelOvertime, decideOvertime, getOvertime } from "../api/overtime.js";
 import { OvertimePanel, OvertimeTable } from "../components/OvertimeRequests.jsx";
 import { Loaded, Page } from "../components/Page.jsx";
+import { OtherYears } from "../components/OtherYears.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { YearPicker, yearOf } from "../components/YearPicker.jsx";
 import { today } from "../lib/format.js";
 import { useUser } from "../lib/session.jsx";
+import { WAITING } from "../lib/waiting.js";
 
 export function OvertimePage() {
     const user = useUser();
@@ -45,6 +47,7 @@ export function OvertimePage() {
                 />
             )}
         >
+            <OtherYears waiting={WAITING.overtime} year={year} onChange={(next) => { setOpen(null); setYear(next); }} />
             <Loaded queries={[query]}>
                 {(requests) => <OvertimeTable key={year} requests={requests} year={year} selected={open} onOpen={setOpen} />}
             </Loaded>

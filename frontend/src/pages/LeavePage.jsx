@@ -4,12 +4,14 @@ import { getEmployees } from "../api/employees.js";
 import { cancelLeave, decideLeave, getLeave, getLeaveBalances, setLeaveAllowance } from "../api/leave.js";
 import { Field, Panel } from "../components/Form.jsx";
 import { LeavePanel, LeaveTable } from "../components/LeaveRequests.jsx";
+import { OtherYears } from "../components/OtherYears.jsx";
 import { Empty, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { YearPicker, yearOf } from "../components/YearPicker.jsx";
 import { employeeCode, nameSortKey, today } from "../lib/format.js";
 import { useUser } from "../lib/session.jsx";
+import { WAITING } from "../lib/waiting.js";
 
 function AllowancePanel({ balance, name, onClose, onSaved }) {
     return (
@@ -96,9 +98,12 @@ export function LeavePage() {
                     ) : <Empty title={`Không có ai làm việc trong năm ${year}`}>Chọn năm khác để xem.</Empty>}
                 </Loaded>
             ) : (
-                <Loaded queries={[requestsQuery]}>
-                    {(requests) => <LeaveTable requests={requests} year={year} selected={open} onOpen={setOpen} />}
-                </Loaded>
+                <>
+                    <OtherYears waiting={WAITING.leave} year={year} onChange={(next) => { setOpen(null); setYear(next); }} />
+                    <Loaded queries={[requestsQuery]}>
+                        {(requests) => <LeaveTable requests={requests} year={year} selected={open} onOpen={setOpen} />}
+                    </Loaded>
+                </>
             )}
         </Page>
     );

@@ -3,9 +3,11 @@ import { useState } from "react";
 import { decideTeamLeave, getTeamLeave } from "../api/leave.js";
 import { LeavePanel, LeaveTable } from "../components/LeaveRequests.jsx";
 import { Empty, Loaded, Page } from "../components/Page.jsx";
+import { OtherYears } from "../components/OtherYears.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { YearPicker, yearOf } from "../components/YearPicker.jsx";
 import { today } from "../lib/format.js";
+import { WAITING } from "../lib/waiting.js";
 
 /** Trưởng phòng duyệt đơn của người trong phòng. Đơn của chính trưởng phòng do nhân sự duyệt. */
 export function TeamLeavePage() {
@@ -34,6 +36,7 @@ export function TeamLeavePage() {
             picker={<YearPicker year={year} onChange={(next) => { setOpen(null); setYear(next); }} />}
             panel={viewing && <LeavePanel key={open} request={viewing} onDecide={decide} onClose={() => setOpen(null)} />}
         >
+            <OtherYears waiting={WAITING.teamLeave} year={year} onChange={(next) => { setOpen(null); setYear(next); }} />
             <Loaded queries={[query]}>
                 {(requests) => <LeaveTable requests={requests} year={year} selected={open} onOpen={setOpen} />}
             </Loaded>

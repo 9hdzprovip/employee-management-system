@@ -269,6 +269,40 @@ class DataIntegrityTests {
     }
 
     @Test
+    void noAttendanceBeforeTheHireDate() {
+        Employee employee = employeeRepo.findById(an).orElseThrow();
+        employee.setHireDate(DAY);
+        employeeRepo.save(employee);
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 0.0)), MONTH);
+        BadRequestException error = assertThrows(BadRequestException.class, () -> attendanceService.processAttendance(
+                List.of(new DailyRecord(an, DAY.minusDays(1), "WORK", 0.0)), MONTH));
+        assertTrue(error.getMessage().contains("vào làm từ ngày " + DAY));
+    }
+
+    @Test
+    void anEmptyFileKeepsPreviousAttendance() {
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 1.0)), MONTH);
+        assertThrows(BadRequestException.class, () -> attendanceService.processAttendance(List.of(), MONTH));
+        assertEquals(1, attendanceRepo.findByMonth(MONTH).size());
+        assertEquals(1, attendanceService.getDays(an, MONTH).size());
+    }
+
+    @Test
+    void paidDaysAfterALateResignationBlockClosing() {
+        attendanceService.processAttendance(List.of(new DailyRecord(an, DAY, "WORK", 0.0),
+                new DailyRecord(an, DAY.plusDays(1), "WORK", 0.0), new DailyRecord(an, DAY.plusDays(2), "ABSENT", 0.0)), MONTH);
+        salaryService.calculateSalaryMonthly(MONTH);
+        employeeService.resign(an, DAY);
+        BadRequestException error = assertThrows(BadRequestException.class, () -> close());
+        assertTrue(error.getMessage().contains("sau ngày nghỉ việc của An"));
+
+        // Ngày vắng không được trả lương nên không chặn
+        attendanceService.deleteDay(an, DAY.plusDays(1));
+        salaryService.calculateSalaryMonthly(MONTH);
+        assertEquals("hr", close().getClosedBy());
+    }
+
+    @Test
     void updatingRejectsAChangedBaseSalaryInsteadOfIgnoringIt() {
         assertThrows(BadRequestException.class, () -> employeeService.updateEmployee(an,
                 EmployeeUpdateDTO.builder().position("Quản lý").baseSalary(money(1)).build()));

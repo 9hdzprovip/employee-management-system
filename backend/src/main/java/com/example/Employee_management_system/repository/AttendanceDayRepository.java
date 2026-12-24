@@ -24,6 +24,15 @@ public interface AttendanceDayRepository extends JpaRepository<AttendanceDay, Lo
     @Query("SELECT DISTINCT d.employeeId FROM AttendanceDay d WHERE d.workDate BETWEEN :from AND :to AND d.source = :source ORDER BY d.employeeId")
     List<Long> findEmployeeIdsWithDays(LocalDate from, LocalDate to, DaySource source);
 
+    /** Người có ngày được trả lương trước khi vào làm hoặc sau khi nghỉ việc, ví dụ nghỉ việc được ghi nhận sau khi nhập chấm công. */
+    @Query("""
+            SELECT DISTINCT e.name FROM AttendanceDay d JOIN Employee e ON e.id = d.employeeId
+            WHERE d.workDate BETWEEN :from AND :to AND (d.workDate < e.hireDate OR d.workDate > e.lastWorkDate)
+                AND d.status <> com.example.Employee_management_system.entity.AttendanceStatus.ABSENT
+            ORDER BY e.name
+            """)
+    List<String> findNamesPaidOutsideEmployment(LocalDate from, LocalDate to);
+
     // Xóa ngay bằng một câu lệnh, để không vướng ràng buộc mỗi ngày một dòng khi ghi lại
     @Modifying
     @Query("DELETE FROM AttendanceDay d WHERE d.workDate BETWEEN :from AND :to")

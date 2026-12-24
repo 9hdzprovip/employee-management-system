@@ -515,6 +515,44 @@ class AttendanceMachineTests {
         assertEquals(2, dayRepo.count());
     }
 
+    @Test
+    @WithMockUser(roles = "HR")
+    void overtimeMayBeAFormula() throws Exception {
+        mockMvc.perform(uploadExcel(overtimeCell(cell -> {
+            cell.setCellFormula("5-2");
+            cell.getSheet().getWorkbook().getCreationHelper().createFormulaEvaluator().evaluateFormulaCell(cell);
+        }))).andExpect(status().isOk());
+        assertEquals(3.0, saved(an, 2).getOvertimeHours());
+
+        // Không đọc được thì báo lỗi, không lặng lẽ tính là 0 giờ
+        for (java.util.function.Consumer<org.apache.poi.ss.usermodel.Cell> bad : List.<java.util.function.Consumer<org.apache.poi.ss.usermodel.Cell>>of(
+                cell -> cell.setCellFormula("5-2"),
+                cell -> {
+                    cell.setCellFormula("1/0");
+                    cell.getSheet().getWorkbook().getCreationHelper().createFormulaEvaluator().evaluateFormulaCell(cell);
+                },
+                cell -> cell.setCellValue(true))) {
+            mockMvc.perform(uploadExcel(overtimeCell(bad))).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.startsWith("Dòng 2 không đọc được")));
+        }
+        assertEquals(3.0, saved(an, 2).getOvertimeHours());
+    }
+
+    /** File một dòng: An đi làm ngày 2, ô giờ tăng ca do test điền. */
+    private byte[] overtimeCell(java.util.function.Consumer<org.apache.poi.ss.usermodel.Cell> fill) throws Exception {
+        try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(); var out = new java.io.ByteArrayOutputStream()) {
+            var sheet = book.createSheet();
+            sheet.createRow(0).createCell(0).setCellValue("Mã nhân viên");
+            var row = sheet.createRow(1);
+            row.createCell(0).setCellValue(an);
+            row.createCell(1).setCellValue("2026-11-02");
+            row.createCell(2).setCellValue("WORK");
+            fill.accept(row.createCell(3));
+            book.write(out);
+            return out.toByteArray();
+        }
+    }
+
     private MockHttpServletRequestBuilder uploadExcel(byte[] content) {
         return multipart("/attendance/upload").file(new MockMultipartFile("file", "a.xlsx", null, content))
                 .param("month", MONTH).with(csrf());

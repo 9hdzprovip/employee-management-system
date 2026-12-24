@@ -226,6 +226,10 @@ public class AttendanceService {
 
         // 1) Validate tháng
         YearMonth expectedMonth = parseMonth(month);
+        // Nếu không, file trống sẽ xóa hết chấm công của tháng
+        if (records.isEmpty()) {
+            throw new BadRequestException("File không có dòng chấm công nào. Dữ liệu phải nằm ở sheet đầu tiên, từ dòng thứ hai.");
+        }
 
         payrollMonths.lockOpenMonth(month);
 
@@ -239,7 +243,7 @@ public class AttendanceService {
             }
         }
 
-        // 3) Validate employee tồn tại và chưa nghỉ việc vào ngày đó
+        // 3) Validate employee tồn tại và đang làm việc vào ngày đó
         Map<Long, Employee> employees = employeeRepo.findAll().stream()
                 .collect(Collectors.toMap(Employee::getId, Function.identity()));
         for (DailyRecord r : records) {
@@ -250,6 +254,10 @@ public class AttendanceService {
             if (employee.getLastWorkDate() != null && r.getDate().isAfter(employee.getLastWorkDate())) {
                 throw new BadRequestException(employee.getName() + " (mã " + employee.getId() + ") đã nghỉ việc từ sau ngày "
                         + employee.getLastWorkDate() + ", nhưng file có dòng ngày " + r.getDate());
+            }
+            if (!employee.isEmployedOn(r.getDate())) {
+                throw new BadRequestException(employee.getName() + " (mã " + employee.getId() + ") vào làm từ ngày "
+                        + employee.getHireDate() + ", nhưng file có dòng ngày " + r.getDate());
             }
         }
 

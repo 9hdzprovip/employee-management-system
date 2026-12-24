@@ -3,6 +3,7 @@ package com.example.Employee_management_system.util;
 import com.example.Employee_management_system.dto.DailyRecord;
 import com.example.Employee_management_system.exception.BadRequestException;
 import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
@@ -78,14 +79,23 @@ public class ExcelReader {
     private Double getDoubleCell(Cell cell) {
         if (cell == null) return 0.0;
 
-        return switch (cell.getCellType()) {
+        CellType type = cell.getCellType();
+        if (type == CellType.FORMULA) {
+            // File do phần mềm khác tạo có thể chỉ có công thức, chưa có kết quả; POI đọc ô đó thành 0
+            if (cell instanceof XSSFCell xssf && xssf.getRawValue() == null) {
+                throw new RuntimeException("Công thức chưa có kết quả");
+            }
+            type = cell.getCachedFormulaResultType();
+        }
+        return switch (type) {
+            case BLANK -> 0.0;
             case NUMERIC -> cell.getNumericCellValue();
             case STRING -> {
                 String value = cell.getStringCellValue().trim();
                 if (value.isEmpty()) yield 0.0;
                 yield Double.parseDouble(value);
             }
-            default -> 0.0;
+            default -> throw new RuntimeException("Giờ tăng ca không hợp lệ (không phải số)");
         };
     }
     private LocalDate getDateCell(Cell cell) {
