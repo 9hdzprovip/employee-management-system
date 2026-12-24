@@ -26,6 +26,9 @@ public enum AuditAction {
     /** Hủy đơn đã duyệt. Rút đơn đang chờ không làm đổi gì nên không ghi */
     LEAVE_CANCELLED(Group.PAYROLL),
     LEAVE_ALLOWANCE_CHANGED(Group.PAYROLL),
+    OVERTIME_APPROVED(Group.PAYROLL),
+    /** Chỉ ghi khi hủy đơn đã duyệt, như đơn nghỉ phép */
+    OVERTIME_CANCELLED(Group.PAYROLL),
     PAYROLL_CALCULATED(Group.PAYROLL),
     PAYROLL_CLOSED(Group.PAYROLL),
     PAYROLL_REOPENED(Group.PAYROLL),

@@ -5,6 +5,7 @@ import { getAttendanceByMonth, getAttendanceReview } from "../api/attendance.js"
 import { getExpiringContracts, getTerminatedContracts } from "../api/contracts.js";
 import { getEmployees } from "../api/employees.js";
 import { getLeave } from "../api/leave.js";
+import { getOvertime } from "../api/overtime.js";
 import { getPayrollStatus, getSalaryByMonth } from "../api/salary.js";
 import { getTotalSalary } from "../api/stats.js";
 import { Loaded, Page } from "../components/Page.jsx";
@@ -78,13 +79,13 @@ function ContractReminder({ expiring, terminated, names }) {
     );
 }
 
-/** Chỉ hiện khi có đơn chờ duyệt trong năm nay */
-function LeaveReminder({ requests }) {
+/** Chỉ hiện khi có đơn chờ duyệt trong năm nay. kind: "nghỉ phép" hoặc "tăng ca" */
+function PendingReminder({ kind, requests, to }) {
     const pending = requests.filter((r) => r.status === "PENDING");
     if (!pending.length) return null;
     return (
         <ol className="steps">
-            <Step state="warning" title={`${pending.length} đơn nghỉ phép chờ duyệt`} to="/nghi-phep" action="Xem đơn">
+            <Step state="warning" title={`${pending.length} đơn ${kind} chờ duyệt`} to={to} action="Xem đơn">
                 {listNames([...new Set(pending.map((r) => r.employeeName))].map((name) => ({ name })))}.
             </Step>
         </ol>
@@ -165,11 +166,12 @@ export function OverviewPage() {
 
     const thisYear = Number(today().slice(0, 4));
     const leaveQuery = useQuery({ queryKey: ["leave", thisYear], queryFn: () => getLeave(thisYear), staleTime: 0 });
+    const overtimeQuery = useQuery({ queryKey: ["overtime", thisYear], queryFn: () => getOvertime(thisYear), staleTime: 0 });
 
     return (
         <Page title="Tổng quan" monthly>
-            <Loaded queries={[employeesQuery, attendanceQuery, reviewQuery, salaryQuery, statusQuery, contractsQuery, terminatedQuery, leaveQuery]}>
-                {(employees, attendance, review, salary, status, expiring, terminated, leave) => {
+            <Loaded queries={[employeesQuery, attendanceQuery, reviewQuery, salaryQuery, statusQuery, contractsQuery, terminatedQuery, leaveQuery, overtimeQuery]}>
+                {(employees, attendance, review, salary, status, expiring, terminated, leave, overtime) => {
                     const working = employees.filter(isWorking);
                     const names = new Map(employees.map((e) => [e.id, e.name]));
                     const top = (key, unit) => attendance
@@ -185,7 +187,8 @@ export function OverviewPage() {
                         <div className="overview">
                             <MonthlySteps month={month} employees={employees} attendance={attendance} review={review} salary={salary} status={status} />
                             <ContractReminder expiring={expiring} terminated={terminated} names={names} />
-                            <LeaveReminder requests={leave} />
+                            <PendingReminder kind="nghỉ phép" requests={leave} to="/nghi-phep" />
+                            <PendingReminder kind="tăng ca" requests={overtime} to="/tang-ca" />
                             <YearStrip month={month} />
                             <div className="overview-lists">
                                 <Ranking title="Nghỉ không phép" tone="bad" rows={top("absentDays", "ngày")} empty={attendance.length ? "Không ai nghỉ không phép." : noAttendance} />

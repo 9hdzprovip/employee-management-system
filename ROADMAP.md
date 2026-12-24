@@ -66,7 +66,7 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 - [x] **2.4 Đơn nghỉ phép:** nhân viên gửi → quản lý duyệt hoặc từ chối kèm lý do → đơn được duyệt tự vào chấm công.
 - [x] **2.5 Số phép còn lại:** cấp theo năm, trừ khi đơn được duyệt.
   - Làm tiếp: nghỉ nửa ngày (số ngày công đang là số nguyên), nghỉ không lương và nghỉ việc riêng có lương, chuyển phép sang năm sau.
-- [ ] **2.6 Đơn tăng ca:** cùng quy trình với đơn nghỉ phép.
+- [x] **2.6 Đơn tăng ca:** cùng quy trình với đơn nghỉ phép. Chỉ trả giờ được duyệt và thực sự có làm.
 - [x] **2.7 Nhập từ máy chấm công:** đọc các lần chấm, ghép với giờ làm việc thành ngày công, nhân sự chỉ xử lý ngày bất thường. File Excel đã tổng hợp vẫn dùng được.
   - Làm tiếp: nghỉ nửa ngày, ca đêm, nhập nhanh cả tháng cho người không dùng máy chấm công.
 
@@ -77,7 +77,7 @@ Quan hệ trưởng phòng là điều kiện để duyệt đơn ở giai đo�
 > Các con số dưới đây ghi theo hiểu biết lúc lập kế hoạch. **Phải tra lại văn bản hiện hành trước khi viết code.**
 
 - [x] **3.1 Đưa hằng số ra cấu hình:** 26 ngày công, đơn giá tăng ca và phụ cấp đang viết cứng trong `SalaryService`. Lưu theo thời gian hiệu lực để tính lại tháng cũ vẫn đúng.
-- [ ] **3.2 Tăng ca theo hệ số:** ít nhất 150% ngày thường, 200% ngày nghỉ hằng tuần, 300% ngày lễ (hiện là 50.000 ₫/giờ cho mọi trường hợp). Cần 2.1 và 2.2. Ngày lễ lấy từ `HolidayService.datesIn`; ngày nghỉ bù chưa được phân biệt với ngày lễ, cần tra lại hệ số.
+- [ ] **3.2 Tăng ca theo hệ số:** ít nhất 150% ngày thường, 200% ngày nghỉ hằng tuần, 300% ngày lễ (hiện là 50.000 ₫/giờ cho mọi trường hợp). Cần 2.1 và 2.2. Ngày lễ lấy từ `HolidayService.datesIn`; ngày nghỉ bù chưa được phân biệt với ngày lễ, cần tra lại hệ số. Đi làm ngày nghỉ trong tuần đang được trả một ngày công và chưa tự tính giờ theo đơn tăng ca (`OvertimeAttendance`), nên phải đổi cả hai cùng lúc.
 - [x] **3.3 Bỏ khoản phạt nghỉ không phép:** ngày đó vốn đã không được trả lương, và Bộ luật Lao động cấm phạt tiền thay cho kỷ luật lao động.
 - [ ] **3.4 Bảo hiểm bắt buộc:** người lao động thường đóng 10,5% (BHXH 8%, BHYT 1,5%, BHTN 1%), có mức trần.
 - [ ] **3.5 Thuế TNCN:** biểu lũy tiến, giảm trừ bản thân và người phụ thuộc. Dùng `DependentService.countsFor`, và chặn sửa người phụ thuộc làm đổi tháng đã chốt.
@@ -101,7 +101,7 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 
 ## Lưu ý kỹ thuật
 
-- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V17). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
+- **Migration:** không sửa file đã chạy, luôn thêm file mới (tiếp theo là V18). Test chạy cùng migration trên H2, nên SQL phải hợp lệ ở cả PostgreSQL lẫn H2. Các khóa ngoại trong V1 không đặt tên, nên tên tự sinh khác nhau giữa hai database; cẩn thận khi cần gỡ chúng ở mục 1.1.
 - **Đường dẫn API mới:** khai báo quyền trong `SecurityConfig` (mặc định bị chặn), rồi thêm vào proxy ở `frontend/vite.config.js` và `frontend/nginx.conf`.
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
@@ -140,3 +140,7 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Đơn chỉ dành cho phép năm, nghỉ cả ngày, nằm trong một năm và không vượt số phép còn lại. Tháng đã chốt lương thì không gửi, duyệt hay thu hồi đơn được.
 - 2026-12-24: Số phép tự tính: 12 ngày, thêm 1 ngày cho mỗi 5 năm (Điều 113, 114 Bộ luật Lao động), chưa đủ năm thì theo số tháng (Điều 66 Nghị định 145/2020/NĐ-CP). Quy định không nói cách làm tròn nên làm tròn từ nửa ngày trở lên. Số phép đã dùng luôn tính lại từ `leave_days` và chấm công, không lưu sẵn.
 - 2026-12-24: Bỏ tiền phạt nghỉ không phép từ tháng sau tháng chốt lương gần nhất (V16). Tháng đã chốt giữ mức phạt cũ, để mở lại rồi tính lại vẫn ra số đã trả. Tháng đã tính mà chưa chốt thì phải tính lại.
+- 2026-12-24: Giờ tăng ca được trả là số nhỏ hơn giữa giờ được duyệt và giờ ở lại theo máy chấm công. Làm quá số được duyệt thì phần thừa không trả; ở lại mà không có đơn thì nhân sự kiểm tra như trước.
+- 2026-12-24: File Excel ghi giờ tăng ca nhiều hơn đơn được duyệt thì giữ số trong file nhưng phải xác nhận trước khi chốt lương, giống nghỉ phép không có đơn.
+- 2026-12-24: Đi làm ngày nghỉ trong tuần vẫn để nhân sự quyết định dù có đơn, vì đang được tính một ngày công, cộng thêm giờ là trả hai lần. Làm lại ở 3.2.
+- 2026-12-24: Giới hạn giờ làm thêm chỉ cảnh báo khi duyệt: 4 giờ ngày làm việc, 12 giờ ngày nghỉ, 40 giờ/tháng, 200 giờ/năm (Điều 107 Bộ luật Lao động, Điều 60 Nghị định 145/2020/NĐ-CP). Không chặn vì một số ngành được 300 giờ/năm. Mức 60 giờ/tháng của Nghị quyết 17/2022 chỉ áp dụng đến hết năm 2022 theo Công văn 1312/LĐTBXH-ATLĐ.

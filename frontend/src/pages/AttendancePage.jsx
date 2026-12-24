@@ -225,7 +225,7 @@ export function AttendancePage() {
                 manualDays={review?.manualDays}
                 onClose={() => setOpen(null)}
                 onUploaded={async () => {
-                    // Các ngày lệch với đơn nghỉ phép
+                    // Các ngày lệch với đơn nghỉ phép hoặc đơn tăng ca
                     const { issues: left } = await getAttendanceReview(month);
                     finishImport(`Đã nhập chấm công ${monthName(month)}. ${left.length ? `Còn ${left.length} ngày cần kiểm tra.` : "Nhớ tính lại lương."}`, left.length > 0);
                 }}

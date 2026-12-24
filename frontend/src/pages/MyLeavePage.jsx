@@ -3,8 +3,9 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { getMyLeave, submitLeave, withdrawLeave } from "../api/leave.js";
 import { Dialog, Field, Panel } from "../components/Form.jsx";
-import { leaveRange, LeaveState } from "../components/LeaveRequests.jsx";
+import { leaveRange } from "../components/LeaveRequests.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
+import { RequestState } from "../components/RequestPanel.jsx";
 import { Table } from "../components/Table.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { YearPicker, yearOf } from "../components/YearPicker.jsx";
@@ -51,7 +52,7 @@ export function MyLeavePage() {
         { label: "Ngày nghỉ", cell: leaveRange },
         { label: "Số ngày", num: true, cell: (r) => r.days },
         { label: "Lý do", minor: true, cell: (r) => r.reason },
-        { label: "Tình trạng", cell: (r) => <><LeaveState request={r} />{r.decisionNote && <span className="muted">: {r.decisionNote}</span>}</> },
+        { label: "Tình trạng", cell: (r) => <><RequestState request={r} />{r.decisionNote && <span className="muted">: {r.decisionNote}</span>}</> },
         { label: "Rút đơn", cell: (r) => canWithdraw(r) && <button type="button" className="button button-small" aria-label={`Rút đơn nghỉ ${leaveRange(r)}`} onClick={() => setWithdrawing(r)}>Rút đơn</button> },
     ];
 

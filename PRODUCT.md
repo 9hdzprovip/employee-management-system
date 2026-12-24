@@ -12,8 +12,8 @@ Suy ra từ mã nguồn và yêu cầu của chủ dự án, chưa phỏng vấn
 
 - **Nhân sự / kế toán:** ngồi máy tính ở văn phòng. Mỗi tuần hoặc mỗi tháng nhập file từ máy chấm công, xử lý các ngày bất thường, tính lương và kiểm tra lại từng người.
 - **Quản trị viên:** làm như nhân sự, thêm việc cấp tài khoản và đặt lại mật khẩu.
-- **Trưởng phòng:** xem ngày công của người trong phòng mình.
-- **Nhân viên:** thỉnh thoảng mở, thường bằng điện thoại, để xem ngày công và lương của mình.
+- **Trưởng phòng:** xem ngày công, duyệt đơn nghỉ phép và tăng ca của người trong phòng mình.
+- **Nhân viên:** thỉnh thoảng mở, thường bằng điện thoại, để xem ngày công, lương và gửi đơn nghỉ phép, tăng ca.
 
 ## Product Purpose
 
