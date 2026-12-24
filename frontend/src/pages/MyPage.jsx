@@ -5,6 +5,7 @@ import { DayCalendar } from "../components/DayCalendar.jsx";
 import { DownloadButton } from "../components/DownloadButton.jsx";
 import { ViewPanel } from "../components/Form.jsx";
 import { MyPersonalInfo } from "../components/MyPersonalInfo.jsx";
+import { ProfileRequestPanel } from "../components/MyProfileRequests.jsx";
 import { Empty, Figures, Loaded, Page } from "../components/Page.jsx";
 import { Table } from "../components/Table.jsx";
 import { employeeCode, formatDate, formatMoney, formatNumber, monthName } from "../lib/format.js";
@@ -43,6 +44,7 @@ export function MyPage() {
     const attendanceQuery = useQuery({ queryKey: ["me", "attendance"], queryFn: getMyAttendance });
     const salaryQuery = useQuery({ queryKey: ["me", "salary"], queryFn: getMySalary });
     const [openMonth, setOpenMonth] = useState(null);
+    const [requesting, setRequesting] = useState(false);
     const me = profileQuery.data;
 
     return (
@@ -58,7 +60,7 @@ export function MyPage() {
                     ["Lương cơ bản", formatMoney(me.baseSalary)],
                 ]} />
             )}
-            panel={openMonth && (
+            panel={requesting ? <ProfileRequestPanel onClose={() => setRequesting(false)} /> : openMonth && (
                 <ViewPanel key={openMonth} title={`Ngày công ${monthName(openMonth)}`} onClose={() => setOpenMonth(null)}>
                     <DayCalendar month={openMonth} queryKey={["me", "attendance", openMonth]} load={() => getMyAttendanceDays(openMonth)} />
                 </ViewPanel>
@@ -69,13 +71,13 @@ export function MyPage() {
                     const rows = byMonth(attendance, salary);
                     return rows.length ? (
                         <>
-                            <Table caption="Ngày công và lương theo tháng" columns={columns(setOpenMonth)} rows={rows} rowKey={(r) => r.month} selected={openMonth} />
-                            <p className="table-note">Bấm vào tháng để xem từng ngày. Thông tin chưa đúng? Báo cho bộ phận nhân sự để sửa.</p>
+                            <Table caption="Ngày công và lương theo tháng" columns={columns((month) => { setRequesting(false); setOpenMonth(month); })} rows={rows} rowKey={(r) => r.month} selected={openMonth} />
+                            <p className="table-note">Bấm vào tháng để xem từng ngày. Ngày công chưa đúng thì báo bộ phận nhân sự.</p>
                         </>
                     ) : <Empty title="Chưa có ngày công nào">Ngày công và lương hiện ở đây sau khi bộ phận nhân sự nhập và tính xong.</Empty>;
                 }}
             </Loaded>
-            <MyPersonalInfo />
+            <MyPersonalInfo onRequest={() => { setOpenMonth(null); setRequesting(true); }} />
         </Page>
     );
 }

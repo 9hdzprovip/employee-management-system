@@ -11,6 +11,7 @@ const GROUP_LABELS = {
     BASE_SALARY: "Lương cơ bản",
     PAYROLL_SETTING: "Cấu hình lương",
     PAYROLL: "Chấm công và bảng lương",
+    PROFILE: "Thông tin cá nhân",
     ACCESS: "Tài khoản và quyền",
 };
 const ACTION_LABELS = {
@@ -30,6 +31,7 @@ const ACTION_LABELS = {
     PAYROLL_CALCULATED: "Tính lương",
     PAYROLL_CLOSED: "Chốt lương",
     PAYROLL_REOPENED: "Mở lại bảng lương",
+    PROFILE_REQUEST_APPROVED: "Duyệt sửa thông tin",
     ACCOUNT_CREATED: "Tạo tài khoản",
     ACCOUNT_ROLE_CHANGED: "Đổi quyền",
     ACCOUNT_LOCKED: "Khóa tài khoản",

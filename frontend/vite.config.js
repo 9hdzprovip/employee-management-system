@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 
 const backend = "http://localhost:8080";
 // Giữ danh sách này khớp với nginx.conf
-const apiPaths = ["/auth", "/me", "/team", "/accounts", "/employees", "/departments", "/holidays", "/contracts", "/attendance", "/leave", "/salary", "/stats", "/payroll-settings", "/audit-logs"];
+const apiPaths = ["/auth", "/me", "/team", "/accounts", "/employees", "/departments", "/holidays", "/contracts", "/attendance", "/leave", "/profile-requests", "/salary", "/stats", "/payroll-settings", "/audit-logs"];
 
 export default defineConfig({
     plugins: [react()],

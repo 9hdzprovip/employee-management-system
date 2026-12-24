@@ -21,6 +21,7 @@ import { MyLeavePage } from "./pages/MyLeavePage.jsx";
 import { MyPage } from "./pages/MyPage.jsx";
 import { OverviewPage } from "./pages/OverviewPage.jsx";
 import { PayrollSettingsPage } from "./pages/PayrollSettingsPage.jsx";
+import { ProfileRequestsPage } from "./pages/ProfileRequestsPage.jsx";
 import { SalaryPage } from "./pages/SalaryPage.jsx";
 import { TeamLeavePage } from "./pages/TeamLeavePage.jsx";
 import { TeamPage } from "./pages/TeamPage.jsx";
@@ -31,6 +32,7 @@ const isManager = (user) => user.role === "ADMIN" || user.role === "HR";
 const PAGES = [
     { path: "/tong-quan", label: "Tổng quan", Component: OverviewPage, allowed: isManager },
     { path: "/nhan-vien", label: "Nhân viên", Component: EmployeesPage, allowed: isManager },
+    { path: "/yeu-cau-sua-thong-tin", label: "Yêu cầu sửa thông tin", Component: ProfileRequestsPage, allowed: isManager },
     { path: "/phong-ban", label: "Phòng ban", Component: DepartmentsPage, allowed: isManager },
     { path: "/hop-dong", label: "Hợp đồng", Component: ContractsPage, allowed: isManager },
     { path: "/ngay-le", label: "Ngày lễ", Component: HolidaysPage, allowed: isManager },

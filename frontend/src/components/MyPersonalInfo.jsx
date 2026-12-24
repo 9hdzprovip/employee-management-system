@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getMyDependents, getMyPersonalInfo } from "../api/me.js";
 import { formatDate, monthName, RELATIONSHIP_LABELS } from "../lib/format.js";
 import { Figures, Loaded } from "./Page.jsx";
+import { MyProfileRequests } from "./MyProfileRequests.jsx";
 import { Table } from "./Table.jsx";
 
 const columns = [
@@ -12,8 +13,8 @@ const columns = [
     { label: "Giảm trừ", cell: (d) => (d.endMonth ? `Từ ${monthName(d.startMonth)} đến hết ${monthName(d.endMonth)}` : `Từ ${monthName(d.startMonth)}`) },
 ];
 
-/** Giấy tờ, tài khoản ngân hàng và người phụ thuộc của chính mình, chỉ xem. Backend chỉ gửi 4 số cuối. */
-export function MyPersonalInfo() {
+/** Giấy tờ, tài khoản ngân hàng và người phụ thuộc của chính mình, muốn sửa thì gửi yêu cầu. Backend chỉ gửi 4 số cuối. */
+export function MyPersonalInfo({ onRequest }) {
     const infoQuery = useQuery({ queryKey: ["me", "personal-info"], queryFn: getMyPersonalInfo });
     const dependentsQuery = useQuery({ queryKey: ["me", "dependents"], queryFn: getMyDependents });
 
@@ -35,8 +36,10 @@ export function MyPersonalInfo() {
                         ]} />
                     )}
                 </Loaded>
-                <p className="table-note">Số giấy tờ và số tài khoản chỉ hiện 4 số cuối. Thông tin sai hoặc thiếu thì báo bộ phận nhân sự.</p>
+                <p className="table-note">Số giấy tờ và số tài khoản chỉ hiện 4 số cuối.</p>
+                <p><button type="button" className="button" onClick={onRequest}>Yêu cầu sửa thông tin</button></p>
             </section>
+            <MyProfileRequests />
             <section>
                 <h2>Người phụ thuộc</h2>
                 <Loaded queries={[dependentsQuery]}>
