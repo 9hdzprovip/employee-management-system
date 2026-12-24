@@ -103,10 +103,6 @@ Tuyển dụng, KPI, đào tạo, quản lý tài sản, chấm công GPS hoặc
 - **Trang mới:** thêm một dòng vào `PAGES` trong `frontend/src/App.jsx`.
 - Giao diện, thông báo lỗi và comment viết bằng tiếng Việt.
 
-## Câu hỏi còn mở
-
-- Project dùng để học, xin việc hay cho công ty dùng thật? Nếu dùng thật, nên làm giai đoạn 3 trước đơn nghỉ phép; khi đó vẫn cần 2.1 và 2.2 trước.
-
 ## Nhật ký quyết định
 
 Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
@@ -119,3 +115,4 @@ Ghi theo dạng `YYYY-MM-DD: quyết định, lý do`.
 - 2026-12-24: Trưởng phòng không bắt buộc thuộc phòng mình quản lý, để một người kiêm được nhiều phòng. Người nghỉ việc tự mất chức trưởng phòng.
 - 2026-12-24: Giữ `ON DELETE CASCADE` trong V1 vì khóa ngoại không có tên. `EmployeeService.deleteEmployee` chặn xóa khi còn chấm công hoặc lương.
 - 2026-12-24: Giữ bảng tổng tháng bên cạnh bảng chấm công từng ngày. Tháng cũ chỉ có số tổng, và bảng lương tiếp tục đọc số tổng nên không phải đổi.
+- 2026-12-24: Project dùng để xin việc nhưng phải sát thực tế, nên làm đơn nghỉ phép (giai đoạn 2) trước phần tính lương (giai đoạn 3).

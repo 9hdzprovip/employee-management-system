@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileSpreadsheet, Lock, Upload } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getAttendanceByMonth, getAttendanceDays, uploadAttendanceExcel } from "../api/attendance.js";
 import { getEmployees } from "../api/employees.js";
 import { getPayrollStatus } from "../api/salary.js";
@@ -74,6 +74,12 @@ export function AttendancePage() {
     const name = (r) => names.get(r.employeeId) ?? "Không rõ";
 
     const viewing = rows.find((r) => r.employeeId === open);
+    // Tháng mới không có người này thì đóng hẳn, để khung không tự bật lại ở tháng sau nữa
+    const gone = typeof open === "number" && query.data && !query.isPlaceholderData && !viewing;
+
+    useEffect(() => {
+        if (gone) setOpen(null);
+    }, [gone]);
 
     const columns = [
         { label: "Mã", minor: true, sort: (r) => r.employeeId, cell: (r) => employeeCode(r.employeeId) },
